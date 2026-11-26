@@ -2,7 +2,7 @@ import { db, issue, issueModule, project, projectColumn, projectModule, team } f
 import { and, asc, eq, inArray, sql, type SQL } from 'drizzle-orm';
 import { HttpError, iso, num, rethrowDuplicate } from '#shared/lib';
 import { projectRefSql } from '#modules/teams/ref';
-import { progressColumns, toProgress } from '#shared/progress';
+import { progressColumns, toProgress, type Progress } from '#shared/progress';
 import { assertAssignableMember } from '#modules/members/service';
 import { recordActivityForIssues, textSide, type ActivityActor } from '#modules/issues/activity';
 
@@ -12,12 +12,6 @@ import { recordActivityForIssues, textSide, type ActivityActor } from '#modules/
 
 export type ModuleStatus =
   'backlog' | 'planned' | 'in_progress' | 'paused' | 'completed' | 'canceled';
-
-export interface ModuleProgress {
-  completed: number;
-  canceled: number;
-  total: number;
-}
 
 export interface ModuleRow {
   id: number;
@@ -31,10 +25,10 @@ export interface ModuleRow {
   position: number;
   createdAt: string;
   updatedAt: string;
-  progress: ModuleProgress;
+  progress: Progress;
 }
 
-function toModule(row: typeof projectModule.$inferSelect, progress: ModuleProgress): ModuleRow {
+function toModule(row: typeof projectModule.$inferSelect, progress: Progress): ModuleRow {
   return {
     id: row.id,
     projectId: row.projectId,

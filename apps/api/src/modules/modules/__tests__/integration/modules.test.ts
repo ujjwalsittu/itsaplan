@@ -195,6 +195,23 @@ describe('modules', () => {
     expect(updated.status).toBe(400);
   });
 
+  it('leaves the modules unchanged when another field of the same patch is refused', async () => {
+    const { api, todoId } = await setup();
+    await createProject(api, { key: 'OPS', name: 'Operations' });
+    const foreign = (
+      await api.projects({ projectKey: 'OPS' }).milestones.post({ title: 'Foreign' })
+    ).data!;
+    const a = (await modules(api).post({ name: 'Checkout' })).data!;
+    const b = (await modules(api).post({ name: 'Search' })).data!;
+    const issue = (await createIssue(api, todoId, { moduleIds: [a.id] })).data!;
+
+    const res = await api
+      .issues({ issueId: issue.id })
+      .patch({ moduleIds: [b.id], milestoneId: foreign.id });
+    expect(res.status).toBe(400);
+    expect((await api.issues({ issueId: issue.id }).get()).data!.moduleIds).toEqual([a.id]);
+  });
+
   it('progress counts like milestones: completed issues count, archived unfinished do not', async () => {
     const { api, todoId, doneId } = await setup();
     const m = (await modules(api).post({ name: 'Checkout' })).data!;

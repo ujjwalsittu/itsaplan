@@ -2,19 +2,13 @@ import { db, issue, milestone, project, projectColumn, team } from '@repo/db';
 import { asc, eq, inArray, sql, type SQL } from 'drizzle-orm';
 import { iso, num } from '#shared/lib';
 import { projectRefSql } from '#modules/teams/ref';
-import { progressColumns, toProgress } from '#shared/progress';
+import { progressColumns, toProgress, type Progress } from '#shared/progress';
 
 // Data access for milestones: dated checkpoints inside a project. Issues link to one
 // through issue.milestone_id. Status and progress are derived from the linked issues'
 // state types and the target date, not stored.
 
 export type MilestoneStatus = 'upcoming' | 'overdue' | 'completed';
-
-export interface MilestoneProgress {
-  completed: number;
-  canceled: number;
-  total: number;
-}
 
 export interface MilestoneRow {
   id: number;
@@ -26,24 +20,18 @@ export interface MilestoneRow {
   status: MilestoneStatus;
   createdAt: string;
   updatedAt: string;
-  progress: MilestoneProgress;
+  progress: Progress;
 }
 
 // Compared in UTC against the date column, like cycle status.
-export function milestoneStatus(
-  targetDate: string | null,
-  progress: MilestoneProgress,
-): MilestoneStatus {
+export function milestoneStatus(targetDate: string | null, progress: Progress): MilestoneStatus {
   if (progress.total > 0 && progress.completed + progress.canceled === progress.total)
     return 'completed';
   if (targetDate && targetDate < new Date().toISOString().slice(0, 10)) return 'overdue';
   return 'upcoming';
 }
 
-function toMilestone(
-  row: typeof milestone.$inferSelect,
-  progress: MilestoneProgress,
-): MilestoneRow {
+function toMilestone(row: typeof milestone.$inferSelect, progress: Progress): MilestoneRow {
   return {
     id: row.id,
     projectId: row.projectId,

@@ -1441,6 +1441,7 @@ export interface IssuePatch {
   initiativeId?: number | null;
   cycleId?: number | null;
   milestoneId?: number | null;
+  moduleIds?: number[];
   assigneeUserId?: string | null;
   delegateUserId?: string | null;
   title?: string;
@@ -1485,6 +1486,7 @@ export async function updateIssue(
   await assertInitiative(before.projectId, patch.initiativeId);
   await assertCycle(before.projectId, patch.cycleId, before.cycleId);
   await assertMilestone(before.projectId, patch.milestoneId);
+  await assertIssueModules(before.projectId, patch.moduleIds);
   await assertColumn(before.projectId, patch.columnId);
   const movedToColumnId =
     patch.columnId !== undefined && patch.columnId !== before.columnId ? patch.columnId : null;
@@ -1540,6 +1542,10 @@ export async function updateIssue(
     });
     if (updated.length === 0) return getIssue(id);
   }
+  // Written after the checks above, and before the read, so the event carries the modules.
+  const modulesChanged = patch.moduleIds
+    ? await setIssueModules(before.projectId, id, patch.moduleIds, actor)
+    : false;
   const after = await getIssue(id);
   if (after) {
     const afterSnapshot = snapshot(after);
@@ -1549,8 +1555,8 @@ export async function updateIssue(
     await recordCycleChange(id, before.cycleId, afterSnapshot.cycleId);
     if (before.parentId !== after.parentId)
       await recordParentChange(id, before.parentId, after.parentId, actor);
+    if (changed || modulesChanged) await emitIssueEvent('issue.updated', after, actor);
     if (changed) {
-      await emitIssueEvent('issue.updated', after, actor);
       // Granular events fire in addition to issue.updated when their field changed.
       if (before.assigneeUserId !== after.assigneeUserId)
         await emitIssueEvent('issue.assigned', after, actor);
