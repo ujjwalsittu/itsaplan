@@ -32,6 +32,11 @@ export const issueQuerySchema = z.object({
     .nullable()
     .optional()
     .describe('Exact milestone id from list_milestones, or null for issues without a milestone.'),
+  moduleId: z
+    .number()
+    .nullable()
+    .optional()
+    .describe('Exact module id from list_modules, or null for issues in no module.'),
   parentId: z
     .number()
     .nullable()

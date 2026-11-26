@@ -4,8 +4,10 @@ import {
   issue,
   issueStatus,
   issueLabel,
+  issueModule,
   label,
   projectColumn,
+  projectModule,
   issueType,
   issueFieldValue,
   issueFieldOption,
@@ -36,6 +38,7 @@ import {
   lt,
   lte,
   ne,
+  not,
   notInArray,
   or,
   sql,
@@ -166,6 +169,8 @@ export interface IssueRow {
   // its expiry reads as not shared (shareToken null) even before the sweep clears it.
   shareExpiresAt: string | null;
   labelIds: number[];
+  // The modules the issue belongs to, ascending by id.
+  moduleIds: number[];
   // Custom field values set on this issue, one entry per field that has a scalar
   // value or selected options (unset fields are omitted). Included so the planner
   // UI can filter by custom fields without a per-issue fetch. Only listIssues
@@ -205,6 +210,7 @@ function mapIssue(row: typeof issue.$inferSelect, projectKey: string): IssueRow 
     shareExtended: shared && row.shareExtended,
     shareExpiresAt: shared && row.shareExpiresAt ? iso(row.shareExpiresAt) : null,
     labelIds: [],
+    moduleIds: [],
     fieldValues: [],
   };
 }
@@ -294,6 +300,7 @@ export interface IssueSearchHit {
   estimateMinutes: number | null;
   loggedMinutes: number;
   labelIds: number[];
+  moduleIds: number[];
   archived: boolean;
   createdAt: string;
   updatedAt: string;
@@ -427,6 +434,7 @@ type HitRow = Omit<
   | 'identifier'
   | 'parent'
   | 'labelIds'
+  | 'moduleIds'
   | 'archived'
   | 'createdAt'
   | 'updatedAt'
@@ -471,6 +479,7 @@ function toHit(
           }
         : null,
     labelIds: [],
+    moduleIds: [],
     archived: archivedAt !== null,
     createdAt: iso(createdAt),
     updatedAt: iso(updatedAt),
@@ -568,6 +577,20 @@ export async function searchIssues(
         ? isNull(issue.milestoneId)
         : eq(issue.milestoneId, filters.milestoneId),
     );
+  if (filters.moduleId !== undefined) {
+    const member = exists(
+      db
+        .select({ one: sql`1` })
+        .from(issueModule)
+        .where(
+          and(
+            eq(issueModule.issueId, issue.id),
+            filters.moduleId === null ? undefined : eq(issueModule.moduleId, filters.moduleId),
+          ),
+        ),
+    );
+    conds.push(filters.moduleId === null ? not(member) : member);
+  }
   if (filters.parentId !== undefined)
     conds.push(
       filters.parentId === null ? isNull(issue.parentId) : eq(issue.parentId, filters.parentId),
@@ -615,7 +638,7 @@ export async function searchIssues(
   const rows = filters.limit !== undefined ? await base.limit(filters.limit) : await base;
 
   const hits = rows.map((r) => toHit(r, project.key));
-  await attachLabels(hits);
+  await Promise.all([attachLabels(hits), attachModules(hits)]);
   return hits;
 }
 
@@ -690,7 +713,7 @@ export async function searchIssuesInProjects(
     .orderBy(...order)
     .limit(limit);
   const hits = rows.map(toCrossProjectHit);
-  await attachLabels(hits);
+  await Promise.all([attachLabels(hits), attachModules(hits)]);
   return hits;
 }
 
@@ -741,7 +764,7 @@ export async function listIssuesInProjects(
     .orderBy(...listOrder(filters, hitOrder(undefined)))
     .limit(filters.limit);
   const hits = rows.map(toCrossProjectHit);
-  await attachLabels(hits);
+  await Promise.all([attachLabels(hits), attachModules(hits)]);
   return hits;
 }
 
@@ -854,6 +877,7 @@ async function attachDetails(
   const ids = opts.ids ?? issues.map((i) => i.id);
   await Promise.all([
     attachLabels(issues, ids),
+    attachModules(issues, ids),
     opts.fieldValues ? attachFieldValues(issues, ids) : undefined,
     attachStatusSince(issues, ids),
     attachGroupings(issues, ids),
@@ -879,6 +903,26 @@ async function attachLabels<T extends { id: number; labelIds: number[] }>(
     list.push(r.labelId);
   }
   for (const i of issues) i.labelIds = byIssue.get(i.id) ?? [];
+}
+
+// Loads every issue's module ids, ascending, and merges them onto the issues in place.
+async function attachModules<T extends { id: number; moduleIds: number[] }>(
+  issues: T[],
+  ids: number[] | SQLWrapper = issues.map((i) => i.id),
+): Promise<void> {
+  if (issues.length === 0) return;
+  const rows = await db
+    .select({ issueId: issueModule.issueId, moduleId: issueModule.moduleId })
+    .from(issueModule)
+    .where(inArray(issueModule.issueId, ids))
+    .orderBy(issueModule.moduleId);
+  const byIssue = new Map<number, number[]>();
+  for (const r of rows) {
+    let list = byIssue.get(r.issueId);
+    if (!list) byIssue.set(r.issueId, (list = []));
+    list.push(r.moduleId);
+  }
+  for (const i of issues) i.moduleIds = byIssue.get(i.id) ?? [];
 }
 
 // Loads every issue's custom field values in two queries (scalar values and
@@ -1052,6 +1096,7 @@ export interface NewIssueInput {
   startDate?: string | null;
   dueDate?: string | null;
   labelIds?: number[];
+  moduleIds?: number[];
 }
 
 // Explicit edits can keep an existing assignee. Imports omit unavailable assignments.
@@ -1188,6 +1233,17 @@ export async function assertIssueLabels(projectId: number, labelIds?: number[]):
   if (rows.length !== ids.length) throw new HttpError(400, 'Labels must belong to this project');
 }
 
+// Enforces that every module belongs to the issue's project. Throws 400 otherwise.
+export async function assertIssueModules(projectId: number, moduleIds?: number[]): Promise<void> {
+  const ids = [...new Set(moduleIds ?? [])];
+  if (ids.length === 0) return;
+  const rows = await db
+    .select({ id: projectModule.id })
+    .from(projectModule)
+    .where(and(eq(projectModule.projectId, projectId), inArray(projectModule.id, ids)));
+  if (rows.length !== ids.length) throw new HttpError(400, 'Modules must belong to this project');
+}
+
 // ISO 'YYYY-MM-DD' strings order correctly as plain strings. One date alone, or
 // the two equal, is fine.
 function assertDateOrder(startDate?: string | null, dueDate?: string | null) {
@@ -1222,6 +1278,7 @@ export async function createIssue(
   assertDateOrder(input.startDate, input.dueDate);
   // Also checked by setIssueLabels below, but here it fails before the issue exists.
   await assertIssueLabels(project.id, input.labelIds);
+  await assertIssueModules(project.id, input.moduleIds);
   // A named but unresolved import assignee stays unassigned. Blank cells use the column default.
   const hasImportAssignee = opts?.skipUnavailableAssignee && input.assigneeUserId !== undefined;
   const assigneeUserId =
@@ -1293,6 +1350,10 @@ export async function createIssue(
   // the issue.created payload, so a separate change event would be redundant.
   if (input.labelIds?.length)
     await setIssueLabels(project.id, issueId, input.labelIds, actor, false);
+  if (input.moduleIds?.length)
+    await db
+      .insert(issueModule)
+      .values([...new Set(input.moduleIds)].map((moduleId) => ({ issueId, moduleId })));
   const created = (await getIssue(issueId))!;
   // The author follows what they filed; the assignee is subscribed by the
   // assignment notification below, the same as a later assignment does.
@@ -1550,6 +1611,60 @@ export async function deleteIssue(
   await deleteThreadsWhere({ issueId });
   await emitIssueEvent('issue.deleted', deleted, actorUserId);
   return attachments;
+}
+
+// Replaces the issue's full module set and logs the added and removed module names to
+// the activity feed as one entry. projectId is the issue's project: a module outside
+// it is rejected before anything is written.
+export async function setIssueModules(
+  projectId: number,
+  issueId: number,
+  moduleIds: number[],
+  actor?: ActivityActor,
+): Promise<void> {
+  await assertIssueModules(projectId, moduleIds);
+  const before = (
+    await db
+      .select({ moduleId: issueModule.moduleId })
+      .from(issueModule)
+      .where(eq(issueModule.issueId, issueId))
+  ).map((r) => r.moduleId);
+  const next = [...new Set(moduleIds)];
+  const added = next.filter((id) => !before.includes(id));
+  const removed = before.filter((id) => !next.includes(id));
+  if (added.length === 0 && removed.length === 0) return;
+
+  if (removed.length)
+    await db
+      .delete(issueModule)
+      .where(and(eq(issueModule.issueId, issueId), inArray(issueModule.moduleId, removed)));
+  if (added.length)
+    await db.insert(issueModule).values(added.map((moduleId) => ({ issueId, moduleId })));
+  await db
+    .update(issue)
+    .set({ updatedAt: sql`now()` })
+    .where(eq(issue.id, issueId));
+
+  const names = new Map(
+    (
+      await db
+        .select({ id: projectModule.id, name: projectModule.name })
+        .from(projectModule)
+        .where(inArray(projectModule.id, [...added, ...removed]))
+    ).map((m) => [m.id, m.name]),
+  );
+  const joined = (ids: number[]) => textSide(ids.map((id) => names.get(id) ?? id).join(', '));
+  await recordActivity(
+    issueId,
+    [
+      {
+        action: 'modules',
+        from: removed.length ? joined(removed) : undefined,
+        to: added.length ? joined(added) : undefined,
+      },
+    ],
+    actor,
+  );
 }
 
 // Replaces the issue's full label set (not an add/remove diff) and logs the

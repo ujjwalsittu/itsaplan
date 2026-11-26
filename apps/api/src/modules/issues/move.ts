@@ -8,6 +8,7 @@ import {
   issueFieldValue,
   issueKeyAlias,
   issueLabel,
+  issueModule,
   issueLink,
   issueType,
   issueWatcher,
@@ -172,6 +173,7 @@ export async function moveIssue(
         .where(eq(issue.id, p.id));
     }
 
+    await tx.delete(issueModule).where(inArray(issueModule.issueId, movedIds));
     await tx.delete(issueLabel).where(inArray(issueLabel.issueId, movedIds));
     if (labels.length) await tx.insert(issueLabel).values(labels);
 

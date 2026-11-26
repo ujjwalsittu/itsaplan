@@ -4,6 +4,7 @@ import {
   issueType,
   label,
   milestone,
+  projectModule,
   project,
   projectColumn,
   team,
@@ -46,7 +47,7 @@ async function projectUrls(
 }
 
 export async function issuePayloads(issues: IssueRow[]) {
-  const [columns, users, types, labels, milestones, urls] = await Promise.all([
+  const [columns, users, types, labels, milestones, modules, urls] = await Promise.all([
     byIds(
       issues.map((i) => i.columnId),
       (ids) =>
@@ -83,6 +84,14 @@ export async function issuePayloads(issues: IssueRow[]) {
           .from(milestone)
           .where(inArray(milestone.id, ids)),
     ),
+    byIds(
+      issues.flatMap((i) => i.moduleIds),
+      (ids) =>
+        db
+          .select({ id: projectModule.id, name: projectModule.name })
+          .from(projectModule)
+          .where(inArray(projectModule.id, ids)),
+    ),
     projectUrls(issues.map((i) => i.projectId)),
   ]);
   const columnById = new Map(columns.map((c) => [c.id, c]));
@@ -90,6 +99,7 @@ export async function issuePayloads(issues: IssueRow[]) {
   const typeById = new Map(types.map((t) => [t.id, t]));
   const labelById = new Map(labels.map((l) => [l.id, l]));
   const milestoneById = new Map(milestones.map((m) => [m.id, m]));
+  const moduleById = new Map(modules.map((m) => [m.id, m]));
   const person = (id: string | null) => (id ? (userById.get(id) ?? { id, name: null }) : null);
 
   return issues.map((i) => ({
@@ -101,6 +111,7 @@ export async function issuePayloads(issues: IssueRow[]) {
     issueType: i.typeId === null ? null : (typeById.get(i.typeId) ?? null),
     labels: i.labelIds.flatMap((id) => labelById.get(id) ?? []),
     milestone: i.milestoneId === null ? null : (milestoneById.get(i.milestoneId) ?? null),
+    modules: i.moduleIds.flatMap((id) => moduleById.get(id) ?? []),
   }));
 }
 

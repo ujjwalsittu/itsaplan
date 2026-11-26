@@ -87,6 +87,7 @@ export const RESOURCES = [
   'column',
   'cycle',
   'milestone',
+  'module',
   'initiative',
   'document',
   'view',

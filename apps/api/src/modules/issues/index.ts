@@ -45,6 +45,8 @@ import {
   bulkArchiveIssues,
   bulkDeleteIssues,
   setIssueLabels,
+  setIssueModules,
+  assertIssueModules,
   setIssueFieldValue,
   getIssueFieldValues,
 } from './service';
@@ -495,6 +497,7 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
           initiativeId: posId(query.initiativeId),
           cycleId: posId(query.cycleId),
           milestoneId: posId(query.milestoneId),
+          moduleId: posId(query.moduleId),
           parentId: posId(query.parentId),
           assigneeUserId: str(query.assigneeUserId),
           delegateUserId: str(query.delegateUserId),
@@ -777,9 +780,14 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
     async ({ params, body, user, projectId }) => {
       const actorUserId = requireUser(user).id;
       const issueId = params.issueId;
-      const { labelIds, ...patch } = body;
+      const { labelIds, moduleIds, ...patch } = body;
+      await assertIssueModules(projectId, moduleIds);
       const issue = await updateIssue(issueId, patch, actorUserId);
       if (!issue) throw new HttpError(404, 'Issue not found');
+      if (moduleIds) {
+        await setIssueModules(projectId, issueId, moduleIds, actorUserId);
+        issue.moduleIds = [...new Set(moduleIds)].sort((a, b) => a - b);
+      }
       if (labelIds) {
         await setIssueLabels(projectId, issueId, labelIds, actorUserId);
         issue.labelIds = labelIds;

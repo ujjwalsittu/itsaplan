@@ -117,6 +117,8 @@ export const IssueResponse = t.Object({
   shareExtended: t.Boolean(),
   shareExpiresAt: t.Nullable(t.String()),
   labelIds: t.Array(t.Number()),
+  // Modules the issue belongs to, ascending by id. Create and update set them through moduleIds.
+  moduleIds: t.Array(t.Number()),
   fieldValues: t.Array(IssueFieldValueEntry),
 });
 
@@ -344,6 +346,7 @@ export const IssueSearchHitResponse = t.Object({
   estimateMinutes: t.Nullable(t.Number()),
   loggedMinutes: t.Number(),
   labelIds: t.Array(t.Number()),
+  moduleIds: t.Array(t.Number()),
   archived: t.Boolean(),
   createdAt: t.String(),
   updatedAt: t.String(),
@@ -518,6 +521,7 @@ export const createIssueBody = t.Object({
   startDate: t.Optional(t.Nullable(isoDate())),
   dueDate: t.Optional(t.Nullable(isoDate())),
   labelIds: t.Optional(t.Array(t.Integer(), { description: 'Label ids from get_project.labels.' })),
+  moduleIds: t.Optional(t.Array(t.Integer(), { description: 'Module ids from list_modules.' })),
 });
 
 export const bulkUpdateIssuesBody = t.Object({
@@ -584,6 +588,7 @@ export const listIssuesQuery = t.Object({
   initiativeId: t.Optional(t.Numeric()),
   cycleId: t.Optional(t.Numeric()),
   milestoneId: t.Optional(t.Numeric()),
+  moduleId: t.Optional(t.Numeric({ description: 'Lists the issues in this module.' })),
   parentId: t.Optional(t.Numeric({ description: 'Lists the subtasks of this issue.' })),
   assigneeUserId: t.Optional(t.String()),
   delegateUserId: t.Optional(t.String()),
@@ -725,6 +730,7 @@ export const updateIssueBody = t.Object({
   startDate: t.Optional(t.Nullable(isoDate())),
   dueDate: t.Optional(t.Nullable(isoDate())),
   labelIds: t.Optional(t.Array(t.Integer(), { description: 'Replaces all labels.' })),
+  moduleIds: t.Optional(t.Array(t.Integer(), { description: 'Replaces all modules.' })),
 });
 
 export const subtaskDispositionQuery = t.Object({
