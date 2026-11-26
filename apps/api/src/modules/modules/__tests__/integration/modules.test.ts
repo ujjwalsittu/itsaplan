@@ -136,6 +136,9 @@ describe('modules', () => {
     expect((await api.issues({ issueId: one.id }).get()).data!.moduleIds).toEqual(
       [a.id, b.id].sort((x, y) => x - y),
     );
+    expect((await api.issues({ issueId: one.id }).get()).data!.modules).toEqual(
+      [a, b].sort((x, y) => x.id - y.id).map((m) => ({ id: m.id, name: m.name })),
+    );
     expect((await api.issues({ issueId: two.id }).get()).data!.moduleIds).toEqual([a.id]);
     expect((await modules(api).get()).data!.find((m) => m.id === a.id)!.progress.total).toBe(2);
 

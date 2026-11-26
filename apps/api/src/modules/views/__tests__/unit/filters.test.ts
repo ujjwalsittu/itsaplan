@@ -29,3 +29,20 @@ describe('milestone filter', () => {
     expect(ids(set)).toEqual([1, 2]);
   });
 });
+
+describe('module filter', () => {
+  const inModules = (id: number, moduleIds: number[]) => ({ id, moduleIds }) as IssueRow;
+  const rows = [inModules(1, [4]), inModules(2, [4, 5]), inModules(3, [])];
+  const run = (op: 'is' | 'is_not', values: (number | null)[]) =>
+    ids(applyFilters(rows, { conditions: [{ field: 'module', op, values }] }, []));
+
+  it('matches an issue that is in any chosen module', () => {
+    expect(run('is', [5])).toEqual([2]);
+    expect(run('is', [4])).toEqual([1, 2]);
+  });
+
+  it('matches issues in no module through null', () => {
+    expect(run('is', [null])).toEqual([3]);
+    expect(run('is_not', [null])).toEqual([1, 2]);
+  });
+});

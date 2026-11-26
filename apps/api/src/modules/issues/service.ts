@@ -172,8 +172,10 @@ export interface IssueRow {
   // its expiry reads as not shared (shareToken null) even before the sweep clears it.
   shareExpiresAt: string | null;
   labelIds: number[];
-  // The modules the issue belongs to, ascending by id.
+  // The modules the issue belongs to, ascending by id. modules carries their names for
+  // rendering; attachModules fills it and mapIssue alone leaves it empty.
   moduleIds: number[];
+  modules: { id: number; name: string }[];
   // Custom field values set on this issue, one entry per field that has a scalar
   // value or selected options (unset fields are omitted). Included so the planner
   // UI can filter by custom fields without a per-issue fetch. Only listIssues
@@ -215,6 +217,7 @@ function mapIssue(row: typeof issue.$inferSelect, projectKey: string): IssueRow 
     shareExpiresAt: shared && row.shareExpiresAt ? iso(row.shareExpiresAt) : null,
     labelIds: [],
     moduleIds: [],
+    modules: [],
     fieldValues: [],
   };
 }
@@ -920,24 +923,34 @@ async function attachLabels<T extends { id: number; labelIds: number[] }>(
   for (const i of issues) i.labelIds = byIssue.get(i.id) ?? [];
 }
 
-// Loads every issue's module ids, ascending, and merges them onto the issues in place.
+// Loads every issue's modules, ascending by id, and merges them onto the issues in place. Rows
+// that carry a `modules` list get the names too.
 async function attachModules<T extends { id: number; moduleIds: number[] }>(
   issues: T[],
   ids: number[] | SQLWrapper = issues.map((i) => i.id),
 ): Promise<void> {
   if (issues.length === 0) return;
   const rows = await db
-    .select({ issueId: issueModule.issueId, moduleId: issueModule.moduleId })
+    .select({
+      issueId: issueModule.issueId,
+      moduleId: issueModule.moduleId,
+      name: projectModule.name,
+    })
     .from(issueModule)
+    .innerJoin(projectModule, eq(projectModule.id, issueModule.moduleId))
     .where(inArray(issueModule.issueId, ids))
     .orderBy(issueModule.moduleId);
-  const byIssue = new Map<number, number[]>();
+  const byIssue = new Map<number, { id: number; name: string }[]>();
   for (const r of rows) {
     let list = byIssue.get(r.issueId);
     if (!list) byIssue.set(r.issueId, (list = []));
-    list.push(r.moduleId);
+    list.push({ id: r.moduleId, name: r.name });
   }
-  for (const i of issues) i.moduleIds = byIssue.get(i.id) ?? [];
+  for (const i of issues) {
+    const list = byIssue.get(i.id) ?? [];
+    i.moduleIds = list.map((m) => m.id);
+    if ('modules' in i) i.modules = list;
+  }
 }
 
 // Loads every issue's custom field values in two queries (scalar values and

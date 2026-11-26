@@ -123,6 +123,7 @@ export const IssueResponse = t.Object({
   labelIds: t.Array(t.Number()),
   // Modules the issue belongs to, ascending by id. Create and update set them through moduleIds.
   moduleIds: t.Array(t.Number()),
+  modules: t.Array(t.Object({ id: t.Number(), name: t.String() })),
   fieldValues: t.Array(IssueFieldValueEntry),
 });
 
