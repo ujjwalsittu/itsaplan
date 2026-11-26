@@ -9,8 +9,8 @@ import IssueBreadcrumb from '@/components/layout/IssueBreadcrumb';
 import MilestoneBreadcrumb from '@/components/layout/MilestoneBreadcrumb';
 import ModuleBreadcrumb from '@/components/layout/ModuleBreadcrumb';
 
-// The header title: a breadcrumb on an issue, initiative, cycle, milestone or module page, otherwise
-// the page's own label.
+// The header title: a breadcrumb on an issue, initiative, cycle, milestone or module
+// page, otherwise the page's own label.
 export default function ShellHeaderTitle({
   route,
   projectName,
@@ -26,8 +26,8 @@ export default function ShellHeaderTitle({
   const sectionText = useSettingsSectionText();
   const sections = useProjectSections();
 
-  // The label on the pages that are not an issue, initiative, cycle, milestone or module detail. An
-  // /agents/:section route names its section.
+  // The label on the pages that are not an issue, initiative, cycle, milestone or module
+  // detail. An /agents/:section route names its section.
   function pageLabel(): string {
     const { sub, section, aiTeamSection } = route;
     const known = (slug: string) => sections.some((s) => s.slug === slug);

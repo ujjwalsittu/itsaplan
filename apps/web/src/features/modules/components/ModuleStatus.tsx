@@ -3,7 +3,6 @@ import type { ModuleStatus as Status } from '@/lib/api/endpoints/modules';
 import { colorDot } from '@/components/common/fields/colorDot';
 import { moduleStatusTone } from '../utils/moduleStatus';
 
-// The status dot with its label.
 export default function ModuleStatus({ status }: { status: Status }) {
   const t = useTranslations('modules.status');
   return (

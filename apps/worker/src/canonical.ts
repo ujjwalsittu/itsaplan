@@ -195,8 +195,7 @@ export interface CanonicalIssue {
   archivedAt: string | null;
 }
 
-// A Plane page or a similar wiki page; it becomes a Docs page of the project. Only an
-// owner matched with a project member keeps a page private: a private page needs one.
+// A Plane page or a similar wiki page; it becomes a Docs page of the project.
 export interface CanonicalPage {
   sourceId: string;
   title: string;

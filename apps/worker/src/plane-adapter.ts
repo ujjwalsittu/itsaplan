@@ -47,7 +47,7 @@ const MAX_PAGES = 200;
 const MAX_RESPONSE_BYTES = 32 * 1024 * 1024;
 
 // A 404 on an endpoint only the Plane fork has (milestones, work item types,
-// properties, work logs) means an upstream Plane. Those reads catch it and
+// properties, work logs, pages) means an upstream Plane. Those reads catch it and
 // answer nothing; anywhere else it fails like any other error.
 export class PlaneNotFoundError extends Error {}
 
@@ -697,7 +697,6 @@ export class PlaneReader implements SourceReader {
     return item;
   }
 
-  // Fork-only endpoints answer 404 on an upstream Plane.
   private async orNone<T>(read: () => Promise<T[]>): Promise<T[]> {
     try {
       return await read();

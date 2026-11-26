@@ -3,7 +3,6 @@ import type { MilestoneStatus as Status } from '@/lib/api/endpoints/milestones';
 import { colorDot } from '@/components/common/fields/colorDot';
 import { milestoneStatusTone } from '../utils/milestoneStatus';
 
-// The status dot with its label.
 export default function MilestoneStatus({ status }: { status: Status }) {
   const t = useTranslations('milestones.status');
   return (

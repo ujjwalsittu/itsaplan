@@ -2015,7 +2015,8 @@ export const issueModule = pgTable(
 // A relation between two issues of the same project. One row per relation: the
 // inverse side ("blocked by" for 'blocks', "duplicated by" for 'duplicates') is
 // read from the same row by matching target_issue_id. start_before and finish_before
-// are dependency kinds: the source starts (or finishes) before the target starts.
+// are dependency kinds: the source starts before the target starts, or finishes before
+// the target finishes.
 export const issueLink = pgTable(
   'issue_link',
   {

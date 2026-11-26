@@ -1,7 +1,6 @@
 import { useShell } from '@/context/shellContext';
 import { colorDot } from '@/components/common/fields/colorDot';
 
-// The state dot with the column's name.
 export default function EpicState({ columnId }: { columnId: number }) {
   const { project } = useShell();
   const column = project?.columns.find((c) => c.id === columnId);
