@@ -30,7 +30,7 @@ of them affect data you may not notice is missing until later.
 ## What is imported
 
 - **Issues** — title, description (converted from Plane's rich text to Markdown), state,
-  labels, cycle, priority, start date, due date, the parent issue if it is a sub-issue, and
+  labels, cycle, milestone, modules, type (including Epic), priority, start date, due date, the parent issue if it is a sub-issue, and
   the dates the issue was created and last updated in Plane. If the project automatically
   archives issues in completed or canceled columns, an imported issue in a completed or
   canceled column whose last update in Plane is older than that threshold is archived on
@@ -42,7 +42,22 @@ of them affect data you may not notice is missing until later.
 - **Comments** — body (converted to Markdown) and reply threading.
 - **Labels, workflow states, and cycles** — created if they do not already exist by that
   name.
-- **Issue relations** — "blocks", "relates to", and "duplicates" only.
+- **Milestones, modules, and work item types** — created if they do not already exist by that
+  name. A module keeps its status, dates, issues and, when a project member has the lead's
+  email, its lead. A work item type marked as an epic becomes an epic type.
+- **Custom fields and their values** — text, number, true/false, date, URL, email (as text),
+  single choice, multiple choice and person fields. A person field that holds several people
+  keeps the first one.
+- **Time logs** — each Plane work log becomes a time entry, for the author whose email matches
+  a project member.
+- **Issue relations** — "blocks", "relates to", "duplicates", and the scheduling
+  dependencies (starts before/after, finishes before/after).
+- **Images pasted into a description or comment** are downloaded and attached to the same
+  issue, named `image-<id>.<ext>`. If two issues use one image, it is stored on the first and
+  the second keeps the text "image".
+- **Pages** — Plane pages become Docs pages with their nesting and archived state. A private
+  page stays private only when its owner's email matches a project member; otherwise it is
+  imported as a public page owned by whoever started the import.
 - **Cross-references inside text, when both sides were imported.** A description or
   comment that says "see ROOMS-524" is rewritten to point at this project's own
   identifier for that issue, once it has been imported too. A mention of an issue
@@ -58,17 +73,19 @@ of them affect data you may not notice is missing until later.
 
 ## What is not imported
 
-- **A mention of an attachment inside a description or comment's own text** (an image
-  pasted directly into the rich text, not listed as a separate attached file) comes
-  across as plain text with nothing behind it — only attachments listed as their own
-  files are downloaded.
-- **Custom fields**, whatever they are named in the source project.
-- **Modules and milestones.**
-- **Work item types** (Epic and any custom type) — every imported item becomes a plain
-  issue, with no record of what type it was in Plane.
-- **Time logs, reactions, watchers, and edit/activity history.**
-- **Four of Plane's eight relation kinds** — the scheduling-dependency ones (starts
-  before/after, finishes before/after) have no equivalent here and are dropped.
+- **Activity history, reactions, and watchers.** The import creates the current state of each
+  item; Plane's activity feed has no place here that keeps its authors and times.
+- **Plane's custom relation definitions** (relation types a workspace named itself).
+- **Custom fields of type relation-to-issue and file.**
+- **Images inside imported pages** keep their Plane address, which needs a Plane session to
+  open.
+- **Private pages of other people.** A page that is private to someone other than the owner of
+  the API token is not visible to Plane's API and is not imported.
+- **Images in a comment that the "skip" policy drops** are still attached to the issue.
+- **The milestone of an issue reused on a re-run.** A re-run that matches an existing issue by
+  title does not set its milestone, the same as its cycle and initiative.
+- **Milestones, work item types, custom fields, work logs and pages need Plane's fork.** On a
+  standard Plane they are skipped and the rest imports normally.
 
 ## Reviewing the mapping before you import
 

@@ -221,16 +221,12 @@ shape (and the same limitations) as this app's own file importer (#228) already 
 shortcut past it. The REST-walking approach isn't a fallback; it's the only path, and it's the
 same machinery Linear and Jira will need anyway.
 
-## Modules — 30 of them, real usage, a concrete answer rather than more investigation
+## Modules
 
-Confirmed live: this project reports `total_modules: 30`. Itsaplan has no module-equivalent
-table. Rather than treat this as an open question needing more API exploration, the workspace's
-own data already implies the answer: this team already models secondary grouping through
-prefixed labels (`"Page: API / Backend"`, `"Suggestion: Must Have"`). A `"Module: <name>"`
-label is the same shape. Proposed: map each of a project's modules to a label named
-`Module: <name>`, applied to every work item that belonged to that module, shown as its own row
-in the mapping-review step (so it's a visible, opt-out-able choice, not a silent one) rather
-than folded wordlessly into the does-not-migrate list.
+The one real project reports `total_modules: 30`. A module is imported as an itsaplan module:
+`modules/` and `archived-modules/` list them, and `modules/<id>/module-issues/` lists the work
+items of one module. `status` is `backlog`, `planned`, `in-progress`, `paused`, `completed` or
+`cancelled`; `lead` is a user uuid.
 
 ## Relations vs. dependencies — two different concepts
 
@@ -243,32 +239,19 @@ start_after, finish_before, finish_after`. Three map cleanly onto itsaplan's `is
 | `duplicate`               | `duplicates`                 |
 | `relates_to`               | `relates`                     |
 
-The other four (`start_before/after`, `finish_before/after`) are Gantt-style scheduling
-dependencies with no destination in itsaplan's schema at all — not a translation problem, an
-absent concept. Add to the does-not-migrate list, or collapse to `relates` as a lossy
-best-effort (undecided — see open questions).
+The other four map onto the dependency kinds `start_before` and `finish_before`:
+`start_before` and `finish_before` keep their direction, and `start_after` and `finish_after`
+swap source and target. `blocked_by` swaps source and target of `blocks` the same way.
 
 There is also a separate **custom relation definitions** system
-(`work_item_relation_definitions.py`, `CreateWorkItemCustomRelation`) — workspaces can define
-their own named relation types beyond the eight built-in ones. **Unverified** whether this
-workspace actually uses any; if it does, those have no destination in itsaplan either.
+(`work_item_relation_definitions.py`, `CreateWorkItemCustomRelation`). Those relations are not
+imported.
 
 ## Custom properties (`work_item_property`) vs itsaplan's `custom_field`
 
-**Structural difference, confirmed live, bigger than the type-mapping table below**: Plane
-scopes custom properties to a *work item type*, not to the project directly —
-`.../projects/{id}/work-item-types/{type_id}/work-item-properties/`. There is no
-"list every custom field in this project" endpoint; discovering them means first listing the
-project's work item types, then listing properties per type. That's an N+1 fan-out the Discover
-phase needs to account for, not a single call like states/labels/cycles.
-
-**Also confirmed live**: on this self-hosted instance (this Plane version, this project, despite
-`is_issue_type_enabled: true`), `GET .../work-item-types/` returns a real `404`, not an empty
-list. The endpoint the SDK targets doesn't exist here — version/feature skew between the SDK
-and a given self-hosted deployment is real, not hypothetical. **Design consequence:** custom
-field and work-item-type discovery must be optional and degrade quietly (zero custom fields
-found, not a failed import) when the source instance doesn't have the endpoint, rather than
-treating a 404 here the same as a 404 on, say, work-items list.
+The fork lists the properties of a project in one call, `work-item-properties`, so there is no
+fan-out over work item types. On an instance without the endpoint the call answers 404 and the
+import finds no custom fields.
 
 `PropertyTypeEnum`: `TEXT, DATETIME, DECIMAL, BOOLEAN, OPTION, RELATION, URL, EMAIL, FILE,
 FORMULA`.
@@ -276,15 +259,15 @@ FORMULA`.
 | Plane        | itsaplan `custom_field.field_type` | Notes |
 | ------------- | ------------------------------------ | ----- |
 | `TEXT`        | `text`                                | direct |
-| `DATETIME`    | `datetime`                            | direct (Plane has no separate plain `date`) |
+| `DATETIME`    | `date`                                | date-only |
 | `DECIMAL`     | `number`                               | direct |
 | `BOOLEAN`     | `boolean`                              | direct |
 | `URL`         | `url`                                  | direct |
-| `OPTION`      | `select` or `multi_select`            | depends on a multiple-values flag — **unverified**, need a real property definition |
+| `OPTION`      | `select` or `multi_select`            | by the `is_multi` flag; options come from `.../<pid>/options` |
 | `RELATION`→USER | `member`                             | direct, if the relation target is a user |
-| `RELATION`→ISSUE/RELEASE | — | no destination; drop or flatten to text |
-| `EMAIL`       | —                                      | no destination; flatten to `text` (value survives, validation semantics don't) |
-| `FILE`        | —                                      | no destination as a *field* (itsaplan attachments aren't field values); best-effort: store the file's name/URL as text, or drop |
+| `RELATION`→ISSUE | — | skipped |
+| `EMAIL`       | `text`                                 | stored as text |
+| `FILE`        | —                                      | skipped |
 | `FORMULA`     | —                                      | computed at Plane's layer; the formula itself can't migrate, only its last computed value could be snapshotted as read-only text |
 
 ## State categories — the category can't be trusted, confirmed on real data
@@ -356,10 +339,29 @@ against a different Plane instance (or version) where the endpoint actually resp
 - Whether `OPTION`-type custom properties distinguish single- vs multi-select, and what a real
   property/option definition looks like — blocked on the work-item-types 404 above; would need
   a different project or a newer instance to check.
-- Whether this workspace uses Plane's custom relation-definitions system beyond the eight
-  built-in relation types.
 - A real 429 response's exact headers (only ever saw a normal 200 with remaining/reset).
-- Milestones' actual field shape — not pulled (modules already resolved above).
 - Linear (GraphQL cursor shape, attachment auth) and Jira (REST pagination token, ADF shape) —
   not started; same source-code-first approach applies once there's an SDK or OpenAPI spec to
   read for each.
+
+## Fork endpoints
+
+Paths are under `/api/v1/`. `{P}` is `workspaces/<slug>/projects/<pid>` and `{WI}` is
+`{P}/work-items/<id>`. A list marked PAGINATED takes `per_page` (at most 1000) and `cursor`,
+answers `results`, and continues while `next_page_results` is true. A BARE answer is a plain
+array. A fork-only endpoint answers 404 on an upstream Plane; the adapter reads that as no data.
+
+| Data | Endpoint | Shape |
+| --- | --- | --- |
+| milestones (fork) | `{P}/milestones` PAGINATED | `id, title, description, target_date, sort_order`; a work item carries `milestone_id` |
+| modules (upstream) | `{P}/modules/`, `{P}/archived-modules/` PAGINATED; `{P}/modules/<id>/module-issues/` PAGINATED full work items | `status`, `lead` (user uuid), `start_date`, `target_date` |
+| work item types (fork) | `{P}/work-item-types` BARE | `id, name, is_epic, is_default`; a work item carries `type_id` |
+| custom properties (fork) | `{P}/work-item-properties` BARE; `{P}/work-item-properties/<pid>/options`; `{WI}/work-item-properties/<pid>/values` | `property_type` `TEXT\|DATETIME\|DECIMAL\|BOOLEAN\|OPTION\|RELATION\|URL\|EMAIL\|FILE`, `relation_type` `ISSUE\|USER`; a 404 on values means no value, and a list when `is_multi` |
+| work logs (fork) | `{WI}/worklogs` BARE | `duration` in minutes, `logged_by`, `description`, `created_at` (no separate date) |
+| relations (upstream) | `{WI}/relations/` BARE | keys `blocking, blocked_by, duplicate, relates_to, start_before, start_after, finish_before, finish_after`, each `[{ issue_id }]` |
+| inline images | `<image-component src="<asset uuid>">` in `description_html`; `workspaces/<slug>/assets/<asset_id>/` | `{ asset_url, asset_name, asset_type }`; `asset_url` is presigned, so it is resolved at download time. `/api/assets/v2` addresses need a session |
+| pages (fork) | `{P}/pages` PAGINATED, `?archived=true` for archived | `id, name, description_html, parent_id, archived_at, owned_by`; only public pages and the key owner's private pages are visible |
+| activity (upstream) | `{WI}/activities/` PAGINATED | `verb, field, old_value, new_value, actor, created_at`; not imported |
+
+A work item type with `is_epic` is an epic, and its children are the work items whose `parent`
+is the epic. `?markdown=true` on a GET adds `*_markdown` next to each `*_html` field.

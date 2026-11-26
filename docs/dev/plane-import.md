@@ -126,6 +126,21 @@ answer also names the file's type; the file is stored as `image-<first 8 of the 
 so two pasted images both called `image.png` stay two files. A 400, 403 or 404 there skips the
 image and its link keeps the text "image".
 
+## Milestones, modules, types, custom fields and work logs
+
+- **Milestones** are created by title with their target date and linked from the issue's
+  `milestone_id`.
+- **Modules** come from `modules/` and `archived-modules/`; their issues from
+  `modules/<id>/module-issues/`. Create keeps the status (`in-progress` becomes `in_progress`,
+  `cancelled` becomes `canceled`), the dates, the issue membership and the lead when its email matches a
+  project member.
+- **Work item types** become issue types. `is_epic` marks an epic, and an issue's `type_id` joins
+  it to its type.
+- **Custom fields** are read once per project from `work-item-properties`, with their options.
+  Values are read per issue; a 404 means no value.
+- **Work logs** become time entries for the author matched by `logged_by`. Plane has no separate
+  date, so `created_at` is the date.
+
 ## Pages
 
 `listPages` reads `pages` and `pages?archived=true` (fork only; a 404 is no pages). Create
@@ -139,14 +154,29 @@ page like one in a comment. An image in a page keeps its Plane address.
 
 ## Other real limitations, by design or by scope, not oversights
 
-- **Custom fields, modules, milestones, work item types**: not read from Plane at all.
-  `CanonicalIssue.customFields` exists as a type but `plane-adapter.ts` hardcodes it to `[]`
-  (see the source notes file's "Custom properties" section for why — no project-wide list
-  endpoint, and the endpoint 404s on some self-hosted versions).
-- **Four of Plane's eight relation kinds are dropped intentionally**: `RELATION_KIND_MAP`
-  (`plane-adapter.ts`) has no entry for `start_before`/`start_after`/`finish_before`/
-  `finish_after` — itsaplan's `issue_link.kind` has no scheduling-dependency concept, so
-  these are filtered out, not a bug.
+- **Fork data**: milestones, work item types, custom properties, work logs and pages
+  come from endpoints only the Plane fork has (`docs/dev/plane-import-source-notes.md`, "Fork
+  endpoints"). An upstream Plane answers 404; the adapter treats that as no data and the import
+  goes on.
+- **Custom properties**: `TEXT`, `DATETIME`, `DECIMAL`, `BOOLEAN`, `OPTION`, `URL`, `EMAIL`
+  (stored as text) and `RELATION` to a user (stored as a member field) are imported with their
+  values. `RELATION` to an issue and `FILE` are skipped. A multi-valued member property keeps its
+  first person. A retired option is left out.
+- **Not imported**: activity history, reactions and Plane's custom relation definitions. The
+  import creates the current state; Plane's `activities/` feed has no destination that keeps its
+  authors and times.
+- **Images in pages** keep their Plane address, which needs a Plane session to open.
+- **Private pages**: a page private to someone other than the API key's owner is not visible to
+  the API and is not imported.
+- **Shared inline images**: an inline image used by two issues is stored on the first; the second
+  keeps the text "image". An image in a comment that the `skip` policy drops is still stored on
+  the issue.
+- **Re-runs and milestones**: a re-run that reuses an issue by title does not set its milestone,
+  the same as its cycle and initiative.
+- **Relations**: all eight Plane kinds are imported. `RELATION_KIND_MAP` (`plane-adapter.ts`)
+  maps `blocking`/`blocked_by` to `blocks`, `start_before`/`start_after` to `start_before` and
+  `finish_before`/`finish_after` to `finish_before`; an `_after`/`blocked_by` entry swaps source
+  and target so the link reads in its stated direction.
 - Create advances its local record cursor after the entire batch finishes, including labels,
   comments and attachment discovery. A retry revisits every issue after that cursor and reuses
   its existing job/source mapping, then finishes its child records without replacing local

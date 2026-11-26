@@ -12,9 +12,10 @@ database: each job waits for a worker that reads it.
   states, labels (with an optional group), cycles, custom fields of every type a
   project has, issues, checklists, comments, relations and attachments, a source
   may bring issue types (with `isEpic`), initiatives (with their own attachments),
-  milestones, modules, time entries and pages through the optional `SourceReader` methods, and an issue's estimate in
-  points or minutes. Create makes or reuses each by name (a milestone by title), joins an issue to its
-  type, initiative, milestone and modules, keeps a module lead only when the email matches a
+  milestones, modules, time entries and pages through the optional `SourceReader`
+  methods, and an issue's estimate in points or minutes. Create makes or reuses
+  each by name (a milestone by title), joins an issue to its type, initiative,
+  milestone and modules, keeps a module lead only when the email matches a
   project member, keeps a time entry only for an author matched with a
   project member, and turns on the project's estimate kinds and time log once an
   issue brings them.
@@ -44,7 +45,10 @@ database: each job waits for a worker that reads it.
   (base URL, workspace slug, API key — never from env, since this has to work
   against any operator's self-hosted instance). `docs/dev/plane-import-source-notes.md`
   is the spec it follows for pagination, rate limiting, and Plane's actual wire
-  shapes.
+  shapes. It also reads milestones, modules, work item types (with `is_epic`), custom
+  properties and their values, work logs, start and finish dependencies, inline images and
+  pages; a 404 from an endpoint only the Plane fork has means no data. `docs/dev/plane-import.md`
+  lists what the Plane import leaves out.
 - `linear-adapter.ts` and `linear-mapping.ts` — the Linear implementation: its
   GraphQL API at the fixed `https://api.linear.app/graphql` with the job's
   personal API key, and the pure mapping from Linear's shapes. Issues in
