@@ -1,4 +1,14 @@
-import { db, issue, issueType, label, project, projectColumn, team, user } from '@repo/db';
+import {
+  db,
+  issue,
+  issueType,
+  label,
+  milestone,
+  project,
+  projectColumn,
+  team,
+  user,
+} from '@repo/db';
 import { eq, inArray } from 'drizzle-orm';
 import { emitWebhookEvents } from '#modules/webhooks/emit';
 import type { WebhookEventType } from '#modules/webhooks/service';
@@ -36,7 +46,7 @@ async function projectUrls(
 }
 
 export async function issuePayloads(issues: IssueRow[]) {
-  const [columns, users, types, labels, urls] = await Promise.all([
+  const [columns, users, types, labels, milestones, urls] = await Promise.all([
     byIds(
       issues.map((i) => i.columnId),
       (ids) =>
@@ -65,12 +75,21 @@ export async function issuePayloads(issues: IssueRow[]) {
           .from(label)
           .where(inArray(label.id, ids)),
     ),
+    byIds(
+      issues.map((i) => i.milestoneId).filter((id) => id !== null),
+      (ids) =>
+        db
+          .select({ id: milestone.id, title: milestone.title })
+          .from(milestone)
+          .where(inArray(milestone.id, ids)),
+    ),
     projectUrls(issues.map((i) => i.projectId)),
   ]);
   const columnById = new Map(columns.map((c) => [c.id, c]));
   const userById = new Map(users.map((u) => [u.id, u]));
   const typeById = new Map(types.map((t) => [t.id, t]));
   const labelById = new Map(labels.map((l) => [l.id, l]));
+  const milestoneById = new Map(milestones.map((m) => [m.id, m]));
   const person = (id: string | null) => (id ? (userById.get(id) ?? { id, name: null }) : null);
 
   return issues.map((i) => ({
@@ -81,6 +100,7 @@ export async function issuePayloads(issues: IssueRow[]) {
     delegate: person(i.delegateUserId),
     issueType: i.typeId === null ? null : (typeById.get(i.typeId) ?? null),
     labels: i.labelIds.flatMap((id) => labelById.get(id) ?? []),
+    milestone: i.milestoneId === null ? null : (milestoneById.get(i.milestoneId) ?? null),
   }));
 }
 

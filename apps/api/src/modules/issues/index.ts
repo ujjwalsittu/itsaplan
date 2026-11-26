@@ -494,6 +494,7 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
           typeId: posId(query.typeId),
           initiativeId: posId(query.initiativeId),
           cycleId: posId(query.cycleId),
+          milestoneId: posId(query.milestoneId),
           parentId: posId(query.parentId),
           assigneeUserId: str(query.assigneeUserId),
           delegateUserId: str(query.delegateUserId),

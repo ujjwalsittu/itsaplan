@@ -81,6 +81,7 @@ import {
 } from '#modules/agents/core/service';
 import { getInitiativeProjectId } from '#modules/initiatives/service';
 import { cycleStatus, getCycleRef, type CycleStatus } from '#modules/cycles/service';
+import { getMilestoneProjectId } from '#modules/milestones/service';
 import {
   assertAssignmentEligibility,
   getAssignmentEligibility,
@@ -124,6 +125,8 @@ export interface IssueRow {
   // status for filtering by the running or the upcoming ones, or null. Filled by
   // attachGroupings; mapIssue alone leaves it null.
   cycle: { id: number; name: string; status: CycleStatus } | null;
+  // The milestone this issue counts toward, or null.
+  milestoneId: number | null;
   assigneeUserId: string | null;
   delegateUserId: string | null;
   columnId: number;
@@ -180,6 +183,7 @@ function mapIssue(row: typeof issue.$inferSelect, projectKey: string): IssueRow 
     typeId: row.typeId,
     initiative: null,
     cycle: null,
+    milestoneId: row.milestoneId,
     assigneeUserId: row.assigneeUserId,
     delegateUserId: row.delegateUserId,
     columnId: row.columnId,
@@ -228,6 +232,7 @@ function snapshot(row: IssueRow): IssueSnapshot {
     typeId: row.typeId,
     initiativeId: row.initiative?.id ?? null,
     cycleId: row.cycle?.id ?? null,
+    milestoneId: row.milestoneId,
     assigneeUserId: row.assigneeUserId,
     delegateUserId: row.delegateUserId,
     priority: row.priority,
@@ -278,6 +283,7 @@ export interface IssueSearchHit {
   typeId: number | null;
   initiativeId: number | null;
   cycleId: number | null;
+  milestoneId: number | null;
   parentId: number | null;
   parent: { id: number; identifier: string; title: string } | null;
   assigneeUserId: string | null;
@@ -395,6 +401,7 @@ const hitColumns = {
   typeId: issue.typeId,
   initiativeId: issue.initiativeId,
   cycleId: issue.cycleId,
+  milestoneId: issue.milestoneId,
   parentId: issue.parentId,
   assigneeUserId: issue.assigneeUserId,
   delegateUserId: issue.delegateUserId,
@@ -554,6 +561,12 @@ export async function searchIssues(
   if (filters.cycleId !== undefined)
     conds.push(
       filters.cycleId === null ? isNull(issue.cycleId) : eq(issue.cycleId, filters.cycleId),
+    );
+  if (filters.milestoneId !== undefined)
+    conds.push(
+      filters.milestoneId === null
+        ? isNull(issue.milestoneId)
+        : eq(issue.milestoneId, filters.milestoneId),
     );
   if (filters.parentId !== undefined)
     conds.push(
@@ -945,6 +958,7 @@ async function loadSnapshot(
       typeId: issue.typeId,
       initiativeId: issue.initiativeId,
       cycleId: issue.cycleId,
+      milestoneId: issue.milestoneId,
       assigneeUserId: issue.assigneeUserId,
       delegateUserId: issue.delegateUserId,
       priority: issue.priority,
@@ -1025,6 +1039,7 @@ export interface NewIssueInput {
   typeId?: number | null;
   initiativeId?: number | null;
   cycleId?: number | null;
+  milestoneId?: number | null;
   assigneeUserId?: string | null;
   delegateUserId?: string | null;
   columnId: number;
@@ -1087,6 +1102,17 @@ async function assertCycle(
   if (!ref || ref.projectId !== projectId)
     throw new HttpError(400, 'Cycle must belong to this project');
   if (ref.status === 'completed') throw new HttpError(400, 'A completed cycle takes no new issues');
+}
+
+// Enforces that a milestone belongs to the same project. Clearing the link is always
+// allowed. Throws 400 otherwise.
+async function assertMilestone(
+  projectId: number,
+  milestoneId: number | null | undefined,
+): Promise<void> {
+  if (milestoneId == null) return;
+  if ((await getMilestoneProjectId(milestoneId)) !== projectId)
+    throw new HttpError(400, 'Milestone must belong to this project');
 }
 
 // Enforces that a column belongs to the issue's project — issue.column_id only
@@ -1188,6 +1214,7 @@ export async function createIssue(
   await assertDelegate(project.id, input.delegateUserId);
   await assertInitiative(project.id, input.initiativeId);
   await assertCycle(project.id, input.cycleId);
+  await assertMilestone(project.id, input.milestoneId);
   await assertColumn(project.id, input.columnId);
   if (!opts?.skipWipLimit) await assertWipLimit(input.columnId);
   await assertIssueType(project.id, input.typeId);
@@ -1223,6 +1250,7 @@ export async function createIssue(
         typeId: input.typeId ?? null,
         initiativeId: input.initiativeId ?? null,
         cycleId: input.cycleId ?? null,
+        milestoneId: input.milestoneId ?? null,
         assigneeUserId,
         delegateUserId: input.delegateUserId ?? null,
         columnId: input.columnId,
@@ -1351,6 +1379,7 @@ export interface IssuePatch {
   parentId?: number | null;
   initiativeId?: number | null;
   cycleId?: number | null;
+  milestoneId?: number | null;
   assigneeUserId?: string | null;
   delegateUserId?: string | null;
   title?: string;
@@ -1394,6 +1423,7 @@ export async function updateIssue(
   await assertDelegate(before.projectId, patch.delegateUserId);
   await assertInitiative(before.projectId, patch.initiativeId);
   await assertCycle(before.projectId, patch.cycleId, before.cycleId);
+  await assertMilestone(before.projectId, patch.milestoneId);
   await assertColumn(before.projectId, patch.columnId);
   const movedToColumnId =
     patch.columnId !== undefined && patch.columnId !== before.columnId ? patch.columnId : null;
@@ -1420,6 +1450,7 @@ export async function updateIssue(
   if (patch.parentId !== undefined) set.parentId = patch.parentId;
   if (patch.initiativeId !== undefined) set.initiativeId = patch.initiativeId;
   if (patch.cycleId !== undefined) set.cycleId = patch.cycleId;
+  if (patch.milestoneId !== undefined) set.milestoneId = patch.milestoneId;
   if (requestedAssignee !== undefined) set.assigneeUserId = requestedAssignee;
   else if (autoAssignee) set.assigneeUserId = autoAssignee;
   if (patch.delegateUserId !== undefined) set.delegateUserId = patch.delegateUserId;

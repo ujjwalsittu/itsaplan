@@ -193,6 +193,10 @@ export const app = new Elysia()
                 name: 'Cycles',
                 description: 'Cycles (time-boxed periods of work) and their issues',
               },
+              {
+                name: 'Milestones',
+                description: 'Milestones (dated checkpoints) and their progress',
+              },
               { name: 'Attachments', description: 'Issue attachments and raw bytes' },
               {
                 name: 'Chat attachments',

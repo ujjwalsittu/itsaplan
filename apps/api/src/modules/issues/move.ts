@@ -163,6 +163,7 @@ export async function moveIssue(
           parentId: p.id === issueId ? null : p.parentId,
           cycleId: null,
           initiativeId: null,
+          milestoneId: null,
           assigneeUserId: member(p.assigneeUserId),
           delegateUserId: member(p.delegateUserId),
           position: Number(posRow.pos),

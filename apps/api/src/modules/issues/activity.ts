@@ -13,6 +13,7 @@ import {
 } from '@repo/db';
 import { and, asc, desc, eq, gte, inArray, isNull, lt, ne, sql } from 'drizzle-orm';
 import { HttpError, iso } from '#shared/lib';
+import { getMilestoneRef } from '#modules/milestones/service';
 import { emitCommentEvent } from './webhook-payload';
 import { addedMentionHandles, parseMentionHandles, resolveMentionHandles } from '#shared/mentions';
 import { mentionReach, queueMentionRuns } from '#modules/mentions/service';
@@ -652,6 +653,10 @@ async function cycleSide(id: number | null): Promise<ActivitySide | undefined> {
   const rows = await db.select({ name: cycle.name }).from(cycle).where(eq(cycle.id, id));
   return rowSide(rows[0]?.name, id);
 }
+async function milestoneSide(id: number | null): Promise<ActivitySide | undefined> {
+  if (id == null) return undefined;
+  return rowSide((await getMilestoneRef(id))?.title, id);
+}
 export async function userSide(id: string | null): Promise<ActivitySide | undefined> {
   return rowSide(await userName(id), id);
 }
@@ -683,6 +688,7 @@ export interface IssueSnapshot {
   typeId: number | null;
   initiativeId: number | null;
   cycleId: number | null;
+  milestoneId: number | null;
   assigneeUserId: string | null;
   delegateUserId: string | null;
   priority: string | null;
@@ -743,6 +749,12 @@ export async function logIssueUpdate(
       action: 'cycle',
       from: await cycleSide(before.cycleId),
       to: await cycleSide(after.cycleId),
+    });
+  if (before.milestoneId !== after.milestoneId)
+    events.push({
+      action: 'milestone',
+      from: await milestoneSide(before.milestoneId),
+      to: await milestoneSide(after.milestoneId),
     });
   if (before.assigneeUserId !== after.assigneeUserId)
     events.push({

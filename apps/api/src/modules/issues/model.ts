@@ -91,6 +91,8 @@ export const IssueResponse = t.Object({
   // and status to filter by the running or the upcoming ones. Create and update set it
   // through cycleId.
   cycle: t.Nullable(t.Object({ id: t.Number(), name: t.String(), status: t.String() })),
+  // The milestone this issue counts toward, or null. Create and update set it.
+  milestoneId: t.Nullable(t.Number()),
   assigneeUserId: t.Nullable(t.String()),
   delegateUserId: t.Nullable(t.String()),
   columnId: t.Number(),
@@ -331,6 +333,7 @@ export const IssueSearchHitResponse = t.Object({
   typeId: t.Nullable(t.Number()),
   initiativeId: t.Nullable(t.Number()),
   cycleId: t.Nullable(t.Number()),
+  milestoneId: t.Nullable(t.Number()),
   parentId: t.Nullable(t.Number()),
   parent: t.Nullable(t.Object({ id: t.Number(), identifier: t.String(), title: t.String() })),
   assigneeUserId: t.Nullable(t.String()),
@@ -471,6 +474,13 @@ export const createIssueBody = t.Object({
       }),
     ),
   ),
+  milestoneId: t.Optional(
+    t.Nullable(
+      t.Integer({
+        description: 'Milestone id from list_milestones.',
+      }),
+    ),
+  ),
   assigneeUserId: t.Optional(
     t.Nullable(
       t.String({
@@ -517,6 +527,7 @@ export const bulkUpdateIssuesBody = t.Object({
     typeId: t.Optional(t.Nullable(t.Integer())),
     initiativeId: t.Optional(t.Nullable(t.Integer())),
     cycleId: t.Optional(t.Nullable(t.Integer())),
+    milestoneId: t.Optional(t.Nullable(t.Integer())),
     assigneeUserId: t.Optional(t.Nullable(t.String())),
     delegateUserId: t.Optional(t.Nullable(t.String())),
     priority: t.Optional(t.Nullable(t.String())),
@@ -572,6 +583,7 @@ export const listIssuesQuery = t.Object({
   typeId: t.Optional(t.Numeric()),
   initiativeId: t.Optional(t.Numeric()),
   cycleId: t.Optional(t.Numeric()),
+  milestoneId: t.Optional(t.Numeric()),
   parentId: t.Optional(t.Numeric({ description: 'Lists the subtasks of this issue.' })),
   assigneeUserId: t.Optional(t.String()),
   delegateUserId: t.Optional(t.String()),
@@ -689,6 +701,13 @@ export const updateIssueBody = t.Object({
     t.Nullable(
       t.Integer({
         description: 'Cycle id from list_cycles, or null to remove. A completed cycle is refused.',
+      }),
+    ),
+  ),
+  milestoneId: t.Optional(
+    t.Nullable(
+      t.Integer({
+        description: 'Milestone id from list_milestones, or null to remove.',
       }),
     ),
   ),
