@@ -4,13 +4,21 @@
     "blocks": "مسدود می‌کند",
     "duplicates": "تکراری از",
     "duplicated_by": "تکراری‌شده توسط",
-    "relates": "مرتبط"
+    "relates": "مرتبط",
+    "start_before": "Starts before",
+    "start_after": "Starts after",
+    "finish_before": "Finishes before",
+    "finish_after": "Finishes after"
   },
   "phrases": {
     "blocked_by": "مسدود شده توسط",
     "blocks": "در حال مسدود کردن",
     "duplicates": "یک نسخه تکراری از",
     "duplicated_by": "تکراری‌شده توسط",
-    "relates": "مرتبط با"
+    "relates": "مرتبط با",
+    "start_before": "starting before",
+    "start_after": "starting after",
+    "finish_before": "finishing before",
+    "finish_after": "finishing after"
   }
 }

@@ -176,13 +176,14 @@ export interface IssueDetail extends Issue {
 // 'duplicates' are directional and read differently on each end, which direction
 // selects: 'outward' is the side that blocks/duplicates, 'inward' the side that is
 // blocked/duplicated. On a symmetric 'relates' relation direction means nothing.
-export type IssueLinkKind = 'blocks' | 'relates' | 'duplicates';
+export type IssueLinkKind = 'blocks' | 'relates' | 'duplicates' | 'start_before' | 'finish_before';
 
 export type IssueLinkDirection = 'outward' | 'inward';
 
-// What linkIssues accepts: the stored kinds plus the inverse reading of the two
+// What linkIssues accepts: the stored kinds plus the inverse reading of the
 // directional ones, so a relation can be stated from either end.
-export type IssueLinkInputKind = IssueLinkKind | 'blocked_by' | 'duplicated_by';
+export type IssueLinkInputKind =
+  IssueLinkKind | 'blocked_by' | 'duplicated_by' | 'start_after' | 'finish_after';
 
 export interface IssueLink {
   id: number;

@@ -4,13 +4,21 @@
     "blocks": "阻塞",
     "duplicates": "与之重复",
     "duplicated_by": "被其重复",
-    "relates": "相关"
+    "relates": "相关",
+    "start_before": "Starts before",
+    "start_after": "Starts after",
+    "finish_before": "Finishes before",
+    "finish_after": "Finishes after"
   },
   "phrases": {
     "blocked_by": "被以下工作项阻塞：",
     "blocks": "阻塞以下工作项：",
     "duplicates": "与以下工作项重复：",
     "duplicated_by": "被以下工作项重复：",
-    "relates": "与以下工作项相关："
+    "relates": "与以下工作项相关：",
+    "start_before": "starting before",
+    "start_after": "starting after",
+    "finish_before": "finishing before",
+    "finish_after": "finishing after"
   }
 }

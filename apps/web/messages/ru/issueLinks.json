@@ -4,13 +4,21 @@
     "blocks": "Блокирует",
     "duplicates": "Дублирует",
     "duplicated_by": "Продублирована",
-    "relates": "Связана"
+    "relates": "Связана",
+    "start_before": "Starts before",
+    "start_after": "Starts after",
+    "finish_before": "Finishes before",
+    "finish_after": "Finishes after"
   },
   "phrases": {
     "blocked_by": "заблокирована",
     "blocks": "блокирует",
     "duplicates": "дублирует",
     "duplicated_by": "продублирована",
-    "relates": "связана с"
+    "relates": "связана с",
+    "start_before": "starting before",
+    "start_after": "starting after",
+    "finish_before": "finishing before",
+    "finish_after": "finishing after"
   }
 }

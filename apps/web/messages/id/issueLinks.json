@@ -4,13 +4,21 @@
     "blocks": "Memblokir",
     "duplicates": "Menduplikasi",
     "duplicated_by": "Diduplikasi oleh",
-    "relates": "Terkait"
+    "relates": "Terkait",
+    "start_before": "Starts before",
+    "start_after": "Starts after",
+    "finish_before": "Finishes before",
+    "finish_after": "Finishes after"
   },
   "phrases": {
     "blocked_by": "diblokir oleh",
     "blocks": "memblokir",
     "duplicates": "duplikat dari",
     "duplicated_by": "diduplikasi oleh",
-    "relates": "terkait dengan"
+    "relates": "terkait dengan",
+    "start_before": "starting before",
+    "start_after": "starting after",
+    "finish_before": "finishing before",
+    "finish_after": "finishing after"
   }
 }

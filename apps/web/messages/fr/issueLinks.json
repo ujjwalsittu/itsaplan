@@ -4,13 +4,21 @@
     "blocks": "Bloque",
     "duplicates": "Doublon de",
     "duplicated_by": "Dupliqué par",
-    "relates": "Lié à"
+    "relates": "Lié à",
+    "start_before": "Starts before",
+    "start_after": "Starts after",
+    "finish_before": "Finishes before",
+    "finish_after": "Finishes after"
   },
   "phrases": {
     "blocked_by": "bloqué par",
     "blocks": "bloquant",
     "duplicates": "un doublon de",
     "duplicated_by": "dupliqué par",
-    "relates": "lié à"
+    "relates": "lié à",
+    "start_before": "starting before",
+    "start_after": "starting after",
+    "finish_before": "finishing before",
+    "finish_after": "finishing after"
   }
 }

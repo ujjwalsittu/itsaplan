@@ -4,13 +4,21 @@
     "blocks": "Engeller",
     "duplicates": "Yinelenen",
     "duplicated_by": "Yineleyen",
-    "relates": "İlgili"
+    "relates": "İlgili",
+    "start_before": "Starts before",
+    "start_after": "Starts after",
+    "finish_before": "Finishes before",
+    "finish_after": "Finishes after"
   },
   "phrases": {
     "blocked_by": "engelleyen:",
     "blocks": "engelliyor:",
     "duplicates": "yinelemesi:",
     "duplicated_by": "yineleyen:",
-    "relates": "ilgili:"
+    "relates": "ilgili:",
+    "start_before": "starting before",
+    "start_after": "starting after",
+    "finish_before": "finishing before",
+    "finish_after": "finishing after"
   }
 }

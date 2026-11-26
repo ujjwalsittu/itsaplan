@@ -4,13 +4,21 @@
     "blocks": "차단함",
     "duplicates": "중복",
     "duplicated_by": "중복됨",
-    "relates": "연관됨"
+    "relates": "연관됨",
+    "start_before": "Starts before",
+    "start_after": "Starts after",
+    "finish_before": "Finishes before",
+    "finish_after": "Finishes after"
   },
   "phrases": {
     "blocked_by": "차단 관계",
     "blocks": "차단 관계",
     "duplicates": "중복 관계",
     "duplicated_by": "중복 관계",
-    "relates": "연관 관계"
+    "relates": "연관 관계",
+    "start_before": "starting before",
+    "start_after": "starting after",
+    "finish_before": "finishing before",
+    "finish_after": "finishing after"
   }
 }

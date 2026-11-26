@@ -174,6 +174,8 @@ export const StoredLinkKind = t.Union([
   t.Literal('blocks'),
   t.Literal('relates'),
   t.Literal('duplicates'),
+  t.Literal('start_before'),
+  t.Literal('finish_before'),
 ]);
 
 // IssueLinkRow from links.ts: one relation to another issue, as the issue that owns
@@ -195,6 +197,10 @@ const issueLinkKind = (description?: string) =>
       t.Literal('relates'),
       t.Literal('duplicates'),
       t.Literal('duplicated_by'),
+      t.Literal('start_before'),
+      t.Literal('start_after'),
+      t.Literal('finish_before'),
+      t.Literal('finish_after'),
     ],
     { description },
   );
@@ -767,7 +773,9 @@ export const addIssueLinkBody = t.Object({
   targetIssueId: t.Integer({
     description: 'Id of the other issue.',
   }),
-  kind: issueLinkKind('Relation from issueId to targetIssueId.'),
+  kind: issueLinkKind(
+    'Relation from issueId to targetIssueId. start_before: issueId must start before targetIssueId starts; finish_before: it must finish before targetIssueId finishes; start_after and finish_after are the inverses.',
+  ),
 });
 
 export const issueLinkParams = t.Object({ issueId: t.Numeric(), linkId: t.Numeric() });

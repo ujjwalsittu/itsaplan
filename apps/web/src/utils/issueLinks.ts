@@ -1,4 +1,12 @@
-import { Ban, CircleSlash, Copy, Link2, type LucideIcon } from 'lucide-react';
+import {
+  ArrowRightToLine,
+  Ban,
+  CircleSlash,
+  Copy,
+  Flag,
+  Link2,
+  type LucideIcon,
+} from 'lucide-react';
 import type { Column } from '@/lib/api/endpoints/columns';
 import type {
   BoardIssue,
@@ -22,12 +30,20 @@ export const LINK_RELATION_ICONS: Record<IssueLinkInputKind, LucideIcon> = {
   duplicates: Copy,
   duplicated_by: Copy,
   relates: Link2,
+  start_before: ArrowRightToLine,
+  start_after: ArrowRightToLine,
+  finish_before: Flag,
+  finish_after: Flag,
 };
 
 // Group order in the panel, and the order the picker offers them in.
 export const LINK_RELATIONS: IssueLinkInputKind[] = [
   'blocked_by',
   'blocks',
+  'start_before',
+  'start_after',
+  'finish_before',
+  'finish_after',
   'duplicates',
   'duplicated_by',
   'relates',
@@ -35,7 +51,15 @@ export const LINK_RELATIONS: IssueLinkInputKind[] = [
 
 // The relations offered when the other issue is created on the spot. A brand new
 // issue cannot duplicate anything, so the two duplicate readings are left out.
-export const CREATE_LINK_RELATIONS: IssueLinkInputKind[] = ['blocked_by', 'blocks', 'relates'];
+export const CREATE_LINK_RELATIONS: IssueLinkInputKind[] = [
+  'blocked_by',
+  'blocks',
+  'start_before',
+  'start_after',
+  'finish_before',
+  'finish_after',
+  'relates',
+];
 
 // Whether an activity entry's subject names a relation. The feed stores the
 // relation there, and reads it as a sentence fragment ("marked this issue as
@@ -53,6 +77,8 @@ export function linkRelation(link: IssueLink): IssueLinkInputKind {
   if (link.direction === 'outward') return link.kind;
   if (link.kind === 'blocks') return 'blocked_by';
   if (link.kind === 'duplicates') return 'duplicated_by';
+  if (link.kind === 'start_before') return 'start_after';
+  if (link.kind === 'finish_before') return 'finish_after';
   return 'relates';
 }
 
@@ -79,6 +105,10 @@ export function inverseRelation(relation: IssueLinkInputKind): IssueLinkInputKin
   if (relation === 'blocks') return 'blocked_by';
   if (relation === 'duplicates') return 'duplicated_by';
   if (relation === 'duplicated_by') return 'duplicates';
+  if (relation === 'start_before') return 'start_after';
+  if (relation === 'start_after') return 'start_before';
+  if (relation === 'finish_before') return 'finish_after';
+  if (relation === 'finish_after') return 'finish_before';
   return 'relates';
 }
 
@@ -88,5 +118,7 @@ export function inverseRelation(relation: IssueLinkInputKind): IssueLinkInputKin
 export function storedKind(relation: IssueLinkInputKind): IssueLinkKind {
   if (relation === 'blocked_by') return 'blocks';
   if (relation === 'duplicated_by') return 'duplicates';
+  if (relation === 'start_after') return 'start_before';
+  if (relation === 'finish_after') return 'finish_before';
   return relation;
 }

@@ -4,13 +4,21 @@
     "blocks": "Blocks",
     "duplicates": "Duplicates",
     "duplicated_by": "Duplicated by",
-    "relates": "Related"
+    "relates": "Related",
+    "start_before": "Starts before",
+    "start_after": "Starts after",
+    "finish_before": "Finishes before",
+    "finish_after": "Finishes after"
   },
   "phrases": {
     "blocked_by": "blocked by",
     "blocks": "blocking",
     "duplicates": "a duplicate of",
     "duplicated_by": "duplicated by",
-    "relates": "related to"
+    "relates": "related to",
+    "start_before": "starting before",
+    "start_after": "starting after",
+    "finish_before": "finishing before",
+    "finish_after": "finishing after"
   }
 }

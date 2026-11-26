@@ -4,13 +4,21 @@
     "blocks": "Bloquea",
     "duplicates": "Duplicados",
     "duplicated_by": "Duplicada por",
-    "relates": "Relacionada"
+    "relates": "Relacionada",
+    "start_before": "Starts before",
+    "start_after": "Starts after",
+    "finish_before": "Finishes before",
+    "finish_after": "Finishes after"
   },
   "phrases": {
     "blocked_by": "bloqueada por",
     "blocks": "bloqueando",
     "duplicates": "un duplicado de",
     "duplicated_by": "duplicada por",
-    "relates": "relacionada con"
+    "relates": "relacionada con",
+    "start_before": "starting before",
+    "start_after": "starting after",
+    "finish_before": "finishing before",
+    "finish_after": "finishing after"
   }
 }

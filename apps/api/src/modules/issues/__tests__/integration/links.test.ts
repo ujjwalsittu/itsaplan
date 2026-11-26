@@ -150,6 +150,53 @@ describe('issue links', () => {
       expect(await linksOf(asOwner, first.id)).toHaveLength(2);
     });
 
+    it('creates start_before and reads start_after from the other issue', async () => {
+      const { asOwner, columnId } = await setupProject();
+      const { first, second } = await twoIssues(asOwner, columnId);
+
+      const created = await link(asOwner, first.id, second.id, 'start_before');
+      expect(created.status).toBe(201);
+      expect(created.data).toMatchObject({ kind: 'start_before', direction: 'outward' });
+      expect(await linksOf(asOwner, second.id)).toMatchObject([
+        { kind: 'start_before', direction: 'inward', issue: { id: first.id } },
+      ]);
+
+      const board = await asOwner.projects({ projectKey: 'MKT' }).issues.board.get();
+      const onSecond = board.data!.issues.find((row) => row.id === second.id)!;
+      expect(onSecond.links).toMatchObject([{ relation: 'start_after', issueId: first.id }]);
+    });
+
+    it('stores finish_after as finish_before swapped', async () => {
+      const { asOwner, columnId } = await setupProject();
+      const { first, second } = await twoIssues(asOwner, columnId);
+
+      const created = await link(asOwner, first.id, second.id, 'finish_after');
+      expect(created.status).toBe(201);
+      expect(created.data).toMatchObject({ kind: 'finish_before', direction: 'inward' });
+      expect(await linksOf(asOwner, second.id)).toMatchObject([
+        { kind: 'finish_before', direction: 'outward', issue: { id: first.id } },
+      ]);
+    });
+
+    it('a dependency and its inverse are one relation (409)', async () => {
+      const { asOwner, columnId } = await setupProject();
+      const { first, second } = await twoIssues(asOwner, columnId);
+
+      await link(asOwner, first.id, second.id, 'start_before');
+      const inverse = await link(asOwner, first.id, second.id, 'start_after');
+      expect(inverse.status).toBe(409);
+    });
+
+    it('a pair can be blocks and start_before at once', async () => {
+      const { asOwner, columnId } = await setupProject();
+      const { first, second } = await twoIssues(asOwner, columnId);
+
+      await link(asOwner, first.id, second.id, 'blocks');
+      const dependency = await link(asOwner, first.id, second.id, 'start_before');
+      expect(dependency.status).toBe(201);
+      expect(await linksOf(asOwner, first.id)).toHaveLength(2);
+    });
+
     it('rejects linking an issue to itself with 400', async () => {
       const { asOwner, columnId } = await setupProject();
       const issue = (await createIssue(asOwner, columnId)).data!;

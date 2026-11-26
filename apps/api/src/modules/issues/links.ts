@@ -11,12 +11,14 @@ import { getIssues } from './service';
 // issue: the source of a 'blocks' row blocks, its target is blocked by.
 
 // The kinds a relation is stored under (the issue_link kind check constraint).
-export type IssueLinkKind = 'blocks' | 'relates' | 'duplicates';
+export type IssueLinkKind = 'blocks' | 'relates' | 'duplicates' | 'start_before' | 'finish_before';
 
 // The kinds a caller may ask for, which add the inverse reading of the two
 // directional ones: "A is blocked by B" is the row "B blocks A", stored once and
-// asked for from either end.
-export type IssueLinkInputKind = IssueLinkKind | 'blocked_by' | 'duplicated_by';
+// asked for from either end. "A start_before B" means A must start before B starts,
+// "A finish_before B" that A must finish before B finishes.
+export type IssueLinkInputKind =
+  IssueLinkKind | 'blocked_by' | 'duplicated_by' | 'start_after' | 'finish_after';
 
 // 'outward' when the issue the link was read for is the row's source, 'inward'
 // when it is the target. It is what separates "blocks" from "blocked by"; on a
@@ -48,6 +50,18 @@ const INVERSE_KIND: Record<IssueLinkInputKind, IssueLinkInputKind> = {
   relates: 'relates',
   duplicates: 'duplicated_by',
   duplicated_by: 'duplicates',
+  start_before: 'start_after',
+  start_after: 'start_before',
+  finish_before: 'finish_after',
+  finish_after: 'finish_before',
+};
+
+// The inverse readings, with the stored kind they are the swapped row of.
+const SWAPPED_KIND: Partial<Record<IssueLinkInputKind, IssueLinkKind>> = {
+  blocked_by: 'blocks',
+  duplicated_by: 'duplicates',
+  start_after: 'start_before',
+  finish_after: 'finish_before',
 };
 
 // The row a requested relation is stored as. The inverse kinds are the same row
@@ -58,13 +72,11 @@ function storedLink(
   targetIssueId: number,
   kind: IssueLinkInputKind,
 ): { sourceIssueId: number; targetIssueId: number; kind: IssueLinkKind } {
-  if (kind === 'blocked_by')
-    return { sourceIssueId: targetIssueId, targetIssueId: issueId, kind: 'blocks' };
-  if (kind === 'duplicated_by')
-    return { sourceIssueId: targetIssueId, targetIssueId: issueId, kind: 'duplicates' };
+  const swapped = SWAPPED_KIND[kind];
+  if (swapped) return { sourceIssueId: targetIssueId, targetIssueId: issueId, kind: swapped };
   if (kind === 'relates' && targetIssueId < issueId)
     return { sourceIssueId: targetIssueId, targetIssueId: issueId, kind: 'relates' };
-  return { sourceIssueId: issueId, targetIssueId, kind };
+  return { sourceIssueId: issueId, targetIssueId, kind: kind as IssueLinkKind };
 }
 
 // Every relation the issue takes part in, on either side, ordered by kind and
@@ -212,8 +224,8 @@ interface EndRow {
 }
 
 // Links two issues of the same project. The relation is stated as read from
-// issueId: it blocks, is blocked by, relates to, duplicates or is duplicated by
-// targetIssueId. A pair already linked with this kind, in either direction, is
+// issueId: it blocks, is blocked by, relates to, duplicates, is duplicated by,
+// starts or finishes before or after targetIssueId. A pair already linked with this kind, in either direction, is
 // rejected with a 409 — the inverse of a directional kind ("A blocks B" plus "B
 // blocks A") contradicts it.
 //

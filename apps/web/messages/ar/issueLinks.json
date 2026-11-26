@@ -4,13 +4,21 @@
     "blocks": "تُعطِّل",
     "duplicates": "مكرّرة عن",
     "duplicated_by": "مكرّرة بواسطة",
-    "relates": "ذات صلة"
+    "relates": "ذات صلة",
+    "start_before": "Starts before",
+    "start_after": "Starts after",
+    "finish_before": "Finishes before",
+    "finish_after": "Finishes after"
   },
   "phrases": {
     "blocked_by": "معطَّلة بواسطة",
     "blocks": "تُعطِّل",
     "duplicates": "نسخة مكرّرة عن",
     "duplicated_by": "مكرّرة بواسطة",
-    "relates": "ذات صلة بـ"
+    "relates": "ذات صلة بـ",
+    "start_before": "starting before",
+    "start_after": "starting after",
+    "finish_before": "finishing before",
+    "finish_after": "finishing after"
   }
 }
