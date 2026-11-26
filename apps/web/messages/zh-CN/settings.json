@@ -656,7 +656,8 @@
       "initiative": "计划",
       "worklog": "工时记录",
       "milestone": "里程碑",
-      "module": "模块"
+      "module": "模块",
+      "page": "页面"
     }
   },
   "issueTemplates": {

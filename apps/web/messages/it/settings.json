@@ -656,7 +656,8 @@
       "initiative": "Iniziative",
       "worklog": "Work log",
       "milestone": "Milestone",
-      "module": "Moduli"
+      "module": "Moduli",
+      "page": "Pagine"
     }
   },
   "issueTemplates": {

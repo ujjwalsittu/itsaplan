@@ -656,7 +656,8 @@
       "initiative": "Girişimler",
       "worklog": "Zaman günlüğü",
       "milestone": "Kilometre taşları",
-      "module": "Modüller"
+      "module": "Modüller",
+      "page": "Sayfalar"
     }
   },
   "issueTemplates": {

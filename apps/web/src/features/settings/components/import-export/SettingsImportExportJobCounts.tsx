@@ -16,6 +16,7 @@ const ENTITY_ORDER: ImportEntityType[] = [
   'worklog',
   'milestone',
   'module',
+  'page',
 ];
 
 // Only some sources bring these, so they show once a job has found any.
@@ -25,6 +26,7 @@ const SOURCE_SPECIFIC = new Set<ImportEntityType>([
   'worklog',
   'milestone',
   'module',
+  'page',
 ]);
 
 // Per-entity progress: how many the discover phase found in the source against how many

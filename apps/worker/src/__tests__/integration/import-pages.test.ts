@@ -1,0 +1,329 @@
+import { describe, it, expect } from 'bun:test';
+import { randomUUID } from 'node:crypto';
+import {
+  db,
+  workspace,
+  team,
+  project,
+  projectColumn,
+  projectDocument,
+  issue,
+  issueAttachment,
+  importJob,
+  projectMember,
+  user,
+} from '@repo/db';
+import { and, asc, eq } from 'drizzle-orm';
+import { getObject } from '@repo/storage';
+import {
+  createLocalIssueAndRecord,
+  insertDiscoveredIds,
+  type ClaimedImportJob,
+} from '../../import-store';
+import { runAttachments, runCreate, runRewrite } from '../../import-worker';
+import { PlaneReader } from '../../plane-adapter';
+import type { SourceReader } from '../../reader';
+import type { CanonicalPage } from '../../canonical';
+
+interface Job {
+  job: ClaimedImportJob;
+  creatorId: string;
+  projectKey: string;
+  columnId: number;
+}
+
+async function makeJob(projectId?: number, config: Record<string, unknown> = {}): Promise<Job> {
+  const creatorId = randomUUID();
+  await db
+    .insert(user)
+    .values({ id: creatorId, name: 'Importer', email: `${creatorId}@example.test` });
+  let pid = projectId;
+  let projectKey = '';
+  if (pid == null) {
+    const [ws] = await db
+      .insert(workspace)
+      .values({ name: 'Importers' })
+      .returning({ id: workspace.id });
+    const [teamRow] = await db
+      .insert(team)
+      .values({ workspaceId: ws!.id, name: 'Importers' })
+      .returning({ id: team.id });
+    projectKey = randomUUID().slice(0, 8);
+    const [projectRow] = await db
+      .insert(project)
+      .values({ teamId: teamRow!.id, key: projectKey, name: 'Imported' })
+      .returning({ id: project.id });
+    pid = projectRow!.id;
+    await db.insert(projectColumn).values({ projectId: pid, name: 'Backlog', position: 1 });
+  }
+  const [column] = await db
+    .select({ id: projectColumn.id })
+    .from(projectColumn)
+    .where(eq(projectColumn.projectId, pid));
+  const [jobRow] = await db
+    .insert(importJob)
+    .values({
+      projectId: pid,
+      createdByUserId: creatorId,
+      source: 'plane',
+      phase: 'create',
+      status: 'paused',
+      config,
+    })
+    .returning({ id: importJob.id });
+  return {
+    job: {
+      id: jobRow!.id,
+      projectId: pid,
+      source: 'plane',
+      phase: 'create',
+      status: 'paused',
+      config,
+      cursor: {},
+      attempts: 0,
+      credentialCiphertext: null,
+      credentialIv: null,
+      credentialAuthTag: null,
+    },
+    creatorId,
+    projectKey,
+    columnId: column!.id,
+  };
+}
+
+async function addMember(projectId: number, email: string): Promise<string> {
+  const userId = randomUUID();
+  await db.insert(user).values({ id: userId, name: email, email });
+  await db.insert(projectMember).values({ projectId, userId, role: 'member' });
+  return userId;
+}
+
+function pageOf(sourceId: string, title: string, extra: Partial<CanonicalPage> = {}) {
+  const base: CanonicalPage = {
+    sourceId,
+    title,
+    bodyMarkdown: '',
+    parentSourceId: null,
+    archivedAt: null,
+    ownerEmail: null,
+    isPrivate: false,
+    createdAt: '2026-01-01T00:00:00Z',
+    updatedAt: '2026-01-02T00:00:00Z',
+  };
+  return { ...base, ...extra };
+}
+
+function pagesReader(pages: CanonicalPage[]): SourceReader {
+  return {
+    describeSource: async () => ({ name: 'Source', url: null }),
+    listStates: async () => [],
+    listLabels: async () => [],
+    listCycles: async () => [],
+    listCustomFields: async () => [],
+    listIssues: async () => ({ items: [], cursor: null }),
+    getIssue: async () => {
+      throw new Error('no issues');
+    },
+    listIssueRelations: async () => [],
+    listIssueComments: async () => [],
+    listIssueAttachments: async () => [],
+    listIssueChecklists: async () => [],
+    listPages: async () => pages,
+    resolveAttachmentDownload: async () => {
+      throw new Error('no download');
+    },
+  };
+}
+
+async function importPages(job: ClaimedImportJob, pages: CanonicalPage[]): Promise<void> {
+  await insertDiscoveredIds(
+    job.id,
+    'page',
+    pages.map((p) => p.sourceId),
+  );
+  await runCreate(job, pagesReader(pages));
+}
+
+async function docsOf(projectId: number) {
+  return db
+    .select()
+    .from(projectDocument)
+    .where(eq(projectDocument.projectId, projectId))
+    .orderBy(asc(projectDocument.id));
+}
+
+describe('Plane pages', () => {
+  it('pages are imported into Docs with their nesting and archived state', async () => {
+    const { job, creatorId } = await makeJob();
+    const ownerEmail = `owner-${job.id}@example.test`;
+    const ownerId = await addMember(job.projectId, ownerEmail);
+    await importPages(job, [
+      pageOf('pg-old', 'Old notes', {
+        parentSourceId: 'pg-guide',
+        archivedAt: '2026-02-01T00:00:00Z',
+      }),
+      pageOf('pg-guide', 'Guide', { parentSourceId: 'pg-root', bodyMarkdown: '# Steps' }),
+      pageOf('pg-root', 'Handbook', { bodyMarkdown: 'Hello', ownerEmail }),
+      pageOf('pg-mine', 'Mine', { isPrivate: true, ownerEmail: ownerEmail.toUpperCase() }),
+      pageOf('pg-lost', 'Nobody', { isPrivate: true, ownerEmail: 'gone@example.test' }),
+    ]);
+
+    const docs = await docsOf(job.projectId);
+    const byTitle = new Map(docs.map((d) => [d.title, d]));
+    const root = byTitle.get('Handbook')!;
+    const guide = byTitle.get('Guide')!;
+    const old = byTitle.get('Old notes')!;
+    expect(docs).toHaveLength(5);
+    expect([root.parentId, root.content, root.contentJson, root.ownerUserId]).toEqual([
+      null,
+      'Hello',
+      null,
+      ownerId,
+    ]);
+    expect([guide.parentId, guide.content, guide.ownerUserId]).toEqual([
+      root.id,
+      '# Steps',
+      creatorId,
+    ]);
+    expect(old.parentId).toBe(guide.id);
+    expect(old.archivedAt?.toISOString()).toBe('2026-02-01T00:00:00.000Z');
+    expect(root.createdAt.toISOString()).toBe('2026-01-01T00:00:00.000Z');
+    expect([byTitle.get('Mine')!.isPrivate, byTitle.get('Mine')!.ownerUserId]).toEqual([
+      true,
+      ownerId,
+    ]);
+    expect([byTitle.get('Nobody')!.isPrivate, byTitle.get('Nobody')!.ownerUserId]).toEqual([
+      false,
+      creatorId,
+    ]);
+    const [row] = await db.select().from(importJob).where(eq(importJob.id, job.id));
+    expect(row!.phase).toBe('link');
+  });
+
+  it('a parent cycle in the source leaves one page at the top', async () => {
+    const { job } = await makeJob();
+    await importPages(job, [
+      pageOf('pg-a', 'A', { parentSourceId: 'pg-b' }),
+      pageOf('pg-b', 'B', { parentSourceId: 'pg-a' }),
+    ]);
+    const docs = await docsOf(job.projectId);
+    expect(docs.filter((d) => d.parentId === null)).toHaveLength(1);
+  });
+
+  it('a second job reuses pages by title', async () => {
+    const first = await makeJob();
+    const second = await makeJob(first.job.projectId);
+    const pages = [
+      pageOf('pg-root', 'Handbook'),
+      pageOf('pg-child', 'Guide', { parentSourceId: 'pg-root' }),
+      pageOf('pg-other', 'Guide'),
+    ];
+    await importPages(first.job, pages);
+    await importPages(second.job, pages);
+
+    const docs = await docsOf(first.job.projectId);
+    expect(docs.map((d) => d.title).sort()).toEqual(['Guide', 'Guide', 'Handbook']);
+  });
+
+  it('a cross-reference inside a page is rewritten like a comment', async () => {
+    const made = await makeJob(undefined, { planeProjectKey: 'ROOMS' });
+    await importPages(made.job, [pageOf('pg-1', 'Plan', { bodyMarkdown: 'See ROOMS-7.' })]);
+    const issueId = await createLocalIssueAndRecord(made.job.id, 'issue-7', '7', {
+      projectId: made.job.projectId,
+      columnId: made.columnId,
+      cycleId: null,
+      parentId: null,
+      assigneeUserId: null,
+      title: 'Seven',
+      description: '',
+      priority: null,
+      startDate: null,
+      dueDate: null,
+    });
+    const [target] = await db.select().from(issue).where(eq(issue.id, issueId));
+
+    for (let i = 0; i < 6; i++) {
+      const [row] = await db.select().from(importJob).where(eq(importJob.id, made.job.id));
+      if (row!.phase !== 'link' && row!.phase !== 'rewrite') break;
+      await runRewrite({ ...made.job, phase: 'rewrite', cursor: row!.cursor as never });
+    }
+
+    const [doc] = await docsOf(made.job.projectId);
+    expect(doc!.content).toBe(`See ${made.projectKey}-${target!.sequenceNumber}.`);
+  });
+});
+
+const ASSET = '0b6f4c1e-2d3a-4b5c-8d9e-0f1a2b3c4d5e';
+const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]);
+
+function planeReader(projectId: string): PlaneReader {
+  const base = `https://plane.example.test/api/v1/workspaces/acme`;
+  const project = `${base}/projects/${projectId}`;
+  const page = (results: unknown[]) => ({
+    results,
+    next_cursor: null,
+    next_page_results: false,
+  });
+  const routes: Record<string, unknown> = {
+    [`${project}/work-items/w1/?expand=assignees,labels,state`]: {
+      id: 'w1',
+      name: 'With a screenshot',
+      sequence_id: 1,
+      description_html: `<p>Look:</p><image-component src="${ASSET}"></image-component>`,
+      created_at: '2026-01-01T00:00:00Z',
+      updated_at: '2026-01-01T00:00:00Z',
+    },
+    [`${project}/work-items/w1/comments/`]: page([]),
+    [`${project}/work-items/w1/attachments/`]: [],
+    [`${project}/modules/?per_page=100`]: page([]),
+    [`${project}/archived-modules/?per_page=100`]: page([]),
+    [`${project}/members/`]: [],
+    [`${base}/assets/${ASSET}/`]: {
+      asset_id: ASSET,
+      asset_url: 'https://s3.example.test/shot.png?X-Amz-Signature=abc',
+      asset_name: 'image.png',
+      asset_type: 'image/png',
+    },
+  };
+  return new PlaneReader(
+    { baseUrl: 'https://plane.example.test', workspaceSlug: 'acme', apiKey: 'k' },
+    projectId,
+    async (url) =>
+      url in routes ? Response.json(routes[url]) : new Response('{}', { status: 404 }),
+  );
+}
+
+describe('Plane inline images', () => {
+  it('an inline image is downloaded and the description points at the stored file', async () => {
+    const { job } = await makeJob();
+    const reader = planeReader('project-1');
+    await insertDiscoveredIds(job.id, 'issue', ['w1']);
+    await runCreate(job, reader);
+
+    const downloads: string[] = [];
+    await runAttachments(
+      { ...job, phase: 'attachments', cursor: {} },
+      planeReader('project-1'),
+      async (url) => {
+        downloads.push(url);
+        return new Response(PNG, { status: 200 });
+      },
+    );
+
+    const [made] = await db.select().from(issue).where(eq(issue.projectId, job.projectId));
+    const [file] = await db
+      .select()
+      .from(issueAttachment)
+      .where(and(eq(issueAttachment.issueId, made!.id)));
+    expect(downloads).toEqual(['https://s3.example.test/shot.png?X-Amz-Signature=abc']);
+    expect([file!.filename, file!.contentType]).toEqual([
+      `image-${ASSET.slice(0, 8)}.png`,
+      'image/png',
+    ]);
+    const stored = await getObject(file!.s3Key);
+    expect(Buffer.from(await new Response(stored.body).arrayBuffer())).toEqual(PNG);
+    expect(made!.description).toMatch(/^Look:\n\n!\[image\]\(\/[^)]+\)$/);
+    expect(made!.description).not.toContain('import-attachment:');
+    expect(made!.description).toContain(file!.publicId);
+  });
+});

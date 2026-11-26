@@ -194,3 +194,17 @@ export interface CanonicalIssue {
   // Set when the source has the issue archived; the issue is created archived.
   archivedAt: string | null;
 }
+
+// A Plane page or a similar wiki page; it becomes a Docs page of the project. Only an
+// owner matched with a project member keeps a page private: a private page needs one.
+export interface CanonicalPage {
+  sourceId: string;
+  title: string;
+  bodyMarkdown: string;
+  parentSourceId: string | null;
+  archivedAt: string | null;
+  ownerEmail: string | null;
+  isPrivate: boolean;
+  createdAt: string;
+  updatedAt: string;
+}

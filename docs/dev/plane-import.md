@@ -118,9 +118,24 @@ limits. The worker does **not** enforce the team-wide storage ceiling
 process registers; replicating that plugin wiring for a limit that is always zero here
 was not worth it. Only the project quota, a real always-on instance setting, is enforced.
 
-Inline images embedded directly in description/comment HTML (not listed as a separate
-attachment) are a distinct path, not covered by this — see "Inline images" in
-`docs/dev/plane-import-source-notes.md`.
+An image embedded in a description or a comment (`<image-component src="<asset id>">`, or an
+`<img>` under `/api/assets/v2/`) is an attachment of its issue too: `htmlToMarkdown` writes it
+as an `attachmentLink('inline:<asset id>')`, `listIssueAttachments` lists each asset once, and
+its resolve asks `GET /api/v1/workspaces/<slug>/assets/<asset id>/` for a presigned URL. That
+answer also names the file's type; the file is stored as `image-<first 8 of the id>.<ext>`,
+so two pasted images both called `image.png` stay two files. A 400, 403 or 404 there skips the
+image and its link keeps the text "image".
+
+## Pages
+
+`listPages` reads `pages` and `pages?archived=true` (fork only; a 404 is no pages). Create
+writes them as Docs pages after the issues, the way the api's markdown create does:
+`content` is the markdown and `content_json` stays null until the editor first saves. A
+parent comes before its subpages, and a second pass links any parent left over. A page of
+the same title under the same parent is reused. The owner is the project member with the
+page owner's email, else the user who started the import. A private page stays private only
+with a matched owner; otherwise it is imported public. Rewrite rewrites a cross-reference in a
+page like one in a comment. An image in a page keeps its Plane address.
 
 ## Other real limitations, by design or by scope, not oversights
 

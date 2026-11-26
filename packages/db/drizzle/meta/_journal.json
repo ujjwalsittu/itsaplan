@@ -1443,6 +1443,13 @@
       "when": 1795684663279,
       "tag": "0205_chunky_wolfsbane",
       "breakpoints": true
+    },
+    {
+      "idx": 206,
+      "version": "7",
+      "when": 1795685654462,
+      "tag": "0206_tiresome_penance",
+      "breakpoints": true
     }
   ]
 }

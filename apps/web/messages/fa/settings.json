@@ -656,7 +656,8 @@
       "initiative": "ابتکارها",
       "worklog": "گزارش کار",
       "milestone": "نقاط عطف",
-      "module": "ماژول‌ها"
+      "module": "ماژول‌ها",
+      "page": "صفحه‌ها"
     }
   },
   "issueTemplates": {

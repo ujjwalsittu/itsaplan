@@ -656,7 +656,8 @@
       "initiative": "Iniciativas",
       "worklog": "Registro de tiempo",
       "milestone": "Hitos",
-      "module": "Módulos"
+      "module": "Módulos",
+      "page": "Páginas"
     }
   },
   "issueTemplates": {

@@ -173,6 +173,7 @@ const CountsResponse = t.Object({
   worklog: entityCount,
   milestone: entityCount,
   module: entityCount,
+  page: entityCount,
 });
 
 const ExportedComment = t.Object({

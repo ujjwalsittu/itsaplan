@@ -29,6 +29,7 @@ import {
   projectMember,
   importJob,
   importRecord,
+  projectDocument,
   getStorageSettings,
   mimeAllowed,
   MB,
@@ -56,6 +57,7 @@ import type {
   CanonicalMilestone,
   CanonicalModule,
   CanonicalWorklog,
+  CanonicalPage,
 } from './canonical';
 import { AttachmentRejectedError } from './attachment-download';
 import type { SourceProject } from './reader';
@@ -270,7 +272,8 @@ export type ImportEntityType =
   | 'worklog'
   | 'milestone'
   | 'module'
-  | 'initiative_attachment';
+  | 'initiative_attachment'
+  | 'page';
 
 // Bulk id-only snapshot write for the Discover phase: rows start with no local
 // mapping. Idempotent — a source id already recorded (from an earlier attempt
@@ -1486,4 +1489,101 @@ export async function createLocalAttachmentAndRecord(
     await deleteObject(key).catch(() => {});
     throw error;
   }
+}
+
+export async function getImportJobCreator(jobId: number): Promise<string | null> {
+  const [row] = await db
+    .select({ userId: importJob.createdByUserId })
+    .from(importJob)
+    .where(eq(importJob.id, jobId));
+  return row?.userId ?? null;
+}
+
+export interface NewLocalPage {
+  projectId: number;
+  parentId: number | null;
+  ownerUserId: string | null;
+  isPrivate: boolean;
+}
+
+// A Docs page as the api's markdown create stores it: content is the markdown and
+// content_json stays null until the editor first saves. A page of the same title under
+// the same parent is reused, so a second job does not duplicate it.
+export async function createLocalPageAndRecord(
+  jobId: number,
+  page: CanonicalPage,
+  input: NewLocalPage,
+): Promise<number> {
+  const title = page.title.trim() || '(untitled)';
+  const sameParent =
+    input.parentId === null
+      ? isNull(projectDocument.parentId)
+      : eq(projectDocument.parentId, input.parentId);
+  return db.transaction(async (tx) => {
+    const [existing] = await tx
+      .select({ id: projectDocument.id })
+      .from(projectDocument)
+      .where(
+        and(
+          eq(projectDocument.projectId, input.projectId),
+          eq(projectDocument.title, title),
+          sameParent,
+          notMappedByJob(jobId, 'page', projectDocument.id),
+        ),
+      )
+      .orderBy(projectDocument.id)
+      .limit(1);
+    let pageId = existing?.id;
+    if (pageId == null) {
+      const [row] = await tx
+        .insert(projectDocument)
+        .values({
+          projectId: input.projectId,
+          parentId: input.parentId,
+          title,
+          content: page.bodyMarkdown,
+          contentJson: null,
+          isPrivate: input.isPrivate,
+          archivedAt: page.archivedAt ? (sourceTimestamp(page.archivedAt) ?? new Date()) : null,
+          position: sql<number>`(select coalesce(max(${projectDocument.position}), 0) + 1024 from ${projectDocument} where ${and(eq(projectDocument.projectId, input.projectId), isNull(projectDocument.archivedAt), sameParent)})`,
+          ownerUserId: input.ownerUserId,
+          createdByUserId: input.ownerUserId,
+          updatedByUserId: input.ownerUserId,
+          createdAt: sourceTimestamp(page.createdAt),
+          updatedAt: sourceTimestamp(page.updatedAt),
+        })
+        .returning({ id: projectDocument.id });
+      pageId = row!.id;
+    }
+    await upsertImportRecordWith(tx, jobId, 'page', page.sourceId, 'page', pageId);
+    return pageId;
+  });
+}
+
+// Never moves a page that already has a parent, and never under itself or a subpage.
+export async function setPageParentIfUnset(pageId: number, parentId: number): Promise<void> {
+  for (let id: number | null = parentId, depth = 0; id !== null && depth < 1000; depth++) {
+    if (id === pageId) return;
+    const [row] = await db
+      .select({ parentId: projectDocument.parentId })
+      .from(projectDocument)
+      .where(eq(projectDocument.id, id));
+    id = row?.parentId ?? null;
+  }
+  await db
+    .update(projectDocument)
+    .set({ parentId })
+    .where(and(eq(projectDocument.id, pageId), isNull(projectDocument.parentId)));
+}
+
+export async function getPageContent(pageId: number): Promise<string> {
+  const [row] = await db
+    .select({ content: projectDocument.content })
+    .from(projectDocument)
+    .where(eq(projectDocument.id, pageId));
+  return row?.content ?? '';
+}
+
+export async function updatePageContent(pageId: number, content: string): Promise<void> {
+  await db.update(projectDocument).set({ content }).where(eq(projectDocument.id, pageId));
 }

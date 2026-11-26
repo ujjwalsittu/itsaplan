@@ -28,6 +28,7 @@ export const IMPORT_ENTITY_TYPES = [
   'worklog',
   'milestone',
   'module',
+  'page',
 ] as const;
 export type ImportEntityType = (typeof IMPORT_ENTITY_TYPES)[number];
 

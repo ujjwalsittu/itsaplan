@@ -12,7 +12,7 @@ database: each job waits for a worker that reads it.
   states, labels (with an optional group), cycles, custom fields of every type a
   project has, issues, checklists, comments, relations and attachments, a source
   may bring issue types (with `isEpic`), initiatives (with their own attachments),
-  milestones, modules and time entries through the optional `SourceReader` methods, and an issue's estimate in
+  milestones, modules, time entries and pages through the optional `SourceReader` methods, and an issue's estimate in
   points or minutes. Create makes or reuses each by name (a milestone by title), joins an issue to its
   type, initiative, milestone and modules, keeps a module lead only when the email matches a
   project member, keeps a time entry only for an author matched with a
@@ -78,7 +78,8 @@ database: each job waits for a worker that reads it.
   already-local data — it makes no further requests to the source. An issue's
   mention of itself stays as written (the Linear footer relies on it), and so
   does an identifier that is a segment of a URL path.
-- Rewrite and Attachments go through the issues, then the initiatives.
+- Rewrite and Attachments go through the issues, then the initiatives. Rewrite then goes
+  through the pages, which Create writes as Docs pages once the issues are done.
 - The Attachments phase re-lists each issue's attachments (metadata alone,
   captured during Create, is not reused — a download needs a fresh resolve of
   the two-hop, hour-lived URL right before it happens) and downloads the

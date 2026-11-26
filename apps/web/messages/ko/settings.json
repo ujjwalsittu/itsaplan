@@ -656,7 +656,8 @@
       "initiative": "이니셔티브",
       "worklog": "작업 시간",
       "milestone": "마일스톤",
-      "module": "모듈"
+      "module": "모듈",
+      "page": "페이지"
     }
   },
   "issueTemplates": {

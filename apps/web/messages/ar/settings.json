@@ -656,7 +656,8 @@
       "initiative": "المبادرات",
       "worklog": "سجل الوقت",
       "milestone": "المعالم",
-      "module": "الوحدات"
+      "module": "الوحدات",
+      "page": "الصفحات"
     }
   },
   "issueTemplates": {

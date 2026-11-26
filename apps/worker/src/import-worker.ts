@@ -13,11 +13,12 @@ import type {
   CanonicalChecklist,
   CanonicalComment,
   CanonicalIssue,
+  CanonicalPage,
   CanonicalWorklog,
 } from './canonical';
 import { resolveAttachmentLinks } from './inline-attachments';
 import { extractCrossReferences, applyCrossReferenceReplacements } from './cross-reference';
-import { downloadAttachment } from './attachment-download';
+import { downloadAttachment, type AttachmentFetch } from './attachment-download';
 import {
   claimDueImportJobs,
   decryptImportCredential,
@@ -63,6 +64,11 @@ import {
   importedAttachmentPaths,
   getInitiativeDescription,
   updateInitiativeDescription,
+  getImportJobCreator,
+  createLocalPageAndRecord,
+  setPageParentIfUnset,
+  getPageContent,
+  updatePageContent,
   AttachmentRejectedError,
   type AttachmentOwner,
   type ClaimedImportJob,
@@ -141,17 +147,27 @@ async function runDiscover(job: ClaimedImportJob, reader: SourceReader): Promise
   const cursor = job.cursor as Partial<DiscoverCursor>;
   if (cursor.subphase !== 'issues') {
     await saveImportJobSourceProject(job.id, await reader.describeSource());
-    const [states, labels, cycles, customFields, issueTypes, initiatives, milestones, modules] =
-      await Promise.all([
-        reader.listStates(),
-        reader.listLabels(),
-        reader.listCycles(),
-        reader.listCustomFields(),
-        reader.listIssueTypes?.() ?? [],
-        reader.listInitiatives?.() ?? [],
-        reader.listMilestones?.() ?? [],
-        reader.listModules?.() ?? [],
-      ]);
+    const [
+      states,
+      labels,
+      cycles,
+      customFields,
+      issueTypes,
+      initiatives,
+      milestones,
+      modules,
+      pages,
+    ] = await Promise.all([
+      reader.listStates(),
+      reader.listLabels(),
+      reader.listCycles(),
+      reader.listCustomFields(),
+      reader.listIssueTypes?.() ?? [],
+      reader.listInitiatives?.() ?? [],
+      reader.listMilestones?.() ?? [],
+      reader.listModules?.() ?? [],
+      reader.listPages?.() ?? [],
+    ]);
     await insertDiscoveredIds(
       job.id,
       'state',
@@ -191,6 +207,11 @@ async function runDiscover(job: ClaimedImportJob, reader: SourceReader): Promise
       job.id,
       'module',
       modules.map((m) => m.sourceId),
+    );
+    await insertDiscoveredIds(
+      job.id,
+      'page',
+      pages.map((p) => p.sourceId),
     );
     const next: DiscoverCursor = { subphase: 'issues', planeCursor: null };
     await saveImportJobCursor(job.id, next);
@@ -233,6 +254,7 @@ export async function runCreate(job: ClaimedImportJob, reader: SourceReader): Pr
   const afterId = cursor.lastRecordId ?? 0;
   const pending = await listImportRecords(job.id, 'issue', afterId, ISSUES_PER_TICK);
   if (pending.length === 0) {
+    await materializePages(job, reader);
     await advanceImportJobPhase(job.id, 'link', {});
     return;
   }
@@ -301,7 +323,7 @@ async function materializeCustomFields(job: ClaimedImportJob, reader: SourceRead
 // is created after these, and never looks for it again.
 async function uncreatedRecords(
   jobId: number,
-  entityType: 'issue_type' | 'initiative' | 'milestone' | 'module',
+  entityType: 'issue_type' | 'initiative' | 'milestone' | 'module' | 'page',
 ) {
   const all = [];
   for (let afterId = 0; ;) {
@@ -364,6 +386,58 @@ async function materializeModules(job: ClaimedImportJob, reader: SourceReader): 
       : null;
     await createLocalModuleAndRecord(job.id, job.projectId, item, leadUserId);
   }
+}
+
+// After the issues, in one tick. A parent comes before its subpages, so most parents
+// resolve as a page is made; a second pass over the job's pages links the rest.
+async function materializePages(job: ClaimedImportJob, reader: SourceReader): Promise<void> {
+  const pending = await uncreatedRecords(job.id, 'page');
+  if (pending.length === 0 || !reader.listPages) return;
+  const pages = parentsFirst(await reader.listPages());
+  const wanted = new Set(pending.map((r) => r.sourceId));
+  const creator = await getImportJobCreator(job.id);
+  for (const page of pages) {
+    if (!wanted.has(page.sourceId)) continue;
+    const parent = page.parentSourceId
+      ? await findImportRecord(job.id, 'page', page.parentSourceId)
+      : null;
+    const ownerUserId = page.ownerEmail
+      ? await findProjectMemberUserId(job.projectId, page.ownerEmail)
+      : null;
+    await createLocalPageAndRecord(job.id, page, {
+      projectId: job.projectId,
+      parentId: parent?.localId ?? null,
+      ownerUserId: ownerUserId ?? creator,
+      // Only its own owner keeps a page private, never the user who started the import.
+      isPrivate: page.isPrivate && ownerUserId !== null,
+    });
+  }
+  for (const page of pages) {
+    if (!page.parentSourceId) continue;
+    const own = await findImportRecord(job.id, 'page', page.sourceId);
+    const parent = await findImportRecord(job.id, 'page', page.parentSourceId);
+    if (own?.localId != null && parent?.localId != null) {
+      await setPageParentIfUnset(own.localId, parent.localId);
+    }
+  }
+}
+
+// Orders pages so a parent in the list comes before its subpages; a cycle keeps the
+// source's order.
+function parentsFirst(pages: CanonicalPage[]): CanonicalPage[] {
+  const byId = new Map(pages.map((p) => [p.sourceId, p]));
+  const depth = (page: CanonicalPage): number => {
+    let d = 0;
+    const seen = new Set([page.sourceId]);
+    for (let p = page; p.parentSourceId && byId.has(p.parentSourceId); d++) {
+      p = byId.get(p.parentSourceId)!;
+      if (seen.has(p.sourceId)) break;
+      seen.add(p.sourceId);
+    }
+    return d;
+  };
+  const depths = new Map(pages.map((p) => [p.sourceId, depth(p)]));
+  return [...pages].sort((a, b) => depths.get(a.sourceId)! - depths.get(b.sourceId)!);
 }
 
 async function localLabelIds(jobId: number, sourceIds: string[]): Promise<number[]> {
@@ -651,15 +725,20 @@ async function rewriteCrossReferences(
   return applyCrossReferenceReplacements(text, sourceProjectKey, replacements);
 }
 
-// The issues first, then the initiatives, each keyed on import_record's own id.
+// The issues, then the initiatives, each keyed on import_record's own id. Rewrite then
+// goes through the pages.
 interface OwnerCursor extends RecordCursor {
-  owner?: 'initiative';
+  owner?: 'initiative' | 'page';
 }
 
 export async function runRewrite(job: ClaimedImportJob): Promise<void> {
   const cursor = job.cursor as Partial<OwnerCursor>;
   if (cursor.owner === 'initiative') {
     await rewriteInitiatives(job, cursor.lastRecordId ?? 0);
+    return;
+  }
+  if (cursor.owner === 'page') {
+    await rewritePages(job, cursor.lastRecordId ?? 0);
     return;
   }
   const afterId = cursor.lastRecordId ?? 0;
@@ -696,8 +775,13 @@ export async function runRewrite(job: ClaimedImportJob): Promise<void> {
 async function rewriteInitiatives(job: ClaimedImportJob, afterId: number): Promise<void> {
   const pending = await listCreatedImportRecords(job.id, 'initiative', afterId, ISSUES_PER_TICK);
   const sourceProjectKey = sourceProjectKeyForJob(job);
-  if (pending.length === 0 || !sourceProjectKey) {
+  if (!sourceProjectKey) {
     await advanceImportJobPhase(job.id, 'attachments', {});
+    return;
+  }
+  if (pending.length === 0) {
+    const next: OwnerCursor = { owner: 'page', lastRecordId: 0 };
+    await saveImportJobCursor(job.id, next);
     return;
   }
   const localProjectKey = await getProjectKey(job.projectId);
@@ -716,13 +800,40 @@ async function rewriteInitiatives(job: ClaimedImportJob, afterId: number): Promi
   await saveImportJobCursor(job.id, next);
 }
 
+async function rewritePages(job: ClaimedImportJob, afterId: number): Promise<void> {
+  const pending = await listCreatedImportRecords(job.id, 'page', afterId, ISSUES_PER_TICK);
+  const sourceProjectKey = sourceProjectKeyForJob(job);
+  if (pending.length === 0 || !sourceProjectKey) {
+    await advanceImportJobPhase(job.id, 'attachments', {});
+    return;
+  }
+  const localProjectKey = await getProjectKey(job.projectId);
+  for (const record of pending) {
+    const content = await getPageContent(record.localId);
+    const next = await rewriteCrossReferences(
+      job.id,
+      sourceProjectKey,
+      localProjectKey,
+      null,
+      content,
+    );
+    if (next !== content) await updatePageContent(record.localId, next);
+  }
+  const next: OwnerCursor = { owner: 'page', lastRecordId: pending[pending.length - 1]!.id };
+  await saveImportJobCursor(job.id, next);
+}
+
 // --- Attachments: metadata (filename, content type, size) was already listed
 // per-issue during Create, but never the bytes — those need a fresh
 // resolve-then-fetch of the two-hop, hour-lived S3 redirect right before each
 // download (see "Attachments" in the notes file), so this phase re-lists each
 // issue's attachments rather than reusing anything captured earlier.
 
-export async function runAttachments(job: ClaimedImportJob, reader: SourceReader): Promise<void> {
+export async function runAttachments(
+  job: ClaimedImportJob,
+  reader: SourceReader,
+  fetch?: AttachmentFetch,
+): Promise<void> {
   const cursor = job.cursor as Partial<OwnerCursor>;
   const owner = cursor.owner === 'initiative' ? 'initiative' : 'issue';
   const afterId = cursor.lastRecordId ?? 0;
@@ -745,6 +856,7 @@ export async function runAttachments(job: ClaimedImportJob, reader: SourceReader
         record.sourceId,
         { issueId: record.localId },
         attachments,
+        fetch,
       );
       await pointIssueTextAtFiles(job.id, record.localId);
     } else {
@@ -755,6 +867,7 @@ export async function runAttachments(job: ClaimedImportJob, reader: SourceReader
         record.sourceId,
         { initiativeId: record.localId },
         attachments,
+        fetch,
       );
       await pointInitiativeTextAtFiles(job.id, record.localId);
     }
@@ -772,6 +885,7 @@ async function storeAttachments(
   ownerSourceId: string,
   owner: AttachmentOwner,
   attachments: CanonicalAttachment[],
+  fetch?: AttachmentFetch,
 ): Promise<void> {
   const limits = await getStorageSettings();
   for (const attachment of attachments) {
@@ -788,20 +902,17 @@ async function storeAttachments(
           `"${attachment.filename}" is ${Math.ceil(attachment.sizeBytes / MB)} MB, over the ${limits.maxAttachmentMb} MB limit`,
         );
       }
-      if (!mimeAllowed(attachment.contentType, limits.attachmentMimeTypes)) {
-        throw new AttachmentRejectedError(
-          `"${attachment.filename}" is type "${attachment.contentType}", not accepted on this instance`,
-        );
-      }
+      // A listing that does not know the type (a Plane inline image) is checked after
+      // the resolve names it.
+      if (attachment.contentType) assertTypeAccepted(attachment, limits.attachmentMimeTypes);
       const download = await reader.resolveAttachmentDownload(ownerSourceId, attachment.sourceId);
-      const bytes = await downloadAttachment(download, limits.maxAttachmentMb * MB);
-      const input: NewLocalAttachment = {
-        projectId: job.projectId,
-        ...owner,
-        filename: attachment.filename,
-        contentType: attachment.contentType,
-        bytes,
+      const file = {
+        filename: download.filename ?? attachment.filename,
+        contentType: download.contentType ?? attachment.contentType,
       };
+      if (!attachment.contentType) assertTypeAccepted(file, limits.attachmentMimeTypes);
+      const bytes = await downloadAttachment(download, limits.maxAttachmentMb * MB, fetch);
+      const input: NewLocalAttachment = { projectId: job.projectId, ...owner, ...file, bytes };
       await createLocalAttachmentAndRecord(job.id, attachment.sourceId, input);
     } catch (error) {
       if (!(error instanceof AttachmentRejectedError)) throw error;
@@ -811,6 +922,17 @@ async function storeAttachments(
       const line = `[import ${job.id}] attachment ${attachment.sourceId} rejected: ${error.message}`;
       console.error(line.replace(/\n|\r/g, ''));
     }
+  }
+}
+
+function assertTypeAccepted(
+  file: { filename: string; contentType: string },
+  accepted: string[],
+): void {
+  if (!mimeAllowed(file.contentType, accepted)) {
+    throw new AttachmentRejectedError(
+      `"${file.filename}" is type "${file.contentType}", not accepted on this instance`,
+    );
   }
 }
 

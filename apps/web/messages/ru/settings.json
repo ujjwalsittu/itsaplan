@@ -656,7 +656,8 @@
       "initiative": "Инициативы",
       "worklog": "Учёт времени",
       "milestone": "Вехи",
-      "module": "Модули"
+      "module": "Модули",
+      "page": "Страницы"
     }
   },
   "issueTemplates": {

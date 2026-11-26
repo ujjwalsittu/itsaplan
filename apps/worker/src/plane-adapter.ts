@@ -1,4 +1,6 @@
 import { pinnedFetch } from '@repo/net';
+import { AttachmentRejectedError } from './attachment-download';
+import { attachmentLink } from './inline-attachments';
 import {
   SourceRateLimitedError,
   type AttachmentDownload,
@@ -24,6 +26,7 @@ import type {
   CanonicalComment,
   CanonicalAttachment,
   CanonicalWorklog,
+  CanonicalPage,
 } from './canonical';
 
 // The concrete SourceReader for Plane (docs/dev/plane-import-source-notes.md is
@@ -173,7 +176,10 @@ export function rateLimitBackoffMs(
 // instance), so this is a small tag-by-tag pass rather than a new dependency
 // for one conversion. Best-effort: nested structures beyond one level (a list
 // inside a blockquote, say) are not guaranteed to round-trip perfectly.
-export function htmlToMarkdown(html: string): string {
+export function htmlToMarkdown(
+  html: string,
+  imageLink: (assetId: string) => string = inlineImageLink,
+): string {
   if (!html) return '';
   let out = html;
 
@@ -188,15 +194,19 @@ export function htmlToMarkdown(html: string): string {
     (_m, body: string) => `\`${stripTags(body)}\``,
   );
 
-  out = out.replace(
-    /<img[^>]*\balt="([^"]*)"[^>]*\bsrc="([^"]*)"[^>]*>/gi,
-    (_m, alt: string, src: string) => `![${alt}](${src})`,
-  );
-  out = out.replace(
-    /<img[^>]*\bsrc="([^"]*)"[^>]*\balt="([^"]*)"[^>]*>/gi,
-    (_m, src: string, alt: string) => `![${alt}](${src})`,
-  );
-  out = out.replace(/<img[^>]*\bsrc="([^"]*)"[^>]*>/gi, (_m, src: string) => `![](${src})`);
+  // Tiptap's image node is a block; its src is the asset id, or a URL.
+  out = out.replace(/<image-component\b[^>]*>(?:\s*<\/image-component>)?/gi, (tag) => {
+    const src = attr(tag, 'src');
+    const alt = attr(tag, 'alt');
+    if (!src) return '';
+    return UUID.test(src) ? `\n![${alt || 'image'}](${imageLink(src)})\n` : `\n![${alt}](${src})\n`;
+  });
+  out = out.replace(/<img\b[^>]*>/gi, (tag) => {
+    const src = attr(tag, 'src');
+    const alt = attr(tag, 'alt');
+    const asset = assetIdOfUrl(src);
+    return asset ? `![${alt || 'image'}](${imageLink(asset)})` : `![${alt}](${src})`;
+  });
   out = out.replace(
     /<a[^>]*\bhref="([^"]*)"[^>]*>([\s\S]*?)<\/a>/gi,
     (_m, href: string, text: string) => `[${stripTags(text)}](${href})`,
@@ -242,6 +252,49 @@ export function htmlToMarkdown(html: string): string {
   return out.replace(/\n{3,}/g, '\n\n').trim();
 }
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const UUID_IN_TEXT = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi;
+const INLINE_PREFIX = 'inline:';
+
+// An inline image becomes an attachment of its issue; the Attachments phase stores it.
+function inlineImageLink(assetId: string): string {
+  return attachmentLink(`${INLINE_PREFIX}${assetId.toLowerCase()}`);
+}
+
+function attr(tag: string, name: string): string {
+  return tag.match(new RegExp(`\\b${name}="([^"]*)"`, 'i'))?.[1] ?? '';
+}
+
+// Plane's web app serves an uploaded asset under /api/assets/v2/...; the id is the last uuid.
+function assetIdOfUrl(src: string): string | null {
+  if (!src.includes('/api/assets/v2/')) return null;
+  return src.match(UUID_IN_TEXT)?.at(-1) ?? null;
+}
+
+// The asset ids of the inline images in Plane HTML, each once, in order.
+export function inlineAssetIds(html: string): string[] {
+  const ids = new Set<string>();
+  for (const tag of html.match(/<image-component\b[^>]*>/gi) ?? []) {
+    const src = attr(tag, 'src');
+    if (UUID.test(src)) ids.add(src.toLowerCase());
+  }
+  for (const tag of html.match(/<img\b[^>]*>/gi) ?? []) {
+    const asset = assetIdOfUrl(attr(tag, 'src'));
+    if (asset) ids.add(asset.toLowerCase());
+  }
+  return [...ids];
+}
+
+// The stored name is unique per image: the Attachments phase reuses a file of the same
+// name on the issue, and pasted images are often all "image.png".
+function inlineImageFilename(assetId: string, assetName: string, assetType: string): string {
+  const fromName = assetName.match(/\.([a-z0-9]{1,8})$/i)?.[1];
+  const fromType = assetType.match(/^image\/([a-z0-9]+)/i)?.[1];
+  const ext = (fromName ?? fromType)?.toLowerCase();
+  const base = `image-${assetId.slice(0, 8)}`;
+  return ext ? `${base}.${ext}` : base;
+}
+
 function stripTags(html: string): string {
   let out = html;
   let prev: string;
@@ -273,6 +326,29 @@ interface PlaneMember {
   last_name?: string;
 }
 
+interface PlaneComment {
+  id: string;
+  comment_html: string;
+  created_by: string;
+  created_at: string;
+  reply_to_comment?: string | null;
+}
+
+// Plane's Page.access: 0 public, 1 private.
+const PRIVATE_ACCESS = 1;
+
+interface PlanePage {
+  id: string;
+  name?: string | null;
+  description_html?: string | null;
+  parent_id?: string | null;
+  archived_at?: string | null;
+  owned_by?: string | null;
+  access?: number;
+  created_at: string;
+  updated_at: string;
+}
+
 interface PlaneListEnvelope<T> {
   results: T[];
   next_cursor: string | null;
@@ -284,6 +360,10 @@ export class PlaneReader implements SourceReader {
   private modulesPromise: Promise<PlaneModule[]> | null = null;
   private moduleIdsPromise: Promise<Map<string, string[]>> | null = null;
   private propertiesPromise: Promise<PlaneProperty[]> | null = null;
+  // A reader lives for one tick; Create reads an issue's work item and comments again
+  // to list its inline images, so they are kept for that tick.
+  private readonly workItems = new Map<string, Promise<PlaneWorkItem>>();
+  private readonly comments = new Map<string, Promise<PlaneComment[]>>();
 
   constructor(
     private readonly credential: PlaneCredential,
@@ -444,13 +524,7 @@ export class PlaneReader implements SourceReader {
   }
 
   async listIssueComments(issueSourceId: string): Promise<CanonicalComment[]> {
-    const rows = await this.getResults<{
-      id: string;
-      comment_html: string;
-      created_by: string;
-      created_at: string;
-      reply_to_comment?: string | null;
-    }>(`/work-items/${issueSourceId}/comments/`);
+    const rows = await this.rawComments(issueSourceId);
     if (rows.length === 0) return [];
     const members = await this.members();
     return rows.map((c) => {
@@ -480,15 +554,55 @@ export class PlaneReader implements SourceReader {
     return [];
   }
 
+  // The files attached to the work item, then each image embedded in its description or
+  // comments. An inline image's name and type come from its resolve.
   async listIssueAttachments(issueSourceId: string): Promise<CanonicalAttachment[]> {
     const rows = await this.getJson<
       { id: string; attributes: { name: string; type: string; size: number } }[]
     >(`/work-items/${issueSourceId}/attachments/`);
-    return rows.map((a) => ({
-      sourceId: a.id,
-      filename: a.attributes.name,
-      contentType: a.attributes.type,
-      sizeBytes: a.attributes.size,
+    const [item, comments] = await Promise.all([
+      this.workItem(issueSourceId),
+      this.rawComments(issueSourceId),
+    ]);
+    const html = [item.description_html ?? '', ...comments.map((c) => c.comment_html ?? '')];
+    const inline = inlineAssetIds(html.join('\n'));
+    return [
+      ...rows.map((a) => ({
+        sourceId: a.id,
+        filename: a.attributes.name,
+        contentType: a.attributes.type,
+        sizeBytes: a.attributes.size,
+      })),
+      ...inline.map((id) => ({
+        sourceId: `${INLINE_PREFIX}${id}`,
+        filename: `image-${id.slice(0, 8)}`,
+        contentType: '',
+        sizeBytes: 0,
+      })),
+    ];
+  }
+
+  async listPages(): Promise<CanonicalPage[]> {
+    const read = (query: string) =>
+      this.orNone(() => this.getAllResults<PlanePage>(`/pages${query}`));
+    const [active, archived] = await Promise.all([read(''), read('?archived=true')]);
+    const rows = [...active, ...archived];
+    if (rows.length === 0) return [];
+    const members = await this.members();
+    const base = this.credential.baseUrl.replace(/\/$/, '');
+    // Images in a page keep the address Plane's web app shows them at.
+    const imageLink = (id: string) =>
+      `${base}/api/assets/v2/workspaces/${this.credential.workspaceSlug}/projects/${this.projectId}/${id}/`;
+    return rows.map((p) => ({
+      sourceId: p.id,
+      title: p.name ?? '',
+      bodyMarkdown: htmlToMarkdown(p.description_html ?? '', imageLink),
+      parentSourceId: p.parent_id ?? null,
+      archivedAt: p.archived_at ?? null,
+      ownerEmail: (p.owned_by && members.get(p.owned_by)?.email) || null,
+      isPrivate: p.access === PRIVATE_ACCESS,
+      createdAt: p.created_at,
+      updatedAt: p.updated_at,
     }));
   }
 
@@ -499,6 +613,9 @@ export class PlaneReader implements SourceReader {
     issueSourceId: string,
     attachmentSourceId: string,
   ): Promise<AttachmentDownload> {
+    if (attachmentSourceId.startsWith(INLINE_PREFIX)) {
+      return this.resolveInlineImage(attachmentSourceId.slice(INLINE_PREFIX.length));
+    }
     const path = `/work-items/${issueSourceId}/attachments/${attachmentSourceId}/`;
     const res = await this.requestRaw(path);
     const location = res.headers.get('location');
@@ -508,6 +625,45 @@ export class PlaneReader implements SourceReader {
       );
     }
     return { url: location };
+  }
+
+  // The workspace assets endpoint answers a presigned URL that needs no Plane auth, like
+  // an attachment's redirect. 400 (not uploaded), 403 and 404 skip the image.
+  private async resolveInlineImage(assetId: string): Promise<AttachmentDownload> {
+    const base = this.credential.baseUrl.replace(/\/$/, '');
+    const path = `/workspaces/${this.credential.workspaceSlug}/assets/${encodeURIComponent(assetId)}/`;
+    let res: Response;
+    try {
+      res = await this.requestUrl(`${base}/api/v1${path}`, path);
+    } catch (error) {
+      if (error instanceof PlaneNotFoundError) {
+        throw new AttachmentRejectedError('the image is no longer in Plane');
+      }
+      throw error;
+    }
+    if (res.status === 400 || res.status === 403) {
+      throw new AttachmentRejectedError(`Plane refused the image: HTTP ${res.status}`);
+    }
+    if (!res.ok) throw new Error(`Plane request failed: GET ${path} -> HTTP ${res.status}`);
+    const asset = (await res.json()) as {
+      asset_url: string;
+      asset_name?: string;
+      asset_type?: string;
+    };
+    return {
+      url: asset.asset_url,
+      filename: inlineImageFilename(assetId, asset.asset_name ?? '', asset.asset_type ?? ''),
+      ...(asset.asset_type ? { contentType: asset.asset_type } : {}),
+    };
+  }
+
+  private rawComments(issueSourceId: string): Promise<PlaneComment[]> {
+    let rows = this.comments.get(issueSourceId);
+    if (!rows) {
+      rows = this.getResults<PlaneComment>(`/work-items/${issueSourceId}/comments/`);
+      this.comments.set(issueSourceId, rows);
+    }
+    return rows;
   }
 
   // members/ is flat, unpaginated, and carries email directly — exactly what
@@ -523,7 +679,12 @@ export class PlaneReader implements SourceReader {
   }
 
   private workItem(sourceId: string): Promise<PlaneWorkItem> {
-    return this.getJson<PlaneWorkItem>(`/work-items/${sourceId}/?expand=assignees,labels,state`);
+    let item = this.workItems.get(sourceId);
+    if (!item) {
+      item = this.getJson<PlaneWorkItem>(`/work-items/${sourceId}/?expand=assignees,labels,state`);
+      this.workItems.set(sourceId, item);
+    }
+    return item;
   }
 
   // Fork-only endpoints answer 404 on an upstream Plane.
@@ -630,6 +791,10 @@ export class PlaneReader implements SourceReader {
   private async requestRaw(path: string): Promise<Response> {
     const base = this.credential.baseUrl.replace(/\/$/, '');
     const url = `${base}/api/v1/workspaces/${this.credential.workspaceSlug}/projects/${this.projectId}${path}`;
+    return this.requestUrl(url, path);
+  }
+
+  private async requestUrl(url: string, path: string): Promise<Response> {
     const res = await this.fetch(url, {
       headers: { 'X-Api-Key': this.credential.apiKey },
       timeoutMs: 15_000,

@@ -8,6 +8,11 @@ import {
   htmlToMarkdown,
 } from '../../plane-adapter';
 import { SourceRateLimitedError } from '../../reader';
+import { AttachmentRejectedError } from '../../attachment-download';
+import { attachmentLink } from '../../inline-attachments';
+
+const ASSET = '0b6f4c1e-2d3a-4b5c-8d9e-0f1a2b3c4d5e';
+const ASSET2 = '1c7a5d2f-3e4b-4c6d-9e0f-1a2b3c4d5e6f';
 
 describe('normalizeStateCategory', () => {
   it("maps the British-spelled cancelled to itsaplan's canceled", () => {
@@ -134,6 +139,27 @@ describe('htmlToMarkdown', () => {
 
   it('decodes entities once', () => {
     expect(htmlToMarkdown('<p>&amp;lt;b&amp;gt;</p>')).toBe('&lt;b&gt;');
+  });
+
+  it('keeps an inline image as a link to the attachment it becomes', () => {
+    const html = `<p>See</p><image-component src="${ASSET}" status="uploaded" alignment="left"></image-component>`;
+    expect(htmlToMarkdown(html)).toBe(`See\n\n![image](${attachmentLink(`inline:${ASSET}`)})`);
+  });
+
+  it('keeps an <img> of a Plane asset as an attachment link, and another <img> as is', () => {
+    const html =
+      `<img alt="shot" src="https://plane.example.test/api/assets/v2/workspaces/acme/projects/project-1/${ASSET}/">` +
+      '<img src="https://cdn.example.test/a.png">';
+    expect(htmlToMarkdown(html)).toBe(
+      `![shot](${attachmentLink(`inline:${ASSET}`)})![](https://cdn.example.test/a.png)`,
+    );
+  });
+
+  it('writes an inline image with the link a caller gives', () => {
+    const html = `<image-component src="${ASSET}"></image-component>`;
+    expect(htmlToMarkdown(html, (id) => `https://plane.test/${id}`)).toBe(
+      `![image](https://plane.test/${ASSET})`,
+    );
   });
 
   it('returns an empty string for empty input', () => {
@@ -581,5 +607,172 @@ describe('PlaneReader custom fields', () => {
     );
     expect(await reader.getIssueParentId('i1')).toBe('i0');
     expect(seen).toEqual(['/work-items/i1/?expand=assignees,labels,state']);
+  });
+});
+
+describe('PlaneReader inline images', () => {
+  const issue = {
+    id: 'i1',
+    name: 'i1',
+    sequence_id: 1,
+    description_html: `<image-component src="${ASSET}"></image-component><image-component src="${ASSET}"></image-component>`,
+    created_at: 'c',
+    updated_at: 'u',
+  };
+  const routes = {
+    '/work-items/i1/?expand=assignees,labels,state': issue,
+    '/work-items/i1/attachments/': [
+      { id: 'att-1', attributes: { name: 'report.pdf', type: 'application/pdf', size: 10 } },
+    ],
+    '/work-items/i1/comments/': page([
+      {
+        id: 'c1',
+        comment_html: `<image-component src="${ASSET2}"></image-component><image-component src="${ASSET}"></image-component>`,
+        created_by: 'u1',
+        created_at: 'c',
+      },
+    ]),
+  };
+
+  it('lists each inline image of the description and the comments once', async () => {
+    const attachments = await readerWithRoutes(routes).listIssueAttachments('i1');
+    expect(attachments).toEqual([
+      { sourceId: 'att-1', filename: 'report.pdf', contentType: 'application/pdf', sizeBytes: 10 },
+      {
+        sourceId: `inline:${ASSET}`,
+        filename: `image-${ASSET.slice(0, 8)}`,
+        contentType: '',
+        sizeBytes: 0,
+      },
+      {
+        sourceId: `inline:${ASSET2}`,
+        filename: `image-${ASSET2.slice(0, 8)}`,
+        contentType: '',
+        sizeBytes: 0,
+      },
+    ]);
+  });
+
+  it('reads the work item and comments once when Create also reads them', async () => {
+    const seen: string[] = [];
+    const reader = readerWithRoutes(
+      {
+        ...routes,
+        '/work-item-properties': [],
+        '/modules/?per_page=100': page([]),
+        '/archived-modules/?per_page=100': page([]),
+        '/members/': MEMBERS,
+      },
+      seen,
+    );
+    await reader.getIssue('i1');
+    await reader.listIssueComments('i1');
+    await reader.listIssueAttachments('i1');
+    expect(seen.filter((p) => p.startsWith('/work-items/i1/?'))).toHaveLength(1);
+    expect(seen.filter((p) => p === '/work-items/i1/comments/')).toHaveLength(1);
+  });
+
+  it('resolves an inline image through the workspace assets endpoint', async () => {
+    const sent: string[] = [];
+    const credential = {
+      baseUrl: 'https://plane.example.test',
+      workspaceSlug: 'acme',
+      apiKey: 'k',
+    };
+    const reader = new PlaneReader(credential, 'project-1', async (url) => {
+      sent.push(url);
+      return Response.json({
+        asset_id: ASSET,
+        asset_url: 'https://s3.example.test/shot.png?X-Amz-Signature=abc',
+        asset_name: 'Screenshot 1.png',
+        asset_type: 'image/png',
+      });
+    });
+    expect(await reader.resolveAttachmentDownload('i1', `inline:${ASSET}`)).toStrictEqual({
+      url: 'https://s3.example.test/shot.png?X-Amz-Signature=abc',
+      filename: `image-${ASSET.slice(0, 8)}.png`,
+      contentType: 'image/png',
+    });
+    expect(sent).toEqual([`https://plane.example.test/api/v1/workspaces/acme/assets/${ASSET}/`]);
+  });
+
+  it('skips an inline image the assets endpoint refuses', async () => {
+    for (const status of [400, 403, 404]) {
+      const credential = {
+        baseUrl: 'https://plane.example.test',
+        workspaceSlug: 'acme',
+        apiKey: 'k',
+      };
+      const reader = new PlaneReader(
+        credential,
+        'project-1',
+        async () => new Response('{}', { status }),
+      );
+      await expect(
+        reader.resolveAttachmentDownload('i1', `inline:${ASSET}`),
+      ).rejects.toBeInstanceOf(AttachmentRejectedError);
+    }
+  });
+});
+
+describe('PlaneReader pages', () => {
+  it('reads active and archived pages with their owner and nesting', async () => {
+    const reader = readerWithRoutes({
+      '/members/': MEMBERS,
+      '/pages?per_page=100': page([
+        {
+          id: 'pg-1',
+          name: 'Handbook',
+          description_html: `<p>Hello</p><image-component src="${ASSET}"></image-component>`,
+          parent_id: null,
+          archived_at: null,
+          owned_by: 'u1',
+          access: 0,
+          created_at: '2026-01-01T00:00:00Z',
+          updated_at: '2026-01-02T00:00:00Z',
+        },
+      ]),
+      '/pages?archived=true&per_page=100': page([
+        {
+          id: 'pg-2',
+          name: 'Old notes',
+          description_html: '',
+          parent_id: 'pg-1',
+          archived_at: '2026-02-01T00:00:00Z',
+          owned_by: 'u9',
+          access: 1,
+          created_at: '2026-01-03T00:00:00Z',
+          updated_at: '2026-01-04T00:00:00Z',
+        },
+      ]),
+    });
+    expect(await reader.listPages()).toEqual([
+      {
+        sourceId: 'pg-1',
+        title: 'Handbook',
+        bodyMarkdown: `Hello\n\n![image](https://plane.example.test/api/assets/v2/workspaces/acme/projects/project-1/${ASSET}/)`,
+        parentSourceId: null,
+        archivedAt: null,
+        ownerEmail: 'ann@example.test',
+        isPrivate: false,
+        createdAt: '2026-01-01T00:00:00Z',
+        updatedAt: '2026-01-02T00:00:00Z',
+      },
+      {
+        sourceId: 'pg-2',
+        title: 'Old notes',
+        bodyMarkdown: '',
+        parentSourceId: 'pg-1',
+        archivedAt: '2026-02-01T00:00:00Z',
+        ownerEmail: null,
+        isPrivate: true,
+        createdAt: '2026-01-03T00:00:00Z',
+        updatedAt: '2026-01-04T00:00:00Z',
+      },
+    ]);
+  });
+
+  it('answers no pages for an upstream Plane', async () => {
+    expect(await readerWithRoutes({ '/members/': MEMBERS }).listPages()).toEqual([]);
   });
 });

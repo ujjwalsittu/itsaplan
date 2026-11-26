@@ -13,6 +13,7 @@ import type {
   CanonicalRelation,
   CanonicalComment,
   CanonicalAttachment,
+  CanonicalPage,
 } from './canonical';
 
 // Thrown by a source adapter when the source's rate limit is reached. The worker
@@ -29,9 +30,13 @@ export class SourceRateLimitedError extends Error {
 
 // headers is for a source whose file host needs the source's own credential; the
 // Attachments phase sends them with the download and nowhere else.
+// filename and contentType are for a file whose listing could not know them (a Plane
+// inline image); they replace the listed ones.
 export interface AttachmentDownload {
   url: string;
   headers?: Record<string, string>;
+  filename?: string;
+  contentType?: string;
 }
 
 // One page of a cursor-paginated list. cursor is the exact, opaque value the
@@ -65,8 +70,8 @@ export interface SourceProject {
 // - relations, comments and attachments are not part of the main issue
 //   payload for Plane, and are unpaginated per-issue lists there too, so they
 //   are fetched one issue at a time rather than walked as their own pages.
-// - issue types, initiatives, milestones, modules and worklogs are read only from a source that has
-//   them; the others leave the methods out.
+// - issue types, initiatives, milestones, modules, worklogs and pages are read only from a
+//   source that has them; the others leave the methods out.
 // - describeSource is read once, as Discover starts.
 export interface SourceReader {
   describeSource(): Promise<SourceProject>;
@@ -78,6 +83,7 @@ export interface SourceReader {
   listInitiatives?(): Promise<CanonicalInitiative[]>;
   listMilestones?(): Promise<CanonicalMilestone[]>;
   listModules?(): Promise<CanonicalModule[]>;
+  listPages?(): Promise<CanonicalPage[]>;
   listIssues(cursor: string | null): Promise<Page<CanonicalIssue>>;
   getIssue(sourceId: string): Promise<CanonicalIssue>;
   // The parent alone, for Link: a source whose getIssue costs more requests (Plane reads

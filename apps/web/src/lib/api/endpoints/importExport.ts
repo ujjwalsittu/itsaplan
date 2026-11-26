@@ -20,7 +20,8 @@ export type ImportEntityType =
   | 'initiative'
   | 'worklog'
   | 'milestone'
-  | 'module';
+  | 'module'
+  | 'page';
 
 export interface ImportEntityCount {
   discovered: number;
