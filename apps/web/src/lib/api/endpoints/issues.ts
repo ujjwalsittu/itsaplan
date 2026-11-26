@@ -332,6 +332,25 @@ export const createIssue = (projectKey: string, input: NewIssueInput) =>
     body: JSON.stringify(input),
   });
 
+// One epic of a project, with the progress of its direct subtasks.
+export interface EpicRow {
+  id: number;
+  sequenceNumber: number;
+  identifier: string;
+  title: string;
+  columnId: number;
+  typeId: number;
+  assigneeUserId: string | null;
+  startDate: string | null;
+  dueDate: string | null;
+  milestoneId: number | null;
+  archived: boolean;
+  progress: { completed: number; canceled: number; total: number };
+}
+
+export const listEpics = (projectKey: string) =>
+  request<EpicRow[]>(`/projects/${projectKey}/epics`);
+
 export const getIssue = (id: number, signal?: AbortSignal) =>
   request<IssueWithWatchers>(`/issues/${id}`, { signal });
 

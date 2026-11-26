@@ -200,6 +200,7 @@
     "add": "Tür ekle",
     "namePlaceholder": "Tür adı",
     "default": "Varsayılan",
+    "epic": "Epic",
     "emptyTitle": "Henüz iş türü yok",
     "emptyHint": "Bu projenin içerebileceği iş türlerini ekleyin (her biri kendi alanlarına sahiptir).",
     "columns": {

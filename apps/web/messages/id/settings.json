@@ -200,6 +200,7 @@
     "add": "Tambah tipe issue",
     "namePlaceholder": "Nama tipe",
     "default": "Bawaan",
+    "epic": "Epic",
     "emptyTitle": "Belum ada tipe issue",
     "emptyHint": "Tambahkan jenis issue yang dapat digunakan dalam proyek ini, masing-masing dengan bidangnya sendiri.",
     "columns": {

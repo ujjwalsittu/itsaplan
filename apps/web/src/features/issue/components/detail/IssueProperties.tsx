@@ -116,12 +116,19 @@ export default function IssueProperties({
 
         project.issueTypes.length > 0 && (
           <IssuePropertyRow key="type" label={t('type')}>
-            <TypeSelect
-              issueTypes={project.issueTypes}
-              value={issue.typeId}
-              onChange={(id) => onPatch({ typeId: id })}
-              readOnly={readOnly}
-            />
+            <div className="flex items-center gap-2">
+              <TypeSelect
+                issueTypes={project.issueTypes}
+                value={issue.typeId}
+                onChange={(id) => onPatch({ typeId: id })}
+                readOnly={readOnly}
+              />
+              {project.issueTypes.find((type) => type.id === issue.typeId)?.isEpic && (
+                <span className="rounded bg-secondary px-1.5 py-0.5 text-[11px] font-medium text-secondary-foreground">
+                  {t('epicBadge')}
+                </span>
+              )}
+            </div>
           </IssuePropertyRow>
         ),
       ],

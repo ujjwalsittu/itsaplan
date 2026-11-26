@@ -65,6 +65,11 @@ export type NewIssueDefaults = Partial<
   fieldValues?: { fieldId: number; userId: string }[];
 };
 
+// Whether the project has an issue type that marks its issues as epics.
+export function hasEpicType(issueTypes: Pick<IssueType, 'isEpic'>[]): boolean {
+  return issueTypes.some((t) => t.isEpic);
+}
+
 // The project members a picker offers as an issue assignee: real people whose
 // accounts are active. Deactivated accounts stay in project.assignees so existing
 // assignments, filters, member fields and mentions keep resolving.

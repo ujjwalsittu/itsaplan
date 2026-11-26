@@ -38,6 +38,7 @@ export default function ShellHeaderTitle({
     if (sub === 'cycles') return t('cycles');
     if (sub === 'milestones') return t('milestones');
     if (sub === 'modules') return t('modules');
+    if (sub === 'epics') return t('epics');
     if (aiTeamSection) return known(aiTeamSection) ? sectionText(aiTeamSection).label : t('aiTeam');
     if (sub === 'agents') return t('aiAgents');
     if (sub === 'api') return t('api');

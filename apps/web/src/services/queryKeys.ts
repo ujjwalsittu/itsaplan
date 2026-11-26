@@ -340,6 +340,9 @@ export const qk = {
   module: (id: number) => ['module', id] as const,
   anyModules: ['modules'] as const,
   anyModule: ['module'] as const,
+  // Epic progress follows the issues under each epic, like a module's.
+  epics: (projectKey: string) => ['epics', projectKey] as const,
+  anyEpics: ['epics'] as const,
   attachments: (id: number) => ['attachments', id] as const,
   initiativeAttachments: (id: number) => ['initiativeAttachments', id] as const,
   // The time entries of one issue. Their sum comes with the issue, so a write

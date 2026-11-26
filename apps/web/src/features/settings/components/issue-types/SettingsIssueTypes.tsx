@@ -42,6 +42,7 @@ export default function SettingsIssueTypes({
   const [name, setName] = useState('');
   const [color, setColor] = useState(DEFAULT_COLOR);
   const [isDefault, setIsDefault] = useState(false);
+  const [isEpic, setIsEpic] = useState(false);
   const [deleting, setDeleting] = useState<IssueType | null>(null);
   const t = useTranslations('settings.issueTypes');
   const tCommon = useTranslations('common');
@@ -60,6 +61,7 @@ export default function SettingsIssueTypes({
       setName('');
       setColor(DEFAULT_COLOR);
       setIsDefault(false);
+      setIsEpic(false);
     }
   }, [adding]);
 
@@ -69,11 +71,12 @@ export default function SettingsIssueTypes({
     setName(type.name);
     setColor(type.color);
     setIsDefault(type.isDefault);
+    setIsEpic(type.isEpic);
   }
 
   async function add() {
     if (!name.trim()) return;
-    await createIssueType.mutateAsync({ name: name.trim(), color, isDefault });
+    await createIssueType.mutateAsync({ name: name.trim(), color, isDefault, isEpic });
     onAddingChange(false);
   }
 
@@ -81,19 +84,31 @@ export default function SettingsIssueTypes({
     if (!name.trim()) return;
     await updateIssueType.mutateAsync({
       id: type.id,
-      patch: { name: name.trim(), color, isDefault },
+      patch: { name: name.trim(), color, isDefault, isEpic },
     });
     setEditingId(null);
   }
 
-  // The "Default" checkbox shown in the add/edit form; `id` keeps the label's
-  // htmlFor unique per row.
-  const defaultToggle = (id: string) => (
-    <div className="flex items-center gap-1.5">
-      <Checkbox id={id} checked={isDefault} onCheckedChange={(v) => setIsDefault(v === true)} />
-      <Label htmlFor={id} className="text-xs whitespace-nowrap text-muted-foreground">
-        {t('default')}
-      </Label>
+  // The "Default" and "Epic" checkboxes shown in the add/edit form; `id` keeps the
+  // labels' htmlFor unique per row.
+  const typeToggles = (id: string) => (
+    <div className="flex items-center gap-3">
+      <div className="flex items-center gap-1.5">
+        <Checkbox id={id} checked={isDefault} onCheckedChange={(v) => setIsDefault(v === true)} />
+        <Label htmlFor={id} className="text-xs whitespace-nowrap text-muted-foreground">
+          {t('default')}
+        </Label>
+      </div>
+      <div className="flex items-center gap-1.5">
+        <Checkbox
+          id={`${id}-epic`}
+          checked={isEpic}
+          onCheckedChange={(v) => setIsEpic(v === true)}
+        />
+        <Label htmlFor={`${id}-epic`} className="text-xs whitespace-nowrap text-muted-foreground">
+          {t('epic')}
+        </Label>
+      </div>
     </div>
   );
 
@@ -120,7 +135,7 @@ export default function SettingsIssueTypes({
       onSubmit={onSubmit}
       onCancel={onCancel}
       leading={<SettingsColorField value={color} onChange={setColor} />}
-      trailing={defaultToggle(key)}
+      trailing={typeToggles(key)}
     />
   );
 
@@ -167,6 +182,11 @@ export default function SettingsIssueTypes({
                     {type.isDefault && (
                       <span className="rounded bg-secondary px-1.5 py-0.5 text-[11px] font-medium text-secondary-foreground">
                         {t('default')}
+                      </span>
+                    )}
+                    {type.isEpic && (
+                      <span className="rounded bg-secondary px-1.5 py-0.5 text-[11px] font-medium text-secondary-foreground">
+                        {t('epic')}
                       </span>
                     )}
                   </div>

@@ -1,3 +1,4 @@
+import { useContext } from 'react';
 import { usePathname } from 'next/navigation';
 import { useShellRoute } from '@/hooks/useShellRoute';
 import { useTranslations } from 'next-intl';
@@ -6,6 +7,7 @@ import {
   Inbox,
   Boxes,
   Flag,
+  Layers,
   LayoutDashboard,
   RefreshCw,
   SquareKanban,
@@ -16,6 +18,7 @@ import {
   cyclesPath,
   dashboardsPath,
   documentsPath,
+  epicsPath,
   inboxPath,
   initiativePath,
   initiativesPath,
@@ -25,6 +28,8 @@ import {
   projectPath,
   viewPath,
 } from '@/utils/paths';
+import { ShellCtx } from '@/context/shellContext';
+import { hasEpicType } from '@/utils/project';
 import { usePermissions } from '@/hooks/usePermissions';
 import { useProjectFeatures } from '@/hooks/useProjectFeatures';
 import { useInboxUnread } from '@/hooks/useInboxUnread';
@@ -49,6 +54,8 @@ export default function SidebarWorkNav({
   const routeSub = useShellRoute().sub;
   const { can } = usePermissions();
   const features = useProjectFeatures();
+  const issueTypes = useContext(ShellCtx)?.project?.issueTypes ?? [];
+  const showEpics = can('work_items', 'read') && hasEpicType(issueTypes);
   const disabled = !projectKey;
   const { data: inboxUnread } = useInboxUnread(projectKey, projectId);
   const { data: views } = useViewsQuery(projectKey);
@@ -194,6 +201,15 @@ export default function SidebarWorkNav({
               icon={Boxes}
               label={t('modules')}
               active={pathname.includes('/modules')}
+              disabled={disabled}
+            />
+          )}
+          {showEpics && (
+            <SidebarNavItem
+              href={projectKey ? epicsPath(projectKey) : '#'}
+              icon={Layers}
+              label={t('epics')}
+              active={pathname.includes('/epics')}
               disabled={disabled}
             />
           )}

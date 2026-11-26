@@ -2,7 +2,13 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import type { Assignee, ProjectDetail } from '@/lib/api/endpoints/projects';
 import { EMPTY_FILTER_SET } from '@/utils/filters';
-import { assignableMembers, buildGroups, newIssueInput, type GroupLabels } from './project';
+import {
+  assignableMembers,
+  buildGroups,
+  hasEpicType,
+  newIssueInput,
+  type GroupLabels,
+} from './project';
 
 const me = { kind: 'member', userId: 'me', name: 'Me', canAssign: true } as Assignee;
 const activePeer = { kind: 'member', userId: 'peer', name: 'Peer', canAssign: true } as Assignee;
@@ -86,5 +92,16 @@ describe('buildGroups by assignee', () => {
         { key: 'a-none', droppable: true },
       ],
     );
+  });
+});
+
+describe('hasEpicType', () => {
+  it('is true when at least one issue type is an epic', () => {
+    assert.equal(hasEpicType([{ isEpic: false }, { isEpic: true }]), true);
+  });
+
+  it('is false with no epic type or no types', () => {
+    assert.equal(hasEpicType([{ isEpic: false }]), false);
+    assert.equal(hasEpicType([]), false);
   });
 });

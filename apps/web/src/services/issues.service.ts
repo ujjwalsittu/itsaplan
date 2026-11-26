@@ -263,6 +263,7 @@ function invalidateGroupings(qc: ReturnType<typeof useQueryClient>) {
   void qc.invalidateQueries({ queryKey: qk.anyMilestones });
   void qc.invalidateQueries({ queryKey: qk.anyModule });
   void qc.invalidateQueries({ queryKey: qk.anyModules });
+  void qc.invalidateQueries({ queryKey: qk.anyEpics });
 }
 
 interface IssueMove {

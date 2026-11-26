@@ -7,12 +7,13 @@ export interface IssueType {
   icon: string;
   color: string;
   isDefault: boolean;
+  isEpic: boolean;
   position: number;
 }
 
 export const createIssueType = (
   projectKey: string,
-  input: { name: string; icon?: string; color?: string; isDefault?: boolean },
+  input: { name: string; icon?: string; color?: string; isDefault?: boolean; isEpic?: boolean },
 ) =>
   request<IssueType>(`/projects/${projectKey}/issue-types`, {
     method: 'POST',
@@ -22,7 +23,7 @@ export const createIssueType = (
 export const updateIssueType = (
   projectKey: string,
   typeId: number,
-  patch: { name?: string; color?: string; isDefault?: boolean },
+  patch: { name?: string; color?: string; isDefault?: boolean; isEpic?: boolean },
 ) =>
   request<IssueType>(`/projects/${projectKey}/issue-types/${typeId}`, {
     method: 'PATCH',

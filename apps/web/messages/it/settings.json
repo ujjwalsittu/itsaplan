@@ -200,6 +200,7 @@
     "add": "Aggiungi tipo",
     "namePlaceholder": "Nome del tipo",
     "default": "Predefinito",
+    "epic": "Epic",
     "emptyTitle": "Nessun tipo di issue",
     "emptyHint": "Aggiungi i tipi di issue che questo progetto può contenere, ognuno con i propri campi.",
     "columns": {

@@ -200,6 +200,7 @@
     "add": "新增類型",
     "namePlaceholder": "類型名稱",
     "default": "預設",
+    "epic": "Epic",
     "emptyTitle": "暫無工作項目類型",
     "emptyHint": "新增此專案可以包含的工作項目類型，每種類型可以擁有自己的欄位。",
     "columns": {

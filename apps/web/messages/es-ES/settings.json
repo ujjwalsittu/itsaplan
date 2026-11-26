@@ -200,6 +200,7 @@
     "add": "Añadir un tipo",
     "namePlaceholder": "Nombre del tipo",
     "default": "Por defecto",
+    "epic": "Epic",
     "emptyTitle": "Todavía no hay tipos de ticket",
     "emptyHint": "Añade las clases de tickets que este proyecto puede contener, cada uno con sus propios campos.",
     "columns": {

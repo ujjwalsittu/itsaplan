@@ -200,6 +200,7 @@
     "add": "Add type",
     "namePlaceholder": "Type name",
     "default": "Default",
+    "epic": "Epic",
     "emptyTitle": "No issue types yet",
     "emptyHint": "Add the kinds of issues this project can hold, each with its own fields.",
     "columns": {

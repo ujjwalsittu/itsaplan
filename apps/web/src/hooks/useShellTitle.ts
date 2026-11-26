@@ -14,6 +14,7 @@ const SECTION_LABELS = {
   cycles: 'cycles',
   milestones: 'milestones',
   modules: 'modules',
+  epics: 'epics',
   docs: 'documents',
   notes: 'notes',
   members: 'members',

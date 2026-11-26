@@ -142,6 +142,8 @@ export const modulesPath = (ref: string) => `${projectPath(ref)}/modules`;
 
 export const modulePath = (ref: string, moduleId: number) => `${modulesPath(ref)}/${moduleId}`;
 
+export const epicsPath = (ref: string) => `${projectPath(ref)}/epics`;
+
 // Where the app root sends the user, from their start page preference. The section
 // opens in the project they were last in (see app/page.tsx).
 export const startPagePath = (ref: string, startPage: StartPage) => {

@@ -200,6 +200,7 @@
     "add": "添加类型",
     "namePlaceholder": "类型名称",
     "default": "默认",
+    "epic": "Epic",
     "emptyTitle": "暂无工作项类型",
     "emptyHint": "添加此项目可以包含的工作项类型，每种类型可以拥有自己的字段。",
     "columns": {

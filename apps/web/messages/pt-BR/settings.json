@@ -200,6 +200,7 @@
     "add": "Adicionar tipo",
     "namePlaceholder": "Nome do tipo",
     "default": "Padrão",
+    "epic": "Epic",
     "emptyTitle": "Nenhum tipo de issue ainda",
     "emptyHint": "Adicione os tipos de issues que este projeto pode conter, cada um com seus próprios campos.",
     "columns": {
