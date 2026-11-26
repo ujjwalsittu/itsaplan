@@ -16,6 +16,7 @@ type FilterField =
   | 'type'
   | 'initiative'
   | 'cycle'
+  | 'milestone'
   | 'labels'
   | 'dueDate'
   | 'startDate'
@@ -96,6 +97,8 @@ function builtinSetValues(
         : [null];
     case 'cycle':
       return issue.cycle ? [issue.cycle.id, statusValue(issue.cycle.status)] : [null];
+    case 'milestone':
+      return [issue.milestoneId];
     case 'labels':
       return issue.labelIds.length ? issue.labelIds : [null];
     default:
