@@ -85,6 +85,7 @@ import {
 } from './worklogs';
 import { listIssueCycles } from './cycle-history';
 import { moveIssue } from './move';
+import { listEpics } from './epics';
 import {
   createAndLinkPullRequest,
   linkExistingPullRequest,
@@ -181,6 +182,7 @@ import {
   BulkArchivedResponse,
   BulkDeletedResponse,
   BoardResponse,
+  EpicResponse,
   SubtreeIssueResponse,
   subtreeQuery,
   WatchStateResponse,
@@ -531,6 +533,19 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
       },
     },
   )
+
+  .get('/projects/:projectKey/epics', ({ project }) => listEpics(project.id), {
+    params: projectKeyParams,
+    permission: ['work_items', 'read'],
+    response: { 200: t.Array(EpicResponse), ...accessErrors },
+    detail: {
+      summary: 'List epics',
+      description:
+        "List a project's epics: its active issues whose type is marked as an epic, with the " +
+        'progress of their direct subtasks.',
+      ...mcpTool('list_epics'),
+    },
+  })
 
   // The board's issue payload: every active issue with its labels, field values
   // and relations. The work-items UI loads this alongside the project scaffold

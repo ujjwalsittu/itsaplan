@@ -88,6 +88,7 @@ export const RESOURCES = [
   'cycle',
   'milestone',
   'module',
+  'epic',
   'initiative',
   'document',
   'view',

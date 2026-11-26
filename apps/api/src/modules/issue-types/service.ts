@@ -13,6 +13,7 @@ export interface IssueTypeRow {
   icon: string;
   color: string;
   isDefault: boolean;
+  isEpic: boolean;
   position: number;
 }
 
@@ -24,6 +25,7 @@ function mapIssueType(row: typeof issueType.$inferSelect): IssueTypeRow {
     icon: row.icon,
     color: row.color,
     isDefault: row.isDefault,
+    isEpic: row.isEpic,
     position: row.position,
   };
 }
@@ -43,6 +45,7 @@ export async function createIssueType(input: {
   icon?: string;
   color?: string;
   isDefault?: boolean;
+  isEpic?: boolean;
 }): Promise<IssueTypeRow> {
   const [{ pos }] = await db
     .select({ pos: sql<number>`COALESCE(MAX(${issueType.position}), -1) + 1` })
@@ -56,6 +59,7 @@ export async function createIssueType(input: {
       icon: input.icon ?? '',
       color: input.color ?? '#6b7280',
       isDefault: input.isDefault ?? false,
+      isEpic: input.isEpic ?? false,
       position: Number(pos),
     })
     .returning();
@@ -72,13 +76,14 @@ export async function getIssueTypeById(id: number): Promise<IssueTypeRow | null>
 export async function updateIssueType(
   id: number,
   projectId: number,
-  patch: { name?: string; color?: string; isDefault?: boolean },
+  patch: { name?: string; color?: string; isDefault?: boolean; isEpic?: boolean },
 ): Promise<IssueTypeRow | null> {
   const scope = and(eq(issueType.id, id), eq(issueType.projectId, projectId));
   const set: Partial<typeof issueType.$inferInsert> = {};
   if (patch.name !== undefined) set.name = patch.name;
   if (patch.color !== undefined) set.color = patch.color;
   if (patch.isDefault !== undefined) set.isDefault = patch.isDefault;
+  if (patch.isEpic !== undefined) set.isEpic = patch.isEpic;
   if (Object.keys(set).length === 0) {
     const rows = await db.select().from(issueType).where(scope);
     return rows[0] ? mapIssueType(rows[0]) : null;

@@ -217,7 +217,10 @@ export interface ProjectSnapshot {
     typeof projectColumn,
     'id' | 'name' | 'stateType' | 'color' | 'position' | 'wipLimit' | 'wipMode'
   >[];
-  issueTypes: Row<typeof issueType, 'id' | 'name' | 'icon' | 'color' | 'isDefault' | 'position'>[];
+  issueTypes: Row<
+    typeof issueType,
+    'id' | 'name' | 'icon' | 'color' | 'isDefault' | 'isEpic' | 'position'
+  >[];
   labelGroups: Row<typeof labelGroup, 'id' | 'name' | 'color'>[];
   labels: Row<typeof label, 'id' | 'groupId' | 'name' | 'color'>[];
   customFields: (Row<
@@ -282,6 +285,7 @@ async function readProjectSnapshot(projectId: number, inc: Include): Promise<Pro
             icon: issueType.icon,
             color: issueType.color,
             isDefault: issueType.isDefault,
+            isEpic: issueType.isEpic,
             position: issueType.position,
           })
           .from(issueType)

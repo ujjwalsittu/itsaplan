@@ -9,6 +9,7 @@ export const IssueTypeResponse = t.Object({
   icon: t.String(),
   color: t.String(),
   isDefault: t.Boolean(),
+  isEpic: t.Boolean(),
   position: t.Number(),
 });
 
@@ -17,6 +18,7 @@ export const createIssueTypeBody = t.Object({
   icon: t.Optional(t.String()),
   color: t.Optional(t.String()),
   isDefault: t.Optional(t.Boolean()),
+  isEpic: t.Optional(t.Boolean()),
 });
 
 // The icon is fixed at creation, so it is not part of the patch.
@@ -24,4 +26,5 @@ export const updateIssueTypeBody = t.Object({
   name: t.Optional(t.String({ minLength: 1 })),
   color: t.Optional(t.String()),
   isDefault: t.Optional(t.Boolean()),
+  isEpic: t.Optional(t.Boolean()),
 });

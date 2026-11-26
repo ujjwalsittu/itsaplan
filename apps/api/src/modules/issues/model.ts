@@ -145,6 +145,21 @@ export const IssueRefResponse = t.Object({
   archived: t.Boolean(),
 });
 
+export const EpicResponse = t.Object({
+  id: t.Number(),
+  sequenceNumber: t.Number(),
+  identifier: t.String(),
+  title: t.String(),
+  columnId: t.Number(),
+  typeId: t.Nullable(t.Number()),
+  assigneeUserId: t.Nullable(t.String()),
+  startDate: t.Nullable(t.String()),
+  dueDate: t.Nullable(t.String()),
+  milestoneId: t.Nullable(t.Number()),
+  archived: t.Boolean(),
+  progress: t.Object({ completed: t.Number(), canceled: t.Number(), total: t.Number() }),
+});
+
 export const SubtreeIssueResponse = t.Composite([
   IssueRefResponse,
   t.Object({ parentId: t.Number() }),

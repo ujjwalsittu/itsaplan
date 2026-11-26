@@ -194,7 +194,12 @@ function importedSnapshot(template: SharedProjectTemplate): ProjectSnapshot {
     if (known[kind].has(id)) return id;
     throw new HttpError(400, `The template has no ${KIND_NAMES[kind]} ${id}`);
   });
-  return { ...relinked, sections: {} };
+  return {
+    ...relinked,
+    // A template exported before epics existed has no isEpic.
+    issueTypes: relinked.issueTypes.map((type) => ({ ...type, isEpic: type.isEpic ?? false })),
+    sections: {},
+  };
 }
 
 export function previewImportedTemplate(template: SharedProjectTemplate): ProjectTemplateContents {

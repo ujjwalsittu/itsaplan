@@ -710,6 +710,13 @@ export const ALWAYS_ON_ACTIONS: ToolMeta[] = [
     always: true,
   },
   {
+    key: 'list_epics',
+    group: 'issues',
+    label: 'List epics',
+    description: 'View the epics of the project with the progress of their subtasks.',
+    always: true,
+  },
+  {
     key: 'get_module',
     group: 'cycles',
     label: 'Read a module',
