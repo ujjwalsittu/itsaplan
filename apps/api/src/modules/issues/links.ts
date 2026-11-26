@@ -225,9 +225,9 @@ interface EndRow {
 
 // Links two issues of the same project. The relation is stated as read from
 // issueId: it blocks, is blocked by, relates to, duplicates, is duplicated by,
-// starts or finishes before or after targetIssueId. A pair already linked with this kind, in either direction, is
-// rejected with a 409 — the inverse of a directional kind ("A blocks B" plus "B
-// blocks A") contradicts it.
+// starts or finishes before or after targetIssueId. A pair already linked with
+// this kind, in either direction, is rejected with a 409 — the inverse of a
+// directional kind ("A blocks B" plus "B blocks A") contradicts it.
 //
 // Reading both issues and inserting the relation is one statement: the insert
 // carries its own preconditions, and the pair index (issue_link_pair_kind_idx)

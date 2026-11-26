@@ -181,10 +181,10 @@ export interface IssueDetail extends Issue {
   fields: IssueFieldValue[];
 }
 
-// A relation between two issues (mirrors apps/api modules/issues/links.ts). 'blocks' and
-// 'duplicates' are directional and read differently on each end, which direction
-// selects: 'outward' is the side that blocks/duplicates, 'inward' the side that is
-// blocked/duplicated. On a symmetric 'relates' relation direction means nothing.
+// A relation between two issues (mirrors apps/api modules/issues/links.ts). Every kind but
+// 'relates' is directional and reads differently on each end, which direction selects:
+// 'outward' is the side that blocks, duplicates or starts or finishes first, 'inward' the
+// other side. On a symmetric 'relates' relation direction means nothing.
 export type IssueLinkKind = 'blocks' | 'relates' | 'duplicates' | 'start_before' | 'finish_before';
 
 export type IssueLinkDirection = 'outward' | 'inward';

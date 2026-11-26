@@ -1,8 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import type { Column, StateType } from '@/lib/api/endpoints/columns';
-import type { BoardIssue, Issue, IssueLinkRef } from '@/lib/api/endpoints/issues';
-import type { IssueLink } from '@/lib/api/endpoints/issues';
+import type { BoardIssue, Issue, IssueLink, IssueLinkRef } from '@/lib/api/endpoints/issues';
 import { inverseRelation, isBlocked, linkRelation, storedKind } from './issueLinks';
 
 const columns = (['started', 'completed', 'canceled'] as StateType[]).map(
