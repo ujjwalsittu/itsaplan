@@ -32,6 +32,7 @@ function hit(id: number, projectKey: string): CrossProjectIssueHit {
     priority: null,
     dueDate: null,
     labelIds: [],
+    moduleIds: [],
     archived: false,
     projectId: projectKey === 'MKT' ? 1 : 2,
     projectRef: `eng.${projectKey}`,

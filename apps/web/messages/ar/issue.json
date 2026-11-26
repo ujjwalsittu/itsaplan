@@ -21,6 +21,7 @@
     "initiative": "المبادرة",
     "cycle": "الدورة",
     "milestone": "Milestone",
+    "modules": "Modules",
     "estimatePoints": "نقاط القصة",
     "estimateTime": "تقدير الوقت",
     "estimateTimePlaceholder": "1h 30m",
@@ -307,6 +308,12 @@
     "empty": "No milestones.",
     "none": "No milestone"
   },
+  "moduleSelect": {
+    "label": "Modules",
+    "search": "Add to module…",
+    "empty": "No modules.",
+    "count": "{count} modules"
+  },
   "cycleHistory": {
     "title": "سجل الدورات"
   },
@@ -351,6 +358,9 @@
     "milestoneRemoved": "removed from milestone <v>{milestone}</v>",
     "milestoneMoved": "moved from milestone <v>{from}</v> to <v>{to}</v>",
     "milestoneSet": "added to milestone <v>{milestone}</v>",
+    "modulesAdded": "added to module <v>{modules}</v>",
+    "modulesRemoved": "removed from module <v>{modules}</v>",
+    "modulesMoved": "moved from module <v>{from}</v> to <v>{to}</v>",
     "startDateSet": "عيّن تاريخ البدء إلى <v>{date}</v>",
     "startDateRemoved": "أزال تاريخ البدء",
     "dueDateSet": "عيّن تاريخ الاستحقاق إلى <v>{date}</v>",

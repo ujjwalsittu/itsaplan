@@ -1,0 +1,53 @@
+{
+  "title": "Modules",
+  "newModule": "New module",
+  "status": {
+    "backlog": "Backlog",
+    "planned": "Planned",
+    "in_progress": "In progress",
+    "paused": "Paused",
+    "completed": "Completed",
+    "canceled": "Canceled"
+  },
+  "emptyTitle": "No modules yet",
+  "emptyDescription": "A module is a feature area of the project. An issue can belong to several modules.",
+  "options": "Module options",
+  "notFound": "Module not found.",
+  "noLead": "No lead",
+  "dates": {
+    "range": "{start} – {end}",
+    "starts": "Starts {date}",
+    "target": "Target {date}",
+    "none": "No dates"
+  },
+  "form": {
+    "editTitle": "Edit module",
+    "newTitle": "New module",
+    "name": "Name",
+    "description": "Description",
+    "descriptionPlaceholder": "What does this module cover?",
+    "status": "Status",
+    "lead": "Lead",
+    "startDate": "Start date",
+    "targetDate": "Target date",
+    "noStartDate": "No start date",
+    "noTargetDate": "No target date",
+    "create": "Create module",
+    "created": "Module created",
+    "saved": "Module saved",
+    "saveFailed": "Could not save the module"
+  },
+  "delete": {
+    "title": "Delete module",
+    "description": "{module} will be deleted. {count, plural, =0 {It has no issues.} one {# issue stays in the project and leaves the module.} other {# issues stay in the project and leave the module.}}",
+    "deleted": "Module deleted"
+  },
+  "issues": {
+    "add": "Add issues",
+    "remove": "Remove issues",
+    "addTitle": "Add issues to the module",
+    "addPrompt": "Search issues to add…",
+    "removeTitle": "Remove issues from the module",
+    "removePrompt": "Search issues to remove…"
+  }
+}

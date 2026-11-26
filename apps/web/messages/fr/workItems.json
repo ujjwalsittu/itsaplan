@@ -95,6 +95,7 @@
     "initiative": "Initiative",
     "cycle": "Cycle",
     "milestone": "Milestone",
+    "module": "Module",
     "labels": "Étiquettes",
     "noAssignee": "Aucun responsable",
     "noDelegate": "Aucun délégué",

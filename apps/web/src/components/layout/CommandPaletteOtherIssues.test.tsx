@@ -41,6 +41,7 @@ function hit(id: number, identifier: string, title: string): IssueSearchHit {
     priority: null,
     dueDate: null,
     labelIds: [],
+    moduleIds: [],
     archived: false,
   };
 }

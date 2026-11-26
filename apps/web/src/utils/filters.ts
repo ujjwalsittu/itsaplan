@@ -20,6 +20,7 @@ export type BuiltinFilterField =
   | 'initiative' // initiative id or `status:<status>`, or null for "no initiative"
   | 'cycle' // cycle id or `status:<status>`, or null for "no cycle"
   | 'milestone' // milestone id, or null for "no milestone"
+  | 'module' // module id (an issue has any of the chosen ones), or null for "no module"
   | 'labels' // label ids (a issue has any/none of the chosen ones)
   | 'dueDate'
   | 'startDate'
@@ -123,6 +124,8 @@ function builtinSetValues(
       return issue.cycle ? [issue.cycle.id, statusValue(issue.cycle.status)] : [null];
     case 'milestone':
       return [issue.milestoneId];
+    case 'module':
+      return issue.moduleIds.length ? issue.moduleIds : [null];
     case 'labels':
       return issue.labelIds.length ? issue.labelIds : [null];
     default:

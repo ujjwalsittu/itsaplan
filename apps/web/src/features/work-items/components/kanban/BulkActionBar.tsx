@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import {
   Archive,
+  Boxes,
   Bot,
   CircleDashed,
   Flag,
@@ -19,6 +20,7 @@ import { usePermissions } from '@/hooks/usePermissions';
 import { usePriorityLabel } from '@/hooks/usePriorityLabel';
 import { useInitiativeOptionsQuery } from '@/services/initiatives.service';
 import { useMilestoneOptionsQuery } from '@/services/milestones.service';
+import { useModuleOptionsQuery } from '@/services/modules.service';
 import { CYCLE_STATUS_META } from '@/utils/cycleMeta';
 import { assignableMembers } from '@/utils/project';
 import { subtaskCount } from '@/utils/subtasks';
@@ -54,8 +56,9 @@ export function BulkActionBar({ project }: { project: ProjectDetail }) {
     selection.isSelecting && project.project.initiativesEnabled ? project.project.ref : null;
   const { data } = useInitiativeOptionsQuery(initiativesKey);
   const initiatives = data ?? [];
-  const milestonesKey = selection.isSelecting ? project.project.ref : null;
-  const milestones = useMilestoneOptionsQuery(milestonesKey).data ?? [];
+  const pickersKey = selection.isSelecting ? project.project.ref : null;
+  const milestones = useMilestoneOptionsQuery(pickersKey).data ?? [];
+  const modules = useModuleOptionsQuery(pickersKey).data ?? [];
 
   if (!selection.isSelecting) return null;
 
@@ -220,6 +223,28 @@ export function BulkActionBar({ project }: { project: ProjectDetail }) {
                     >
                       <Flag />
                       <span className="flex-1 truncate">{milestone.title}</span>
+                    </DropdownMenuItem>
+                  ))}
+                </BarMenu>
+              )}
+
+              {modules.length > 0 && (
+                <BarMenu
+                  icon={<Boxes className="size-4" />}
+                  label={t('module')}
+                  disabled={disabled}
+                >
+                  {modules.map((m) => (
+                    <DropdownMenuItem
+                      key={m.id}
+                      // Keep the menu open so the issues can join several modules in one pass.
+                      onSelect={(e) => {
+                        e.preventDefault();
+                        void bulk.addToModule(ids, m.id);
+                      }}
+                    >
+                      <Boxes />
+                      <span className="flex-1 truncate">{m.name}</span>
                     </DropdownMenuItem>
                   ))}
                 </BarMenu>

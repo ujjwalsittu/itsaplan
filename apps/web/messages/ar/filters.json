@@ -37,6 +37,7 @@
     "initiative": "المبادرة",
     "cycle": "الدورة",
     "milestone": "Milestone",
+    "module": "Module",
     "labels": "الوسوم",
     "dueDate": "تاريخ الاستحقاق",
     "startDate": "تاريخ البدء",
@@ -50,6 +51,7 @@
     "initiative": "بلا مبادرة",
     "cycle": "بلا دورة",
     "milestone": "No milestone",
+    "module": "No module",
     "member": "بدون قيمة"
   }
 }

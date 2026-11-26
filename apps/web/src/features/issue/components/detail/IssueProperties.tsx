@@ -1,5 +1,5 @@
 import { Fragment, type ReactNode } from 'react';
-import { Flag, RefreshCw, Target } from 'lucide-react';
+import { Boxes, Flag, RefreshCw, Target } from 'lucide-react';
 import type { CustomField } from '@/lib/api/endpoints/customFields';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import type {
@@ -20,6 +20,7 @@ import TypeSelect from '@/components/common/fields/TypeSelect';
 import InitiativeSelect from '../fields/InitiativeSelect';
 import CycleSelect from '../fields/CycleSelect';
 import MilestoneSelect from '../fields/MilestoneSelect';
+import ModuleSelect from '../fields/ModuleSelect';
 import CycleHistoryBadge from '../fields/CycleHistoryBadge';
 import EstimatePill from '../fields/EstimatePill';
 import IssueTimeTracking from '../fields/IssueTimeTracking';
@@ -226,6 +227,25 @@ export default function IssueProperties({
                 projectKey={project.project.ref}
                 value={issue.milestoneId}
                 onChange={(id) => onPatch({ milestoneId: id })}
+              />
+            )}
+          </IssuePropertyRow>
+        ),
+
+        (!readOnly || issue.modules.length > 0) && (
+          <IssuePropertyRow key="modules" label={t('modules')}>
+            {readOnly ? (
+              <ReadOnlyPill>
+                <Pill active>
+                  <Boxes />
+                  <span className="truncate">{issue.modules.map((m) => m.name).join(', ')}</span>
+                </Pill>
+              </ReadOnlyPill>
+            ) : (
+              <ModuleSelect
+                projectKey={project.project.ref}
+                value={issue.moduleIds}
+                onChange={(ids) => onPatch({ moduleIds: ids })}
               />
             )}
           </IssuePropertyRow>

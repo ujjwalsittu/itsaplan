@@ -21,6 +21,7 @@
     "initiative": "ابتکار",
     "cycle": "سیکل",
     "milestone": "Milestone",
+    "modules": "Modules",
     "estimatePoints": "استوری پوینت",
     "estimateTime": "برآورد زمان",
     "estimateTimePlaceholder": "1h 30m",
@@ -307,6 +308,12 @@
     "empty": "No milestones.",
     "none": "No milestone"
   },
+  "moduleSelect": {
+    "label": "Modules",
+    "search": "Add to module…",
+    "empty": "No modules.",
+    "count": "{count} modules"
+  },
   "cycleHistory": {
     "title": "تاریخچه سیکل"
   },
@@ -351,6 +358,9 @@
     "milestoneRemoved": "removed from milestone <v>{milestone}</v>",
     "milestoneMoved": "moved from milestone <v>{from}</v> to <v>{to}</v>",
     "milestoneSet": "added to milestone <v>{milestone}</v>",
+    "modulesAdded": "added to module <v>{modules}</v>",
+    "modulesRemoved": "removed from module <v>{modules}</v>",
+    "modulesMoved": "moved from module <v>{from}</v> to <v>{to}</v>",
     "startDateSet": "تاریخ شروع را روی <v>{date}</v> تنظیم کرد",
     "startDateRemoved": "تاریخ شروع را حذف کرد",
     "dueDateSet": "تاریخ سررسید را روی <v>{date}</v> تنظیم کرد",

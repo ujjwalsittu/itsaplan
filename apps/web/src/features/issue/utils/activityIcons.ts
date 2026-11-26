@@ -1,6 +1,7 @@
 import {
   Archive,
   ArchiveRestore,
+  Boxes,
   Calendar,
   CircleDot,
   CirclePlus,
@@ -40,6 +41,7 @@ export const ACTION_ICON: Record<ActivityAction, LucideIcon> = {
   type: Shapes,
   cycle: RefreshCw,
   milestone: Flag,
+  modules: Boxes,
   start_date: Calendar,
   due_date: Calendar,
   label_add: Tag,

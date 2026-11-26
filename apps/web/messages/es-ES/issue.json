@@ -21,6 +21,7 @@
     "initiative": "Iniciativa",
     "cycle": "Ciclo",
     "milestone": "Milestone",
+    "modules": "Modules",
     "estimatePoints": "Puntos de historia",
     "estimateTime": "Estimación de tiempo",
     "estimateTimePlaceholder": "1h 30m",
@@ -307,6 +308,12 @@
     "empty": "No milestones.",
     "none": "No milestone"
   },
+  "moduleSelect": {
+    "label": "Modules",
+    "search": "Add to module…",
+    "empty": "No modules.",
+    "count": "{count} modules"
+  },
   "cycleHistory": {
     "title": "Historial de ciclos"
   },
@@ -351,6 +358,9 @@
     "milestoneRemoved": "removed from milestone <v>{milestone}</v>",
     "milestoneMoved": "moved from milestone <v>{from}</v> to <v>{to}</v>",
     "milestoneSet": "added to milestone <v>{milestone}</v>",
+    "modulesAdded": "added to module <v>{modules}</v>",
+    "modulesRemoved": "removed from module <v>{modules}</v>",
+    "modulesMoved": "moved from module <v>{from}</v> to <v>{to}</v>",
     "startDateSet": "ha definido la fecha de inicio al <v>{date}</v>",
     "startDateRemoved": "ha quitado la fecha de inicio",
     "dueDateSet": "ha definido la fecha de vencimiento al <v>{date}</v>",

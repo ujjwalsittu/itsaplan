@@ -37,6 +37,7 @@
     "initiative": "Girişim",
     "cycle": "Döngü",
     "milestone": "Milestone",
+    "module": "Module",
     "labels": "Etiketler",
     "dueDate": "Bitiş tarihi",
     "startDate": "Başlangıç tarihi",
@@ -50,6 +51,7 @@
     "initiative": "Girişim yok",
     "cycle": "Döngü yok",
     "milestone": "No milestone",
+    "module": "No module",
     "member": "Değer yok"
   }
 }

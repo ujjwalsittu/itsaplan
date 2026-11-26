@@ -37,6 +37,7 @@
     "initiative": "Initiative",
     "cycle": "Cycle",
     "milestone": "Milestone",
+    "module": "Module",
     "labels": "Étiquettes",
     "dueDate": "Échéance",
     "startDate": "Date de début",
@@ -50,6 +51,7 @@
     "initiative": "Aucune initiative",
     "cycle": "Aucun cycle",
     "milestone": "No milestone",
+    "module": "No module",
     "member": "Aucune valeur"
   }
 }

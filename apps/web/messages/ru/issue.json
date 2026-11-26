@@ -21,6 +21,7 @@
     "initiative": "Инициатива",
     "cycle": "Цикл",
     "milestone": "Milestone",
+    "modules": "Modules",
     "estimatePoints": "Стори-поинты",
     "estimateTime": "Оценка по времени",
     "estimateTimePlaceholder": "1h 30m",
@@ -307,6 +308,12 @@
     "empty": "No milestones.",
     "none": "No milestone"
   },
+  "moduleSelect": {
+    "label": "Modules",
+    "search": "Add to module…",
+    "empty": "No modules.",
+    "count": "{count} modules"
+  },
   "cycleHistory": {
     "title": "История циклов"
   },
@@ -351,6 +358,9 @@
     "milestoneRemoved": "removed from milestone <v>{milestone}</v>",
     "milestoneMoved": "moved from milestone <v>{from}</v> to <v>{to}</v>",
     "milestoneSet": "added to milestone <v>{milestone}</v>",
+    "modulesAdded": "added to module <v>{modules}</v>",
+    "modulesRemoved": "removed from module <v>{modules}</v>",
+    "modulesMoved": "moved from module <v>{from}</v> to <v>{to}</v>",
     "startDateSet": "установил(а) дату начала <v>{date}</v>",
     "startDateRemoved": "убрал(а) дату начала",
     "dueDateSet": "установил(а) дедлайн <v>{date}</v>",

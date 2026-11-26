@@ -334,6 +334,12 @@ export const qk = {
   milestone: (id: number) => ['milestone', id] as const,
   anyMilestones: ['milestones'] as const,
   anyMilestone: ['milestone'] as const,
+  // Modules follow the same shape: an issue write moves a module's progress.
+  modules: (projectKey: string) => ['modules', projectKey] as const,
+  moduleOptions: (projectKey: string) => ['modules', projectKey, 'options'] as const,
+  module: (id: number) => ['module', id] as const,
+  anyModules: ['modules'] as const,
+  anyModule: ['module'] as const,
   attachments: (id: number) => ['attachments', id] as const,
   initiativeAttachments: (id: number) => ['initiativeAttachments', id] as const,
   // The time entries of one issue. Their sum comes with the issue, so a write

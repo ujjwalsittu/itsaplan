@@ -48,6 +48,7 @@ export type NewIssueDefaults = Partial<
     | 'initiativeId'
     | 'cycleId'
     | 'milestoneId'
+    | 'moduleIds'
     | 'assigneeUserId'
     | 'delegateUserId'
     | 'priority'
@@ -100,6 +101,7 @@ export function newIssueInput(
     initiativeId: defaults.initiativeId ?? null,
     cycleId: project.plannedCycles.find((c) => c.id === defaults.cycleId)?.id ?? null,
     milestoneId: defaults.milestoneId ?? null,
+    moduleIds: defaults.moduleIds ?? [],
     assigneeUserId,
     delegateUserId: defaults.delegateUserId ?? null,
     priority: defaults.priority ?? null,
@@ -154,6 +156,7 @@ export function defaultsFromFilters(
   };
 
   const labelId = pinnedId('labels');
+  const moduleId = pinnedId('module');
   const defaults: NewIssueDefaults = {
     // A column is never pinned to null: every issue has one.
     columnId: pinnedId('status') ?? undefined,
@@ -164,6 +167,7 @@ export function defaultsFromFilters(
     assigneeUserId: pinnedText('assignee'),
     delegateUserId: pinnedText('delegate'),
     priority: pinnedText('priority'),
+    moduleIds: moduleId != null ? [moduleId] : undefined,
     labelIds: labelId != null ? [labelId] : undefined,
   };
   // The dialog reads an explicit undefined as "no assignee" / "no type".

@@ -56,6 +56,7 @@ export type ActivityAction =
   | 'type'
   | 'cycle'
   | 'milestone'
+  | 'modules'
   | 'start_date'
   | 'due_date'
   | 'label_add'

@@ -7,6 +7,7 @@ import type { InitiativeRef } from '@/lib/api/endpoints/issues';
 import type { InitiativeOption } from '@/lib/api/endpoints/initiatives';
 import { useInitiativeOptionsQuery } from '@/services/initiatives.service';
 import { useMilestoneOptionsQuery } from '@/services/milestones.service';
+import { useModuleOptionsQuery } from '@/services/modules.service';
 import { CYCLE_STATUS_META } from '@/utils/cycleMeta';
 import { formatDate } from '@/utils/dates';
 import {
@@ -129,6 +130,7 @@ export function useFilterFields(projectKey?: string) {
   const t = useTranslations('filters');
   const initiatives = useInitiativeOptionsQuery(projectKey ?? null).data ?? [];
   const milestones = useMilestoneOptionsQuery(projectKey ?? null).data ?? [];
+  const modules = useModuleOptionsQuery(projectKey ?? null).data ?? [];
   const operator = byKey(useTranslations('filters.operators'));
   const stateType = byKey(useTranslations('display.stateTypes'));
   const cycleStatus = byKey(useTranslations('filters.cycleStatus'));
@@ -238,6 +240,15 @@ export function useFilterFields(projectKey?: string) {
         options: [
           { value: null, label: t('unset.milestone') },
           ...withDivider(milestones.map((m) => ({ value: m.id, label: m.title }))),
+        ],
+      },
+      {
+        field: 'module',
+        label: t('fields.module'),
+        kind: 'set',
+        options: [
+          { value: null, label: t('unset.module') },
+          ...withDivider(modules.map((m) => ({ value: m.id, label: m.name }))),
         ],
       },
       {

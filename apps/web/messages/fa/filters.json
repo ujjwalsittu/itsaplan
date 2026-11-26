@@ -37,6 +37,7 @@
     "initiative": "ابتکار",
     "cycle": "سیکل",
     "milestone": "Milestone",
+    "module": "Module",
     "labels": "برچسب‌ها",
     "dueDate": "تاریخ سررسید",
     "startDate": "تاریخ شروع",
@@ -50,6 +51,7 @@
     "initiative": "بدون ابتکار",
     "cycle": "بدون سیکل",
     "milestone": "No milestone",
+    "module": "No module",
     "member": "بدون مقدار"
   }
 }

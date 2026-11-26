@@ -7,8 +7,9 @@ import CycleBreadcrumb from '@/components/layout/CycleBreadcrumb';
 import InitiativeBreadcrumb from '@/components/layout/InitiativeBreadcrumb';
 import IssueBreadcrumb from '@/components/layout/IssueBreadcrumb';
 import MilestoneBreadcrumb from '@/components/layout/MilestoneBreadcrumb';
+import ModuleBreadcrumb from '@/components/layout/ModuleBreadcrumb';
 
-// The header title: a breadcrumb on an issue, initiative, cycle or milestone page, otherwise
+// The header title: a breadcrumb on an issue, initiative, cycle, milestone or module page, otherwise
 // the page's own label.
 export default function ShellHeaderTitle({
   route,
@@ -25,7 +26,7 @@ export default function ShellHeaderTitle({
   const sectionText = useSettingsSectionText();
   const sections = useProjectSections();
 
-  // The label on the pages that are not an issue, initiative, cycle or milestone detail. An
+  // The label on the pages that are not an issue, initiative, cycle, milestone or module detail. An
   // /agents/:section route names its section.
   function pageLabel(): string {
     const { sub, section, aiTeamSection } = route;
@@ -36,6 +37,7 @@ export default function ShellHeaderTitle({
     if (sub === 'initiatives') return t('initiatives');
     if (sub === 'cycles') return t('cycles');
     if (sub === 'milestones') return t('milestones');
+    if (sub === 'modules') return t('modules');
     if (aiTeamSection) return known(aiTeamSection) ? sectionText(aiTeamSection).label : t('aiTeam');
     if (sub === 'agents') return t('aiAgents');
     if (sub === 'api') return t('api');
@@ -64,6 +66,9 @@ export default function ShellHeaderTitle({
     return (
       <MilestoneBreadcrumb projectKey={route.projectKey} milestoneId={route.routeMilestoneId} />
     );
+  }
+  if (route.routeModuleId != null) {
+    return <ModuleBreadcrumb projectKey={route.projectKey} moduleId={route.routeModuleId} />;
   }
   return <>{pageLabel()}</>;
 }

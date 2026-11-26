@@ -37,6 +37,7 @@
     "initiative": "이니셔티브",
     "cycle": "사이클",
     "milestone": "Milestone",
+    "module": "Module",
     "labels": "라벨",
     "dueDate": "마감일",
     "startDate": "시작일",
@@ -50,6 +51,7 @@
     "initiative": "이니셔티브 없음",
     "cycle": "사이클 없음",
     "milestone": "No milestone",
+    "module": "No module",
     "member": "값 없음"
   }
 }

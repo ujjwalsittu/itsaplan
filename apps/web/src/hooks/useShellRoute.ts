@@ -16,6 +16,7 @@ export type ShellRoute = {
   routeInitiativeId: number | null;
   routeCycleId: number | null;
   routeMilestoneId: number | null;
+  routeModuleId: number | null;
   // The work items routes, where the layout and selection commands apply.
   onBoard: boolean;
 };
@@ -53,6 +54,7 @@ export function useShellRoute(): ShellRoute {
     routeInitiativeId: sub === 'initiatives' ? numericSegment(segs[3]) : null,
     routeCycleId: sub === 'cycles' ? numericSegment(segs[3]) : null,
     routeMilestoneId: sub === 'milestones' ? numericSegment(segs[3]) : null,
+    routeModuleId: sub === 'modules' ? numericSegment(segs[3]) : null,
     onBoard: sub == null || sub === 'view',
   };
 }

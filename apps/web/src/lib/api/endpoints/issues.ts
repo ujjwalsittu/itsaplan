@@ -81,6 +81,10 @@ export interface Issue {
   // When the share link stops working, or null when it never does.
   shareExpiresAt: string | null;
   labelIds: number[];
+  // The modules the issue belongs to, ascending by id, with their names for rendering.
+  // Set through updateIssue by moduleIds, which replaces the whole set.
+  moduleIds: number[];
+  modules: { id: number; name: string }[];
   fieldValues: IssueFieldValueEntry[];
 }
 
@@ -101,6 +105,7 @@ export interface IssueSearchHit {
   priority: string | null;
   dueDate: string | null;
   labelIds: number[];
+  moduleIds: number[];
   archived: boolean;
 }
 
@@ -268,6 +273,7 @@ export interface NewIssueInput {
   initiativeId?: number | null;
   cycleId?: number | null;
   milestoneId?: number | null;
+  moduleIds?: number[];
   assigneeUserId?: string | null;
   delegateUserId?: string | null;
   columnId: number;
@@ -307,6 +313,7 @@ export interface IssuePatch {
   initiativeId?: number | null;
   cycleId?: number | null;
   milestoneId?: number | null;
+  moduleIds?: number[];
   assigneeUserId?: string | null;
   delegateUserId?: string | null;
   title?: string;

@@ -51,6 +51,7 @@ import { Pill } from '@/components/common/fields/Pill';
 import InitiativeSelect from '../fields/InitiativeSelect';
 import CycleSelect from '../fields/CycleSelect';
 import MilestoneSelect from '../fields/MilestoneSelect';
+import ModuleSelect from '../fields/ModuleSelect';
 import { useTranslations } from 'next-intl';
 
 export default function NewIssueModal({
@@ -81,6 +82,7 @@ export default function NewIssueModal({
     () => project.plannedCycles.find((c) => c.id === initial.cycleId) ?? null,
   );
   const [milestoneId, setMilestoneId] = useState<number | null>(initial.milestoneId ?? null);
+  const [moduleIds, setModuleIds] = useState<number[]>(initial.moduleIds ?? []);
   const [assigneeUserId, setAssigneeUserId] = useState<string | null>(
     initial.assigneeUserId ?? null,
   );
@@ -248,6 +250,7 @@ export default function NewIssueModal({
           initiativeId,
           cycleId: cycle?.id ?? null,
           milestoneId,
+          moduleIds,
           assigneeUserId,
           delegateUserId,
           priority: priority || null,
@@ -427,6 +430,12 @@ export default function NewIssueModal({
             projectKey={project.project.ref}
             value={milestoneId}
             onChange={setMilestoneId}
+          />
+
+          <ModuleSelect
+            projectKey={project.project.ref}
+            value={moduleIds}
+            onChange={setModuleIds}
           />
 
           {project.labels.length > 0 && (

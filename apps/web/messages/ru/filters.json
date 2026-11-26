@@ -37,6 +37,7 @@
     "initiative": "Инициатива",
     "cycle": "Цикл",
     "milestone": "Milestone",
+    "module": "Module",
     "labels": "Метки",
     "dueDate": "Дедлайн",
     "startDate": "Дата начала",
@@ -50,6 +51,7 @@
     "initiative": "Без инициативы",
     "cycle": "Без цикла",
     "milestone": "No milestone",
+    "module": "No module",
     "member": "Не задано"
   }
 }

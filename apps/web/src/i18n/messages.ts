@@ -19,6 +19,7 @@ import mcp from '../../messages/en/mcp.json';
 import members from '../../messages/en/members.json';
 import meta from '../../messages/en/meta.json';
 import milestones from '../../messages/en/milestones.json';
+import modules from '../../messages/en/modules.json';
 import nav from '../../messages/en/nav.json';
 import newProject from '../../messages/en/newProject.json';
 import notes from '../../messages/en/notes.json';
@@ -64,6 +65,7 @@ const coreMessages = {
   permissions,
   members,
   milestones,
+  modules,
   cycles,
   dashboards,
   initiatives,

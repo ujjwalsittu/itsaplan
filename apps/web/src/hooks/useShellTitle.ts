@@ -13,6 +13,7 @@ const SECTION_LABELS = {
   initiatives: 'initiatives',
   cycles: 'cycles',
   milestones: 'milestones',
+  modules: 'modules',
   docs: 'documents',
   notes: 'notes',
   members: 'members',

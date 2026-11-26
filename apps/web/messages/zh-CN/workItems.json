@@ -95,6 +95,7 @@
     "initiative": "计划",
     "cycle": "周期",
     "milestone": "Milestone",
+    "module": "Module",
     "labels": "标签",
     "noAssignee": "无负责人",
     "noDelegate": "无执行代理",

@@ -21,6 +21,7 @@
     "initiative": "이니셔티브",
     "cycle": "사이클",
     "milestone": "Milestone",
+    "modules": "Modules",
     "estimatePoints": "스토리 포인트",
     "estimateTime": "예상 시간",
     "estimateTimePlaceholder": "1h 30m",
@@ -307,6 +308,12 @@
     "empty": "No milestones.",
     "none": "No milestone"
   },
+  "moduleSelect": {
+    "label": "Modules",
+    "search": "Add to module…",
+    "empty": "No modules.",
+    "count": "{count} modules"
+  },
   "cycleHistory": {
     "title": "사이클 기록"
   },
@@ -351,6 +358,9 @@
     "milestoneRemoved": "removed from milestone <v>{milestone}</v>",
     "milestoneMoved": "moved from milestone <v>{from}</v> to <v>{to}</v>",
     "milestoneSet": "added to milestone <v>{milestone}</v>",
+    "modulesAdded": "added to module <v>{modules}</v>",
+    "modulesRemoved": "removed from module <v>{modules}</v>",
+    "modulesMoved": "moved from module <v>{from}</v> to <v>{to}</v>",
     "startDateSet": "님이 시작일을 <v>{date}</v>(으)로 설정하였습니다",
     "startDateRemoved": "님이 시작일을 제거하였습니다",
     "dueDateSet": "님이 마감일을 <v>{date}</v>(으)로 설정하였습니다",
