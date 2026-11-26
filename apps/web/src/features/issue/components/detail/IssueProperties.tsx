@@ -19,6 +19,7 @@ import StatusSelect from '@/components/common/fields/StatusSelect';
 import TypeSelect from '@/components/common/fields/TypeSelect';
 import InitiativeSelect from '../fields/InitiativeSelect';
 import CycleSelect from '../fields/CycleSelect';
+import MilestoneSelect from '../fields/MilestoneSelect';
 import CycleHistoryBadge from '../fields/CycleHistoryBadge';
 import EstimatePill from '../fields/EstimatePill';
 import IssueTimeTracking from '../fields/IssueTimeTracking';
@@ -208,6 +209,16 @@ export default function IssueProperties({
                 <CycleHistoryBadge issueId={issue.id} />
               </div>
             )}
+          </IssuePropertyRow>
+        ),
+
+        project.project.cyclesEnabled && !readOnly && (
+          <IssuePropertyRow key="milestone" label={t('milestone')}>
+            <MilestoneSelect
+              projectKey={project.project.ref}
+              value={issue.milestoneId}
+              onChange={(id) => onPatch({ milestoneId: id })}
+            />
           </IssuePropertyRow>
         ),
 

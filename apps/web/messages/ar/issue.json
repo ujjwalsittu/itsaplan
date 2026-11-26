@@ -20,6 +20,7 @@
     "labels": "الوسوم",
     "initiative": "المبادرة",
     "cycle": "الدورة",
+    "milestone": "Milestone",
     "estimatePoints": "نقاط القصة",
     "estimateTime": "تقدير الوقت",
     "estimateTimePlaceholder": "1h 30m",
@@ -299,6 +300,12 @@
     "search": "التخطيط ضمن دورة…",
     "empty": "لا توجد دورات.",
     "none": "بلا دورة"
+  },
+  "milestoneSelect": {
+    "label": "Milestone",
+    "search": "Add to milestone…",
+    "empty": "No milestones.",
+    "none": "No milestone"
   },
   "cycleHistory": {
     "title": "سجل الدورات"

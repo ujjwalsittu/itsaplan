@@ -1,12 +1,24 @@
 'use client';
 
 import { useState } from 'react';
-import { Archive, Bot, CircleDashed, RefreshCw, Tag, Target, Trash2, User, X } from 'lucide-react';
+import {
+  Archive,
+  Bot,
+  CircleDashed,
+  Flag,
+  RefreshCw,
+  Tag,
+  Target,
+  Trash2,
+  User,
+  X,
+} from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import { usePermissions } from '@/hooks/usePermissions';
 import { usePriorityLabel } from '@/hooks/usePriorityLabel';
 import { useInitiativeOptionsQuery } from '@/services/initiatives.service';
+import { useMilestoneOptionsQuery } from '@/services/milestones.service';
 import { CYCLE_STATUS_META } from '@/utils/cycleMeta';
 import { assignableMembers } from '@/utils/project';
 import { subtaskCount } from '@/utils/subtasks';
@@ -42,6 +54,9 @@ export function BulkActionBar({ project }: { project: ProjectDetail }) {
     selection.isSelecting && project.project.initiativesEnabled ? project.project.ref : null;
   const { data } = useInitiativeOptionsQuery(initiativesKey);
   const initiatives = data ?? [];
+  const milestonesKey =
+    selection.isSelecting && project.project.cyclesEnabled ? project.project.ref : null;
+  const milestones = useMilestoneOptionsQuery(milestonesKey).data ?? [];
 
   if (!selection.isSelecting) return null;
 
@@ -184,6 +199,28 @@ export function BulkActionBar({ project }: { project: ProjectDetail }) {
                     >
                       {colorDot(CYCLE_STATUS_META[cycle.status].color)}
                       <span className="flex-1 truncate">{cycle.name}</span>
+                    </DropdownMenuItem>
+                  ))}
+                </BarMenu>
+              )}
+
+              {milestones.length > 0 && (
+                <BarMenu
+                  icon={<Flag className="size-4" />}
+                  label={t('milestone')}
+                  disabled={disabled}
+                >
+                  <DropdownMenuItem onSelect={() => void bulk.patch(ids, { milestoneId: null })}>
+                    <CircleDashed />
+                    <span className="flex-1">{t('noMilestone')}</span>
+                  </DropdownMenuItem>
+                  {milestones.map((milestone) => (
+                    <DropdownMenuItem
+                      key={milestone.id}
+                      onSelect={() => void bulk.patch(ids, { milestoneId: milestone.id })}
+                    >
+                      <Flag />
+                      <span className="flex-1 truncate">{milestone.title}</span>
                     </DropdownMenuItem>
                   ))}
                 </BarMenu>

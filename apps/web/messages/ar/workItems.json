@@ -87,11 +87,13 @@
     "delegate": "المفوَّض",
     "initiative": "المبادرة",
     "cycle": "الدورة",
+    "milestone": "Milestone",
     "labels": "الوسوم",
     "noAssignee": "بلا مسؤول",
     "noDelegate": "بلا مفوَّض",
     "noInitiative": "بلا مبادرة",
     "noCycle": "بلا دورة",
+    "noMilestone": "No milestone",
     "archive": "أرشفة",
     "clearSelection": "مسح التحديد"
   },

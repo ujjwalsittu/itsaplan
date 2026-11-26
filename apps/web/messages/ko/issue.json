@@ -20,6 +20,7 @@
     "labels": "라벨",
     "initiative": "이니셔티브",
     "cycle": "사이클",
+    "milestone": "Milestone",
     "estimatePoints": "스토리 포인트",
     "estimateTime": "예상 시간",
     "estimateTimePlaceholder": "1h 30m",
@@ -299,6 +300,12 @@
     "search": "사이클에 계획…",
     "empty": "사이클이 없습니다.",
     "none": "사이클 없음"
+  },
+  "milestoneSelect": {
+    "label": "Milestone",
+    "search": "Add to milestone…",
+    "empty": "No milestones.",
+    "none": "No milestone"
   },
   "cycleHistory": {
     "title": "사이클 기록"

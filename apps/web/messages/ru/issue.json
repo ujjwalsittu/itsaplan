@@ -20,6 +20,7 @@
     "labels": "Метки",
     "initiative": "Инициатива",
     "cycle": "Цикл",
+    "milestone": "Milestone",
     "estimatePoints": "Стори-поинты",
     "estimateTime": "Оценка по времени",
     "estimateTimePlaceholder": "1h 30m",
@@ -299,6 +300,12 @@
     "search": "Запланировать в цикл…",
     "empty": "Циклов нет.",
     "none": "Без цикла"
+  },
+  "milestoneSelect": {
+    "label": "Milestone",
+    "search": "Add to milestone…",
+    "empty": "No milestones.",
+    "none": "No milestone"
   },
   "cycleHistory": {
     "title": "История циклов"

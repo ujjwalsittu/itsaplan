@@ -36,6 +36,7 @@
     "type": "نوع",
     "initiative": "ابتکار",
     "cycle": "سیکل",
+    "milestone": "Milestone",
     "labels": "برچسب‌ها",
     "dueDate": "تاریخ سررسید",
     "startDate": "تاریخ شروع",
@@ -48,6 +49,7 @@
     "type": "بدون نوع",
     "initiative": "بدون ابتکار",
     "cycle": "بدون سیکل",
+    "milestone": "No milestone",
     "member": "بدون مقدار"
   }
 }

@@ -94,11 +94,13 @@
     "delegate": "نماینده",
     "initiative": "ابتکار",
     "cycle": "سیکل",
+    "milestone": "Milestone",
     "labels": "برچسب‌ها",
     "noAssignee": "بدون مسئول",
     "noDelegate": "بدون نماینده",
     "noInitiative": "بدون ابتکار",
     "noCycle": "بدون سیکل",
+    "noMilestone": "No milestone",
     "archive": "بایگانی",
     "clearSelection": "پاک کردن انتخاب"
   },

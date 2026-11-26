@@ -20,6 +20,7 @@
     "labels": "برچسب‌ها",
     "initiative": "ابتکار",
     "cycle": "سیکل",
+    "milestone": "Milestone",
     "estimatePoints": "استوری پوینت",
     "estimateTime": "برآورد زمان",
     "estimateTimePlaceholder": "1h 30m",
@@ -299,6 +300,12 @@
     "search": "برنامه‌ریزی در سیکل…",
     "empty": "سیکلی وجود ندارد.",
     "none": "بدون سیکل"
+  },
+  "milestoneSelect": {
+    "label": "Milestone",
+    "search": "Add to milestone…",
+    "empty": "No milestones.",
+    "none": "No milestone"
   },
   "cycleHistory": {
     "title": "تاریخچه سیکل"

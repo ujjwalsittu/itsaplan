@@ -20,6 +20,7 @@
     "labels": "標籤",
     "initiative": "計畫",
     "cycle": "週期",
+    "milestone": "Milestone",
     "estimatePoints": "故事點",
     "estimateTime": "工時估算",
     "estimateTimePlaceholder": "1h 30m",
@@ -299,6 +300,12 @@
     "search": "安排到週期…",
     "empty": "暫無週期。",
     "none": "無週期"
+  },
+  "milestoneSelect": {
+    "label": "Milestone",
+    "search": "Add to milestone…",
+    "empty": "No milestones.",
+    "none": "No milestone"
   },
   "cycleHistory": {
     "title": "週期歷史"

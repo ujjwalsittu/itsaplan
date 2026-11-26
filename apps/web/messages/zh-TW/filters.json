@@ -36,6 +36,7 @@
     "type": "類型",
     "initiative": "計畫",
     "cycle": "週期",
+    "milestone": "Milestone",
     "labels": "標籤",
     "dueDate": "截止日期",
     "startDate": "開始日期",
@@ -48,6 +49,7 @@
     "type": "無類型",
     "initiative": "無計畫",
     "cycle": "無週期",
+    "milestone": "No milestone",
     "member": "無值"
   }
 }

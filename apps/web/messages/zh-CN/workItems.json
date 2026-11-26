@@ -94,11 +94,13 @@
     "delegate": "执行代理",
     "initiative": "计划",
     "cycle": "周期",
+    "milestone": "Milestone",
     "labels": "标签",
     "noAssignee": "无负责人",
     "noDelegate": "无执行代理",
     "noInitiative": "无计划",
     "noCycle": "无周期",
+    "noMilestone": "No milestone",
     "archive": "归档",
     "clearSelection": "清除选择"
   },

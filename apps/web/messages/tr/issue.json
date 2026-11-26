@@ -20,6 +20,7 @@
     "labels": "Etiketler",
     "initiative": "Girişim",
     "cycle": "Döngü",
+    "milestone": "Milestone",
     "estimatePoints": "Hikâye puanı",
     "estimateTime": "Süre tahmini",
     "estimateTimePlaceholder": "1sa 30dk",
@@ -299,6 +300,12 @@
     "search": "Döngüye planla…",
     "empty": "Döngü yok.",
     "none": "Döngü yok"
+  },
+  "milestoneSelect": {
+    "label": "Milestone",
+    "search": "Add to milestone…",
+    "empty": "No milestones.",
+    "none": "No milestone"
   },
   "cycleHistory": {
     "title": "Döngü geçmişi"

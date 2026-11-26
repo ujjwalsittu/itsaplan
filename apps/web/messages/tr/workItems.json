@@ -94,11 +94,13 @@
     "delegate": "Temsilci",
     "initiative": "Girişim",
     "cycle": "Döngü",
+    "milestone": "Milestone",
     "labels": "Etiketler",
     "noAssignee": "Sorumlu atanmamış",
     "noDelegate": "Temsilci atanmamış",
     "noInitiative": "Girişim yok",
     "noCycle": "Döngü yok",
+    "noMilestone": "No milestone",
     "archive": "Arşivle",
     "clearSelection": "Seçimi temizle"
   },

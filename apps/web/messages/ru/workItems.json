@@ -94,11 +94,13 @@
     "delegate": "Делегат",
     "initiative": "Инициатива",
     "cycle": "Цикл",
+    "milestone": "Milestone",
     "labels": "Метки",
     "noAssignee": "Без исполнителя",
     "noDelegate": "Без делегата",
     "noInitiative": "Без инициативы",
     "noCycle": "Без цикла",
+    "noMilestone": "No milestone",
     "archive": "Архивировать",
     "clearSelection": "Снять выбор"
   },

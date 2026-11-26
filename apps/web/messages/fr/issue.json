@@ -20,6 +20,7 @@
     "labels": "Étiquettes",
     "initiative": "Initiative",
     "cycle": "Cycle",
+    "milestone": "Milestone",
     "estimatePoints": "Story points",
     "estimateTime": "Estimation de temps",
     "estimateTimePlaceholder": "1h 30m",
@@ -299,6 +300,12 @@
     "search": "Planifier dans un cycle…",
     "empty": "Aucun cycle.",
     "none": "Aucun cycle"
+  },
+  "milestoneSelect": {
+    "label": "Milestone",
+    "search": "Add to milestone…",
+    "empty": "No milestones.",
+    "none": "No milestone"
   },
   "cycleHistory": {
     "title": "Historique des cycles"

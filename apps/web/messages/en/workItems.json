@@ -94,11 +94,13 @@
     "delegate": "Delegate",
     "initiative": "Initiative",
     "cycle": "Cycle",
+    "milestone": "Milestone",
     "labels": "Labels",
     "noAssignee": "No assignee",
     "noDelegate": "No delegate",
     "noInitiative": "No initiative",
     "noCycle": "No cycle",
+    "noMilestone": "No milestone",
     "archive": "Archive",
     "clearSelection": "Clear selection"
   },

@@ -50,6 +50,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Pill } from '@/components/common/fields/Pill';
 import InitiativeSelect from '../fields/InitiativeSelect';
 import CycleSelect from '../fields/CycleSelect';
+import MilestoneSelect from '../fields/MilestoneSelect';
 import { useTranslations } from 'next-intl';
 
 export default function NewIssueModal({
@@ -79,6 +80,7 @@ export default function NewIssueModal({
   const [cycle, setCycle] = useState<CycleRef | null>(
     () => project.plannedCycles.find((c) => c.id === initial.cycleId) ?? null,
   );
+  const [milestoneId, setMilestoneId] = useState<number | null>(initial.milestoneId ?? null);
   const [assigneeUserId, setAssigneeUserId] = useState<string | null>(
     initial.assigneeUserId ?? null,
   );
@@ -245,6 +247,7 @@ export default function NewIssueModal({
           typeId,
           initiativeId,
           cycleId: cycle?.id ?? null,
+          milestoneId,
           assigneeUserId,
           delegateUserId,
           priority: priority || null,
@@ -418,6 +421,14 @@ export default function NewIssueModal({
 
           {project.project.cyclesEnabled && (
             <CycleSelect projectKey={project.project.ref} value={cycle} onChange={setCycle} />
+          )}
+
+          {project.project.cyclesEnabled && (
+            <MilestoneSelect
+              projectKey={project.project.ref}
+              value={milestoneId}
+              onChange={setMilestoneId}
+            />
           )}
 
           {project.labels.length > 0 && (

@@ -20,6 +20,7 @@
     "labels": "Мітки",
     "initiative": "Ініціатива",
     "cycle": "Цикл",
+    "milestone": "Milestone",
     "estimatePoints": "Сторі-поїнти",
     "estimateTime": "Оцінка за часом",
     "estimateTimePlaceholder": "1h 30m",
@@ -299,6 +300,12 @@
     "search": "Запланувати в цикл…",
     "empty": "Циклів немає.",
     "none": "Без циклу"
+  },
+  "milestoneSelect": {
+    "label": "Milestone",
+    "search": "Add to milestone…",
+    "empty": "No milestones.",
+    "none": "No milestone"
   },
   "cycleHistory": {
     "title": "Історія циклів"

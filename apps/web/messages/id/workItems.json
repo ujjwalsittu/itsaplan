@@ -94,11 +94,13 @@
     "delegate": "Delegasi",
     "initiative": "Inisiatif",
     "cycle": "Cycle",
+    "milestone": "Milestone",
     "labels": "Label",
     "noAssignee": "Tanpa penerima tugas",
     "noDelegate": "Tanpa delegasi",
     "noInitiative": "Tanpa inisiatif",
     "noCycle": "Tanpa cycle",
+    "noMilestone": "No milestone",
     "archive": "Arsipkan",
     "clearSelection": "Hapus pilihan"
   },

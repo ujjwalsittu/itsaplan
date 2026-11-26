@@ -36,6 +36,7 @@
     "type": "Тип",
     "initiative": "Инициатива",
     "cycle": "Цикл",
+    "milestone": "Milestone",
     "labels": "Метки",
     "dueDate": "Дедлайн",
     "startDate": "Дата начала",
@@ -48,6 +49,7 @@
     "type": "Без типа",
     "initiative": "Без инициативы",
     "cycle": "Без цикла",
+    "milestone": "No milestone",
     "member": "Не задано"
   }
 }

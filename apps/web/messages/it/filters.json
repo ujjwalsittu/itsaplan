@@ -36,6 +36,7 @@
     "type": "Tipo",
     "initiative": "Iniziativa",
     "cycle": "Ciclo",
+    "milestone": "Milestone",
     "labels": "Etichette",
     "dueDate": "Data di scadenza",
     "startDate": "Data di inizio",
@@ -48,6 +49,7 @@
     "type": "Nessun tipo",
     "initiative": "Nessuna iniziativa",
     "cycle": "Nessun ciclo",
+    "milestone": "No milestone",
     "member": "Nessun valore"
   }
 }

@@ -36,6 +36,7 @@
     "type": "Tür",
     "initiative": "Girişim",
     "cycle": "Döngü",
+    "milestone": "Milestone",
     "labels": "Etiketler",
     "dueDate": "Bitiş tarihi",
     "startDate": "Başlangıç tarihi",
@@ -48,6 +49,7 @@
     "type": "Tür yok",
     "initiative": "Girişim yok",
     "cycle": "Döngü yok",
+    "milestone": "No milestone",
     "member": "Değer yok"
   }
 }

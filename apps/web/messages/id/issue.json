@@ -20,6 +20,7 @@
     "labels": "Label",
     "initiative": "Inisiatif",
     "cycle": "Cycle",
+    "milestone": "Milestone",
     "estimatePoints": "Story points",
     "estimateTime": "Estimasi waktu",
     "estimateTimePlaceholder": "1h 30m",
@@ -299,6 +300,12 @@
     "search": "Rencanakan ke dalam cycle…",
     "empty": "Tidak ada cycle.",
     "none": "Tanpa cycle"
+  },
+  "milestoneSelect": {
+    "label": "Milestone",
+    "search": "Add to milestone…",
+    "empty": "No milestones.",
+    "none": "No milestone"
   },
   "cycleHistory": {
     "title": "Riwayat cycle"

@@ -94,11 +94,13 @@
     "delegate": "執行代理",
     "initiative": "計畫",
     "cycle": "週期",
+    "milestone": "Milestone",
     "labels": "標籤",
     "noAssignee": "無負責人",
     "noDelegate": "無執行代理",
     "noInitiative": "無計畫",
     "noCycle": "無週期",
+    "noMilestone": "No milestone",
     "archive": "封存",
     "clearSelection": "清除選擇"
   },

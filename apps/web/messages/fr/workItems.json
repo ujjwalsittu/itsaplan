@@ -94,11 +94,13 @@
     "delegate": "Délégué",
     "initiative": "Initiative",
     "cycle": "Cycle",
+    "milestone": "Milestone",
     "labels": "Étiquettes",
     "noAssignee": "Aucun responsable",
     "noDelegate": "Aucun délégué",
     "noInitiative": "Aucune initiative",
     "noCycle": "Aucun cycle",
+    "noMilestone": "No milestone",
     "archive": "Archiver",
     "clearSelection": "Annuler la sélection"
   },
