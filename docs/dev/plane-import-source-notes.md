@@ -187,17 +187,17 @@ beyond what's already proposed.
 
 ## Version skew is broader than one endpoint
 
-The work-item-types 404 already noted below is not an isolated quirk. On this same instance,
-also confirmed 404: `archived-work-items/` (the exact path `list_archived` in the SDK uses) and
+On the one self-hosted instance checked, `work-item-types/` answered 404. Also confirmed 404 there: `archived-work-items/` (the exact path `list_archived` in the SDK uses) and
 `work-items/count/` (workspace-level). And confirmed absent everywhere: no export-shaped
-endpoint at all (see below). Three-for-three 404s on endpoints the SDK's source code documents
+endpoint at all (see below). Three 404s on endpoints the SDK's source code documents
 as real is enough to treat this as a general fact about self-hosted deployments, not a fluke:
 **a meaningful fraction of the officially-documented API surface may not exist on any given
 self-hosted instance**, likely because the operator is running an older release.
 
-**Design consequence:** the Connect step should do more than validate a token. After "Test
-connection" succeeds, probe the optional endpoints (work item types, custom properties,
-archived items, modules, count) and report back what this instance can actually supply —
+**Not implemented:** the Connect step only validates the token. A possible extension is to
+probe the optional endpoints (work item types, custom properties,
+archived items, modules, count) and report what this instance can supply after "Test
+connection" succeeds —
 "Connected. Issues, states, labels, members, cycles available. Work item types and custom
 properties not supported by this instance." — before the user ever reaches the mapping step.
 That turns version skew into a fact stated up front, not a surprise discovered mid-import.
@@ -258,7 +258,7 @@ FORMULA`.
 
 | Plane        | itsaplan `custom_field.field_type` | Notes |
 | ------------- | ------------------------------------ | ----- |
-| `TEXT`        | `text`                                | direct |
+| `TEXT`        | `text`, or `markdown` when `settings.display_format` is `multi-line` | direct |
 | `DATETIME`    | `date`                                | date-only |
 | `DECIMAL`     | `number`                               | direct |
 | `BOOLEAN`     | `boolean`                              | direct |
@@ -317,10 +317,7 @@ FORMULA`.
 
 The one real project here (`Rooms`, identifier `ROOMS`, id `db95831f-b1ff-49e1-91c1-df28cd99bc41`)
 reports `total_modules: 30` and `total_cycles: 3` (2 actual cycles returned) in its project
-listing, plus 488 work items, 66 labels, 16 members. Modules are not a theoretical edge case for
-this data — they're heavily used, more than cycles. Confirms modules need an explicit answer
-(map to nothing, or best-effort as extra labels?) rather than a passing mention in the
-does-not-migrate list.
+listing, plus 488 work items, 66 labels, 16 members. Modules are heavily used, more than cycles, and are imported as itsaplan modules.
 
 ## Archived and draft items — not proven absent, just not visible through this path
 
@@ -336,9 +333,6 @@ against a different Plane instance (or version) where the endpoint actually resp
 
 ## Still open (not yet pulled)
 
-- Whether `OPTION`-type custom properties distinguish single- vs multi-select, and what a real
-  property/option definition looks like — blocked on the work-item-types 404 above; would need
-  a different project or a newer instance to check.
 - A real 429 response's exact headers (only ever saw a normal 200 with remaining/reset).
 - Linear (GraphQL cursor shape, attachment auth) and Jira (REST pagination token, ADF shape) —
   not started; same source-code-first approach applies once there's an SDK or OpenAPI spec to

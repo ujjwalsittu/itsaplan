@@ -30,8 +30,8 @@ of them affect data you may not notice is missing until later.
 ## What is imported
 
 - **Issues** — title, description (converted from Plane's rich text to Markdown), state,
-  labels, cycle, milestone, modules, type (including Epic), priority, start date, due date, the parent issue if it is a sub-issue, and
-  the dates the issue was created and last updated in Plane. If the project automatically
+  labels, cycle, milestone, modules, type (including Epic), priority, start date, due
+  date, the parent issue if it is a sub-issue, and the dates the issue was created and last updated in Plane. If the project automatically
   archives issues in completed or canceled columns, an imported issue in a completed or
   canceled column whose last update in Plane is older than that threshold is archived on
   the next sweep. Subtasks nest at most 8 levels deep here: a sub-issue whose parent link
@@ -47,7 +47,7 @@ of them affect data you may not notice is missing until later.
   email, its lead. A work item type marked as an epic becomes an epic type.
 - **Custom fields and their values** — text, number, true/false, date, URL, email (as text),
   single choice, multiple choice and person fields. A person field that holds several people
-  keeps the first one.
+  keeps the first one. A choice that was retired in Plane is left out.
 - **Time logs** — each Plane work log becomes a time entry, for the author whose email matches
   a project member.
 - **Issue relations** — "blocks", "relates to", "duplicates", and the scheduling
