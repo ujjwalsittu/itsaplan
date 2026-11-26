@@ -2,6 +2,7 @@ import { db, issue, issueModule, project, projectColumn, projectModule, team } f
 import { and, asc, eq, inArray, sql, type SQL } from 'drizzle-orm';
 import { HttpError, iso, num, rethrowDuplicate } from '#shared/lib';
 import { projectRefSql } from '#modules/teams/ref';
+import { progressColumns, toProgress } from '#shared/progress';
 import { assertAssignableMember } from '#modules/members/service';
 import { recordActivityForIssues, textSide, type ActivityActor } from '#modules/issues/activity';
 
@@ -56,9 +57,7 @@ function selectModules(where: SQL | undefined) {
   return db
     .select({
       row: projectModule,
-      total: sql<number>`count(${issue.id}) filter (where ${issue.archivedAt} is null or ${projectColumn.stateType} in ('completed', 'canceled'))`,
-      completed: sql<number>`count(*) filter (where ${projectColumn.stateType} = 'completed')`,
-      canceled: sql<number>`count(*) filter (where ${projectColumn.stateType} = 'canceled')`,
+      ...progressColumns,
     })
     .from(projectModule)
     .leftJoin(issueModule, eq(issueModule.moduleId, projectModule.id))
@@ -71,11 +70,7 @@ function selectModules(where: SQL | undefined) {
 type ModuleAggregate = Awaited<ReturnType<typeof selectModules>>[number];
 
 function mapModule(r: ModuleAggregate): ModuleRow {
-  return toModule(r.row, {
-    total: Number(r.total),
-    completed: Number(r.completed),
-    canceled: Number(r.canceled),
-  });
+  return toModule(r.row, toProgress(r));
 }
 
 const order = [

@@ -2,6 +2,7 @@ import { db, issue, milestone, project, projectColumn, team } from '@repo/db';
 import { asc, eq, inArray, sql, type SQL } from 'drizzle-orm';
 import { iso, num } from '#shared/lib';
 import { projectRefSql } from '#modules/teams/ref';
+import { progressColumns, toProgress } from '#shared/progress';
 
 // Data access for milestones: dated checkpoints inside a project. Issues link to one
 // through issue.milestone_id. Status and progress are derived from the linked issues'
@@ -63,9 +64,7 @@ function selectMilestones(where: SQL | undefined) {
   return db
     .select({
       row: milestone,
-      total: sql<number>`count(${issue.id}) filter (where ${issue.archivedAt} is null or ${projectColumn.stateType} in ('completed', 'canceled'))`,
-      completed: sql<number>`count(*) filter (where ${projectColumn.stateType} = 'completed')`,
-      canceled: sql<number>`count(*) filter (where ${projectColumn.stateType} = 'canceled')`,
+      ...progressColumns,
     })
     .from(milestone)
     .leftJoin(issue, eq(issue.milestoneId, milestone.id))
@@ -77,11 +76,7 @@ function selectMilestones(where: SQL | undefined) {
 type MilestoneAggregate = Awaited<ReturnType<typeof selectMilestones>>[number];
 
 function mapMilestone(r: MilestoneAggregate): MilestoneRow {
-  return toMilestone(r.row, {
-    total: Number(r.total),
-    completed: Number(r.completed),
-    canceled: Number(r.canceled),
-  });
+  return toMilestone(r.row, toProgress(r));
 }
 
 const order = [
