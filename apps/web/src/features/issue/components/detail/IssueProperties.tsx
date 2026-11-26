@@ -19,7 +19,6 @@ import StatusSelect from '@/components/common/fields/StatusSelect';
 import TypeSelect from '@/components/common/fields/TypeSelect';
 import InitiativeSelect from '../fields/InitiativeSelect';
 import CycleSelect from '../fields/CycleSelect';
-import { useMilestoneOptionsQuery } from '@/services/milestones.service';
 import MilestoneSelect from '../fields/MilestoneSelect';
 import CycleHistoryBadge from '../fields/CycleHistoryBadge';
 import EstimatePill from '../fields/EstimatePill';
@@ -82,9 +81,6 @@ export default function IssueProperties({
   groupsOpen: { isOpen: (key: string) => boolean; toggle: (key: string) => void };
 }) {
   const t = useTranslations('issue.fields');
-  const milestoneTitle = useMilestoneOptionsQuery(
-    readOnly && issue.milestoneId != null ? project.project.ref : null,
-  ).data?.find((m) => m.id === issue.milestoneId)?.title;
   const hasMembers =
     assignableMembers(project.assignees).length > 0 || issue.assigneeUserId != null;
   const hasAgents = project.assignees.some((a) => a.kind === 'agent');
@@ -222,7 +218,7 @@ export default function IssueProperties({
               <ReadOnlyPill>
                 <Pill active>
                   <Flag />
-                  <span className="truncate">{milestoneTitle ?? t('milestone')}</span>
+                  <span className="truncate">{issue.milestone?.title ?? t('milestone')}</span>
                 </Pill>
               </ReadOnlyPill>
             ) : (

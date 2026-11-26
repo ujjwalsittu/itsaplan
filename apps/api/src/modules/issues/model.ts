@@ -91,8 +91,12 @@ export const IssueResponse = t.Object({
   // and status to filter by the running or the upcoming ones. Create and update set it
   // through cycleId.
   cycle: t.Nullable(t.Object({ id: t.Number(), name: t.String(), status: t.String() })),
-  // The milestone this issue counts toward, or null. Create and update set it.
+  // The milestone this issue counts toward, or null. It carries id + title for
+  // rendering. Create and update set it through milestoneId.
   milestoneId: t.Nullable(t.Number()),
+  milestone: t.Nullable(
+    t.Object({ id: t.Number(), title: t.String(), targetDate: t.Nullable(t.String()) }),
+  ),
   assigneeUserId: t.Nullable(t.String()),
   delegateUserId: t.Nullable(t.String()),
   columnId: t.Number(),

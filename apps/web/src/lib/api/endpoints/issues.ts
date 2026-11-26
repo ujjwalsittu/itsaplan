@@ -41,9 +41,10 @@ export interface Issue {
   // The cycle this issue is planned into, expanded to id + name for rendering, or
   // null. Set through updateIssue by cycleId.
   cycle: CycleRef | null;
-  // The milestone this issue counts toward, or null. Set through updateIssue by
-  // milestoneId; the title comes from the milestone options.
+  // The milestone this issue counts toward, expanded to id + title for rendering,
+  // or null. Set through updateIssue by milestoneId.
   milestoneId: number | null;
+  milestone: { id: number; title: string; targetDate: string | null } | null;
   assigneeUserId: string | null;
   delegateUserId: string | null;
   columnId: number;

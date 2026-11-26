@@ -196,6 +196,10 @@ describe('share', () => {
         endDate: end.toISOString().slice(0, 10),
       });
       await asOwner.issues({ issueId }).patch({ cycleId: cycle.data!.id });
+      const milestone = await asOwner.projects({ projectKey: 'MKT' }).milestones.post({
+        title: 'Alpha',
+      });
+      await asOwner.issues({ issueId }).patch({ milestoneId: milestone.data!.id });
 
       const token = (await asOwner.issues({ issueId }).share.post()).data!.token;
       const plain = await api.share.issue({ token }).get();
@@ -204,6 +208,8 @@ describe('share', () => {
         assigneeUserId: null,
         labelIds: [],
         cycle: null,
+        milestoneId: null,
+        milestone: null,
       });
       expect(plain.data.feed).toEqual([]);
       expect(plain.data.project.labels).toEqual([]);
@@ -214,6 +220,7 @@ describe('share', () => {
       expect(full.data.issue.assigneeUserId).not.toBeNull();
       expect(full.data.issue.labelIds).toHaveLength(1);
       expect(full.data.issue.cycle).toMatchObject({ name: 'Sprint 1' });
+      expect(full.data.issue.milestone).toMatchObject({ title: 'Alpha' });
       expect(full.data.feed.length).toBeGreaterThan(0);
     });
 

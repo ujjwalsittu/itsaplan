@@ -18,6 +18,7 @@ import {
   customFieldOption,
   initiative,
   cycle,
+  milestone,
   team,
   issueLink,
   MAX_SUBTASK_DEPTH,
@@ -128,8 +129,10 @@ export interface IssueRow {
   // status for filtering by the running or the upcoming ones, or null. Filled by
   // attachGroupings; mapIssue alone leaves it null.
   cycle: { id: number; name: string; status: CycleStatus } | null;
-  // The milestone this issue counts toward, or null.
+  // The milestone this issue counts toward, or null. milestone is filled by
+  // attachGroupings; mapIssue alone leaves it null.
   milestoneId: number | null;
+  milestone: { id: number; title: string; targetDate: string | null } | null;
   assigneeUserId: string | null;
   delegateUserId: string | null;
   columnId: number;
@@ -189,6 +192,7 @@ function mapIssue(row: typeof issue.$inferSelect, projectKey: string): IssueRow 
     initiative: null,
     cycle: null,
     milestoneId: row.milestoneId,
+    milestone: null,
     assigneeUserId: row.assigneeUserId,
     delegateUserId: row.delegateUserId,
     columnId: row.columnId,
@@ -810,7 +814,7 @@ export async function restoreIssue(
   return restored;
 }
 
-// Expands what an issue is planned under — its initiative and its cycle — to
+// Expands what an issue is planned under — its initiative, cycle and milestone — to
 // { id, title, status } / { id, name, status } in place. Both hang off the same issue rows, so one
 // query carries them; an issue linked to neither keeps the nulls mapIssue set.
 // Rendering those names on a board card needs no separate scaffold lookup this way.
@@ -827,12 +831,19 @@ async function attachGroupings(issues: IssueRow[], ids: number[] | SQLWrapper): 
       cycleStart: cycle.startDate,
       cycleEnd: cycle.endDate,
       cycleCompletedAt: cycle.completedAt,
+      milestoneId: milestone.id,
+      milestoneTitle: milestone.title,
+      milestoneTarget: milestone.targetDate,
     })
     .from(issue)
     .leftJoin(initiative, eq(initiative.id, issue.initiativeId))
     .leftJoin(cycle, eq(cycle.id, issue.cycleId))
+    .leftJoin(milestone, eq(milestone.id, issue.milestoneId))
     .where(
-      and(inArray(issue.id, ids), or(isNotNull(issue.initiativeId), isNotNull(issue.cycleId))),
+      and(
+        inArray(issue.id, ids),
+        or(isNotNull(issue.initiativeId), isNotNull(issue.cycleId), isNotNull(issue.milestoneId)),
+      ),
     );
   const byIssue = new Map(rows.map((r) => [r.issueId, r]));
   for (const i of issues) {
@@ -848,6 +859,10 @@ async function attachGroupings(issues: IssueRow[], ids: number[] | SQLWrapper): 
             name: r.cycleName!,
             status: cycleStatus(r.cycleStart!, r.cycleEnd!, r.cycleCompletedAt),
           }
+        : null;
+    i.milestone =
+      r && r.milestoneId != null
+        ? { id: r.milestoneId, title: r.milestoneTitle!, targetDate: r.milestoneTarget }
         : null;
   }
 }

@@ -87,8 +87,11 @@ describe('milestones', () => {
     const plain = (await createIssue(api, todoId)).data!;
 
     expect(issue.milestoneId).toBe(m.id);
-    expect((await api.issues({ issueId: issue.id }).get()).data!.milestoneId).toBe(m.id);
+    const read = (await api.issues({ issueId: issue.id }).get()).data!;
+    expect(read.milestoneId).toBe(m.id);
+    expect(read.milestone).toMatchObject({ id: m.id, title: 'Alpha', targetDate: null });
     expect(plain.milestoneId).toBeNull();
+    expect(plain.milestone).toBeNull();
 
     const listed = async (milestoneId: number) =>
       (await api.projects({ projectKey: 'MKT' }).issues.get({ query: { milestoneId } })).data!;
