@@ -610,10 +610,12 @@ export async function runLink(job: ClaimedImportJob, reader: SourceReader): Prom
       }
     }
     const relations = await reader.listIssueRelations(record.sourceId);
+    // A swapped kind (blocked_by, start_after) names the other issue as the source.
     for (const relation of relations) {
-      const targetRecord = await findImportRecord(job.id, 'issue', relation.targetIssueSourceId);
-      if (targetRecord?.localId == null) continue;
-      await createIssueLink(record.localId, targetRecord.localId, relation.kind);
+      const from = await findImportRecord(job.id, 'issue', relation.sourceIssueSourceId);
+      const to = await findImportRecord(job.id, 'issue', relation.targetIssueSourceId);
+      if (from?.localId == null || to?.localId == null) continue;
+      await createIssueLink(from.localId, to.localId, relation.kind);
     }
   }
   const next: RecordCursor = { lastRecordId: pending[pending.length - 1]!.id };

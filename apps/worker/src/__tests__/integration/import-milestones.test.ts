@@ -312,6 +312,29 @@ describe('milestones, modules and epic types in Create', () => {
     expect(links.map((l) => l.kind).sort()).toEqual(['finish_before', 'start_before']);
   });
 
+  it('a relation listed only on its target issue is linked in its stated direction', async () => {
+    const job = await makeJob();
+    const issues = [canonicalIssue('i-1', 'Blocker'), canonicalIssue('i-2', 'Blocked')];
+    await insertDiscoveredIds(job.id, 'issue', ['i-1', 'i-2']);
+    // i-2 lists blocked_by i-1; i-1 lists nothing.
+    const reader = readerFor(
+      issues,
+      {},
+      { 'i-2': [{ kind: 'blocks', sourceIssueSourceId: 'i-1', targetIssueSourceId: 'i-2' }] },
+    );
+    await runCreate(job, reader);
+    await runLink({ ...job, phase: 'link', cursor: {} }, reader);
+    const made = await db.select().from(issue).where(eq(issue.projectId, job.projectId));
+    const idOf = new Map(made.map((i) => [i.title, i.id]));
+    const links = await db
+      .select()
+      .from(issueLink)
+      .where(eq(issueLink.sourceIssueId, idOf.get('Blocker')!));
+    expect(links.map((l) => [l.sourceIssueId, l.targetIssueId, l.kind])).toEqual([
+      [idOf.get('Blocker')!, idOf.get('Blocked')!, 'blocks'],
+    ]);
+  });
+
   it('Link reads the parent through getIssueParentId when the reader has it', async () => {
     const job = await makeJob();
     const issues = [
