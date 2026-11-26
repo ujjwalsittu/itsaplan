@@ -474,7 +474,17 @@ const PROPS = [
       { id: 'o1', name: 'One', sort_order: 1 },
     ],
   },
-  { id: 'p-multi', name: 'Multi', property_type: 'OPTION', is_multi: true },
+  {
+    id: 'p-multi',
+    name: 'Multi',
+    property_type: 'OPTION',
+    is_multi: true,
+    options: [
+      { id: 'm1', name: 'Red', sort_order: 1 },
+      { id: 'm2', name: 'Blue', sort_order: 2 },
+      { id: 'm3', name: 'Retired', sort_order: 3, is_active: false },
+    ],
+  },
   { id: 'p-user', name: 'Owner', property_type: 'RELATION', relation_type: 'USER' },
   { id: 'p-issue', name: 'Link', property_type: 'RELATION', relation_type: 'ISSUE' },
   { id: 'p-file', name: 'File', property_type: 'FILE' },
@@ -485,15 +495,13 @@ const V = (id: string) => `/work-items/i1/work-item-properties/${id}/values`;
 describe('PlaneReader custom fields', () => {
   const routes = {
     '/work-item-properties': PROPS,
-    '/work-item-properties/p-multi/options': [
-      { id: 'm1', name: 'Red', sort_order: 1 },
-      { id: 'm2', name: 'Blue', sort_order: 2 },
-    ],
     '/members/': MEMBERS,
   };
 
-  it('maps every property type and skips issue relations and files', async () => {
-    const fields = await readerWithRoutes(routes).listCustomFields();
+  it('maps every property type and skips issue relations, files and retired options', async () => {
+    const seen: string[] = [];
+    const fields = await readerWithRoutes(routes, seen).listCustomFields();
+    expect(seen).toEqual(['/work-item-properties']);
     expect(fields.map((f) => [f.sourceId, f.name, f.fieldType, f.options])).toEqual([
       ['p-text', 'Text', 'text', []],
       ['p-md', 'Long notes', 'markdown', []],

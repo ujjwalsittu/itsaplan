@@ -98,6 +98,7 @@ interface PlaneOption {
   id: string;
   name: string;
   sort_order?: number;
+  is_active?: boolean;
 }
 
 interface PlaneModule {
@@ -549,19 +550,16 @@ export class PlaneReader implements SourceReader {
     return this.moduleIdsPromise;
   }
 
-  // Only the properties that map to a field; values are read for these alone.
+  // Only the properties that map to a field; values are read for these alone. The fork
+  // embeds each property's options.
   private properties(): Promise<PlaneProperty[]> {
     this.propertiesPromise ??= this.orNone(() =>
       this.getJson<PlaneProperty[]>('/work-item-properties'),
-    ).then(async (rows) => {
-      const usable = rows.filter((p) => p.is_active !== false && fieldTypeOf(p) !== null);
-      for (const p of usable) {
-        if (p.property_type === 'OPTION' && !p.options) {
-          p.options = await this.getJson<PlaneOption[]>(`/work-item-properties/${p.id}/options`);
-        }
-      }
-      return usable;
-    });
+    ).then((rows) =>
+      rows
+        .filter((p) => p.is_active !== false && fieldTypeOf(p) !== null)
+        .map((p) => ({ ...p, options: p.options?.filter((o) => o.is_active !== false) })),
+    );
     return this.propertiesPromise;
   }
 
