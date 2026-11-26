@@ -13,10 +13,17 @@ import type {
   CanonicalCycle,
   CanonicalCustomField,
   CanonicalChecklist,
+  CanonicalCustomFieldType,
+  CanonicalCustomFieldValue,
   CanonicalIssue,
+  CanonicalIssueType,
+  CanonicalMilestone,
+  CanonicalModule,
+  CanonicalModuleStatus,
   CanonicalRelation,
   CanonicalComment,
   CanonicalAttachment,
+  CanonicalWorklog,
 } from './canonical';
 
 // The concrete SourceReader for Plane (docs/dev/plane-import-source-notes.md is
@@ -32,12 +39,9 @@ export interface PlaneCredential {
 
 const PER_PAGE = 100;
 
-// A 404 confirmed live to mean "this Plane version doesn't have this
-// endpoint" (custom properties, work item types, ...) rather than a broken
-// import, when it happens on one of those. Nothing catches it specially yet —
-// it currently propagates like any other failure — because this milestone
-// doesn't call those version-dependent endpoints (custom fields are not
-// imported yet).
+// A 404 on an endpoint only the Plane fork has (milestones, work item types,
+// properties, work logs) means an upstream Plane. Those reads catch it and
+// answer nothing; anywhere else it fails like any other error.
 export class PlaneNotFoundError extends Error {}
 
 // Plane's GroupEnum uses British spelling ('cancelled') and adds 'triage',
@@ -55,15 +59,79 @@ export function normalizeStateCategory(planeGroup: string): CanonicalStateCatego
   return STATE_CATEGORY_MAP[planeGroup] ?? 'backlog';
 }
 
-// Plane's WorkItemRelationTypeEnum. start_before/after and finish_before/after
-// are Gantt-style scheduling dependencies with no destination in itsaplan's
-// schema at all, so they are dropped rather than mapped.
-const RELATION_KIND_MAP: Record<string, CanonicalRelation['kind']> = {
-  blocking: 'blocks',
-  blocked_by: 'blocks',
-  duplicate: 'duplicates',
-  relates_to: 'relates',
+// Plane's WorkItemRelationTypeEnum. The `_after` and `blocked_by` kinds are the
+// stored kind read from the other issue, so their rows swap source and target.
+const RELATION_KIND_MAP: Record<string, { kind: CanonicalRelation['kind']; swap: boolean }> = {
+  blocking: { kind: 'blocks', swap: false },
+  blocked_by: { kind: 'blocks', swap: true },
+  duplicate: { kind: 'duplicates', swap: false },
+  relates_to: { kind: 'relates', swap: false },
+  start_before: { kind: 'start_before', swap: false },
+  start_after: { kind: 'start_before', swap: true },
+  finish_before: { kind: 'finish_before', swap: false },
+  finish_after: { kind: 'finish_before', swap: true },
 };
+
+const MODULE_STATUS_MAP: Record<string, CanonicalModuleStatus> = {
+  backlog: 'backlog',
+  planned: 'planned',
+  'in-progress': 'in_progress',
+  paused: 'paused',
+  completed: 'completed',
+  cancelled: 'canceled',
+};
+
+// RELATION/ISSUE and FILE have no counterpart and are left out.
+type PlaneProperty = {
+  id: string;
+  name: string;
+  display_name?: string | null;
+  property_type: string;
+  relation_type?: string | null;
+  is_multi?: boolean;
+  is_active?: boolean;
+  settings?: { display_format?: string } | null;
+  options?: PlaneOption[];
+};
+
+interface PlaneOption {
+  id: string;
+  name: string;
+  sort_order?: number;
+}
+
+interface PlaneModule {
+  id: string;
+  name: string;
+  description?: string | null;
+  status?: string | null;
+  lead?: string | null;
+  start_date?: string | null;
+  target_date?: string | null;
+}
+
+function fieldTypeOf(p: PlaneProperty): CanonicalCustomFieldType | null {
+  switch (p.property_type) {
+    case 'TEXT':
+      return p.settings?.display_format === 'multi-line' ? 'markdown' : 'text';
+    case 'EMAIL':
+      return 'text';
+    case 'URL':
+      return 'url';
+    case 'DECIMAL':
+      return 'number';
+    case 'BOOLEAN':
+      return 'boolean';
+    case 'DATETIME':
+      return 'date';
+    case 'OPTION':
+      return p.is_multi ? 'multi_select' : 'select';
+    case 'RELATION':
+      return p.relation_type === 'USER' ? 'member' : null;
+    default:
+      return null;
+  }
+}
 
 // Whether next_page_results says there is another page to fetch — the only
 // correct loop-termination signal (not "fewer than per_page came back", not
@@ -212,6 +280,9 @@ interface PlaneListEnvelope<T> {
 
 export class PlaneReader implements SourceReader {
   private membersPromise: Promise<Map<string, PlaneMember>> | null = null;
+  private modulesPromise: Promise<PlaneModule[]> | null = null;
+  private moduleIdsPromise: Promise<Map<string, string[]>> | null = null;
+  private propertiesPromise: Promise<PlaneProperty[]> | null = null;
 
   constructor(
     private readonly credential: PlaneCredential,
@@ -270,8 +341,9 @@ export class PlaneReader implements SourceReader {
   async listIssues(cursor: string | null): Promise<Page<CanonicalIssue>> {
     const query = `per_page=${PER_PAGE}&expand=assignees,labels,state${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`;
     const envelope = await this.getJson<PlaneListEnvelope<PlaneWorkItem>>(`/work-items/?${query}`);
+    const moduleIds = await this.moduleIds();
     return {
-      items: envelope.results.map(mapWorkItem),
+      items: envelope.results.map((raw) => mapWorkItem(raw, moduleIds.get(raw.id) ?? [])),
       cursor: nextPageCursor(envelope.next_cursor, envelope.next_page_results),
     };
   }
@@ -280,24 +352,90 @@ export class PlaneReader implements SourceReader {
     const raw = await this.getJson<PlaneWorkItem>(
       `/work-items/${sourceId}/?expand=assignees,labels,state`,
     );
-    return mapWorkItem(raw);
+    const issue = mapWorkItem(raw, (await this.moduleIds()).get(raw.id) ?? []);
+    issue.customFields = await this.customFieldValues(raw.id);
+    return issue;
+  }
+
+  async listIssueTypes(): Promise<CanonicalIssueType[]> {
+    const rows = await this.orNone(() =>
+      this.getJson<{ id: string; name: string; is_epic?: boolean }[]>('/work-item-types'),
+    );
+    return rows.map((t) => ({ sourceId: t.id, name: t.name, isEpic: t.is_epic ?? false }));
+  }
+
+  async listMilestones(): Promise<CanonicalMilestone[]> {
+    const rows = await this.orNone(() =>
+      this.getAllResults<{
+        id: string;
+        title: string;
+        description?: string | null;
+        target_date?: string | null;
+      }>('/milestones'),
+    );
+    return rows.map((m) => ({
+      sourceId: m.id,
+      title: m.title,
+      description: m.description ?? '',
+      targetDate: m.target_date ? dateOnly(m.target_date) : null,
+    }));
+  }
+
+  async listModules(): Promise<CanonicalModule[]> {
+    const [rows, members] = await Promise.all([this.rawModules(), this.members()]);
+    return rows.map((m) => ({
+      sourceId: m.id,
+      name: m.name,
+      description: m.description ?? '',
+      status: MODULE_STATUS_MAP[m.status ?? ''] ?? 'backlog',
+      leadEmail: (m.lead && members.get(m.lead)?.email) || null,
+      startDate: m.start_date ? dateOnly(m.start_date) : null,
+      targetDate: m.target_date ? dateOnly(m.target_date) : null,
+    }));
+  }
+
+  async listIssueWorklogs(issueSourceId: string): Promise<CanonicalWorklog[]> {
+    const rows = await this.orNone(() =>
+      this.getJson<
+        {
+          id: string;
+          duration: number;
+          description?: string | null;
+          logged_by?: string | null;
+          created_at: string;
+        }[]
+      >(`/work-items/${issueSourceId}/worklogs`),
+    );
+    if (rows.length === 0) return [];
+    const members = await this.members();
+    return rows.map((w) => ({
+      sourceId: w.id,
+      authorEmail: (w.logged_by && members.get(w.logged_by)?.email) || null,
+      minutes: w.duration,
+      spentOn: dateOnly(w.created_at),
+      note: w.description || null,
+    }));
   }
 
   async listIssueRelations(issueSourceId: string): Promise<CanonicalRelation[]> {
     // Not a list: one array per relation kind, each holding the related issue's
     // id directly (confirmed live) — {blocking: [...], blocked_by: [...], ...},
     // not {relation_type, related_work_item}[].
-    const grouped = await this.getJson<Record<string, string[]>>(
+    // An entry is the related issue's id, or an object carrying it as issue_id.
+    const grouped = await this.getJson<Record<string, (string | { issue_id: string })[]>>(
       `/work-items/${issueSourceId}/relations/`,
     );
-    return Object.entries(grouped).flatMap(([planeKind, targetIds]) => {
-      const kind = RELATION_KIND_MAP[planeKind];
-      if (!kind) return [];
-      return targetIds.map((targetIssueSourceId) => ({
-        kind,
-        sourceIssueSourceId: issueSourceId,
-        targetIssueSourceId,
-      }));
+    return Object.entries(grouped).flatMap(([planeKind, entries]) => {
+      const mapped = RELATION_KIND_MAP[planeKind];
+      if (!mapped) return [];
+      return entries.map((entry) => {
+        const other = typeof entry === 'string' ? entry : entry.issue_id;
+        return {
+          kind: mapped.kind,
+          sourceIssueSourceId: mapped.swap ? other : issueSourceId,
+          targetIssueSourceId: mapped.swap ? issueSourceId : other,
+        };
+      });
     });
   }
 
@@ -325,7 +463,13 @@ export class PlaneReader implements SourceReader {
   }
 
   async listCustomFields(): Promise<CanonicalCustomField[]> {
-    return [];
+    const properties = await this.properties();
+    return properties.map((p) => ({
+      sourceId: p.id,
+      name: p.display_name || p.name,
+      fieldType: fieldTypeOf(p)!,
+      options: sortedOptions(p).map((o) => o.name),
+    }));
   }
 
   async listIssueChecklists(): Promise<CanonicalChecklist[]> {
@@ -374,6 +518,75 @@ export class PlaneReader implements SourceReader {
     return this.membersPromise;
   }
 
+  // Fork-only endpoints answer 404 on an upstream Plane.
+  private async orNone<T>(read: () => Promise<T[]>): Promise<T[]> {
+    try {
+      return await read();
+    } catch (error) {
+      if (error instanceof PlaneNotFoundError) return [];
+      throw error;
+    }
+  }
+
+  private rawModules(): Promise<PlaneModule[]> {
+    this.modulesPromise ??= Promise.all([
+      this.getAllResults<PlaneModule>('/modules/'),
+      this.getAllResults<PlaneModule>('/archived-modules/'),
+    ]).then(([active, archived]) => [...active, ...archived]);
+    return this.modulesPromise;
+  }
+
+  // Walked once per reader: each module's work items, inverted to issue -> modules.
+  private moduleIds(): Promise<Map<string, string[]>> {
+    this.moduleIdsPromise ??= this.rawModules().then(async (modules) => {
+      const byIssue = new Map<string, string[]>();
+      for (const m of modules) {
+        const items = await this.getAllResults<{ id: string }>(`/modules/${m.id}/module-issues/`);
+        for (const item of items) byIssue.set(item.id, [...(byIssue.get(item.id) ?? []), m.id]);
+      }
+      return byIssue;
+    });
+    return this.moduleIdsPromise;
+  }
+
+  // Only the properties that map to a field; values are read for these alone.
+  private properties(): Promise<PlaneProperty[]> {
+    this.propertiesPromise ??= this.orNone(() =>
+      this.getJson<PlaneProperty[]>('/work-item-properties'),
+    ).then(async (rows) => {
+      const usable = rows.filter((p) => p.is_active !== false && fieldTypeOf(p) !== null);
+      for (const p of usable) {
+        if (p.property_type === 'OPTION' && !p.options) {
+          p.options = await this.getJson<PlaneOption[]>(`/work-item-properties/${p.id}/options`);
+        }
+      }
+      return usable;
+    });
+    return this.propertiesPromise;
+  }
+
+  private async customFieldValues(issueSourceId: string): Promise<CanonicalCustomFieldValue[]> {
+    const properties = await this.properties();
+    if (properties.length === 0) return [];
+    const members = await this.members();
+    const out: CanonicalCustomFieldValue[] = [];
+    for (const p of properties) {
+      let body: PlaneValue | PlaneValue[];
+      try {
+        body = await this.getJson<PlaneValue | PlaneValue[]>(
+          `/work-items/${issueSourceId}/work-item-properties/${p.id}/values`,
+        );
+      } catch (error) {
+        if (error instanceof PlaneNotFoundError) continue;
+        throw error;
+      }
+      const raws = (Array.isArray(body) ? body : [body]).map((v) => v.value);
+      const value = convertValue(p, raws, members);
+      if (value !== null) out.push({ fieldSourceId: p.id, value });
+    }
+    return out;
+  }
+
   private async getJson<T>(path: string): Promise<T> {
     const res = await this.request(path);
     return (await res.json()) as T;
@@ -384,6 +597,21 @@ export class PlaneReader implements SourceReader {
   // that the default per_page covers them in one page.
   private async getResults<T>(path: string): Promise<T[]> {
     return (await this.getJson<PlaneListEnvelope<T>>(path)).results;
+  }
+
+  // Every page of a paginated list.
+  private async getAllResults<T>(path: string): Promise<T[]> {
+    const out: T[] = [];
+    let cursor: string | null = null;
+    do {
+      const query = `per_page=${PER_PAGE}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`;
+      const envelope: PlaneListEnvelope<T> = await this.getJson(
+        `${path}${path.includes('?') ? '&' : '?'}${query}`,
+      );
+      out.push(...envelope.results);
+      cursor = nextPageCursor(envelope.next_cursor, envelope.next_page_results);
+    } while (cursor);
+    return out;
   }
 
   private async request(path: string): Promise<Response> {
@@ -418,6 +646,42 @@ function memberName(m: PlaneMember): string {
   return m.display_name || [m.first_name, m.last_name].filter(Boolean).join(' ') || m.email;
 }
 
+interface PlaneValue {
+  value: string | number | boolean | null;
+}
+
+function sortedOptions(p: PlaneProperty): PlaneOption[] {
+  return [...(p.options ?? [])].sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0));
+}
+
+function convertValue(
+  p: PlaneProperty,
+  raws: PlaneValue['value'][],
+  members: Map<string, PlaneMember>,
+): CanonicalCustomFieldValue['value'] {
+  const present = raws.filter((v) => v !== null && v !== '');
+  if (present.length === 0) return null;
+  switch (p.property_type) {
+    case 'OPTION': {
+      const names = present.flatMap((id) => p.options?.find((o) => o.id === id)?.name ?? []);
+      if (names.length === 0) return null;
+      return p.is_multi ? names : names[0]!;
+    }
+    case 'RELATION':
+      return members.get(String(present[0]))?.email ?? null;
+    case 'DECIMAL': {
+      const n = Number(present[0]);
+      return Number.isFinite(n) ? n : null;
+    }
+    case 'BOOLEAN':
+      return Boolean(present[0]);
+    case 'DATETIME':
+      return dateOnly(String(present[0]));
+    default:
+      return String(present[0]);
+  }
+}
+
 function dateOnly(isoTimestamp: string): string {
   return isoTimestamp.slice(0, 10);
 }
@@ -440,6 +704,8 @@ interface PlaneWorkItem {
   cycle?: string | null;
   parent_id?: string | null;
   parent?: string | null;
+  type_id?: string | null;
+  milestone_id?: string | null;
   priority?: string | null;
   start_date?: string | null;
   target_date?: string | null;
@@ -448,12 +714,15 @@ interface PlaneWorkItem {
   updated_at: string;
 }
 
-function mapWorkItem(raw: PlaneWorkItem): CanonicalIssue {
+function mapWorkItem(raw: PlaneWorkItem, moduleSourceIds: string[]): CanonicalIssue {
   return {
     sourceId: raw.id,
     sequenceId: raw.sequence_id,
     title: raw.name ?? raw.title ?? '',
     descriptionMarkdown: htmlToMarkdown(raw.description_html),
+    typeSourceId: raw.type_id ?? null,
+    milestoneSourceId: raw.milestone_id ?? null,
+    moduleSourceIds,
     stateSourceId: typeof raw.state === 'string' ? raw.state : (raw.state?.id ?? ''),
     assigneeEmail: firstAssigneeEmail(raw.assignees),
     watcherEmails: [],
@@ -463,9 +732,7 @@ function mapWorkItem(raw: PlaneWorkItem): CanonicalIssue {
     priority: raw.priority ?? null,
     startDate: raw.start_date ?? null,
     dueDate: raw.target_date ?? raw.due_date ?? null,
-    // Custom fields are not read by this adapter: Plane scopes them to a work
-    // item type with no project-wide list endpoint, and 404s outright on a
-    // real self-hosted instance (see "Custom properties" in the notes file).
+    // getIssue reads the values; the Discover listing does not.
     customFields: [],
     createdAt: raw.created_at,
     updatedAt: raw.updated_at,

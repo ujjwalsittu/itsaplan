@@ -239,3 +239,319 @@ describe('PlaneReader', () => {
     );
   });
 });
+
+const BASE = 'https://plane.example.test/api/v1/workspaces/acme/projects/project-1';
+
+// Answers each request from a path -> body table; an absent path is a 404.
+function readerWithRoutes(routes: Record<string, unknown>, seen: string[] = []): PlaneReader {
+  const credential = {
+    baseUrl: 'https://plane.example.test',
+    workspaceSlug: 'acme',
+    apiKey: 'plane-api-key',
+  };
+  return new PlaneReader(credential, 'project-1', async (url) => {
+    const path = url.slice(BASE.length);
+    seen.push(path);
+    return path in routes ? Response.json(routes[path]) : new Response('{}', { status: 404 });
+  });
+}
+
+function page(results: unknown[], next: string | null = null) {
+  return { results, next_cursor: next, next_page_results: next !== null };
+}
+
+const MEMBERS = [
+  { id: 'u1', email: 'ann@example.test' },
+  { id: 'u2', email: 'bob@example.test' },
+];
+
+describe('PlaneReader fork reads', () => {
+  it('walks every milestone page', async () => {
+    const reader = readerWithRoutes({
+      '/milestones?per_page=100': page(
+        [{ id: 'm1', title: 'Alpha', target_date: '2026-03-01' }],
+        '100:1:0',
+      ),
+      '/milestones?per_page=100&cursor=100%3A1%3A0': page([
+        { id: 'm2', title: 'Beta', description: 'second', target_date: null },
+      ]),
+    });
+    expect(await reader.listMilestones()).toEqual([
+      { sourceId: 'm1', title: 'Alpha', description: '', targetDate: '2026-03-01' },
+      { sourceId: 'm2', title: 'Beta', description: 'second', targetDate: null },
+    ]);
+  });
+
+  it('answers nothing for the fork-only endpoints of an upstream Plane', async () => {
+    const reader = readerWithRoutes({});
+    expect(await reader.listMilestones()).toEqual([]);
+    expect(await reader.listIssueTypes()).toEqual([]);
+    expect(await reader.listCustomFields()).toEqual([]);
+    expect(await reader.listIssueWorklogs('i1')).toEqual([]);
+  });
+
+  it('still fails on another error status', async () => {
+    const credential = {
+      baseUrl: 'https://plane.example.test',
+      workspaceSlug: 'acme',
+      apiKey: 'k',
+    };
+    const reader = new PlaneReader(
+      credential,
+      'project-1',
+      async () => new Response('', { status: 500 }),
+    );
+    await expect(reader.listMilestones()).rejects.toThrow('HTTP 500');
+  });
+
+  it('reads work item types with the epic flag', async () => {
+    const reader = readerWithRoutes({
+      '/work-item-types': [
+        { id: 't1', name: 'Epic', is_epic: true },
+        { id: 't2', name: 'Task', is_epic: false },
+      ],
+    });
+    expect(await reader.listIssueTypes()).toEqual([
+      { sourceId: 't1', name: 'Epic', isEpic: true },
+      { sourceId: 't2', name: 'Task', isEpic: false },
+    ]);
+  });
+
+  it('maps module statuses and the lead, archived modules included', async () => {
+    const reader = readerWithRoutes({
+      '/members/': MEMBERS,
+      '/modules/?per_page=100': page([
+        {
+          id: 'a',
+          name: 'A',
+          status: 'in-progress',
+          lead: 'u1',
+          start_date: '2026-01-01',
+          target_date: '2026-02-01',
+        },
+      ]),
+      '/archived-modules/?per_page=100': page([
+        { id: 'b', name: 'B', status: 'cancelled', lead: 'nobody', description: 'old' },
+      ]),
+    });
+    expect(await reader.listModules()).toEqual([
+      {
+        sourceId: 'a',
+        name: 'A',
+        description: '',
+        status: 'in_progress',
+        leadEmail: 'ann@example.test',
+        startDate: '2026-01-01',
+        targetDate: '2026-02-01',
+      },
+      {
+        sourceId: 'b',
+        name: 'B',
+        description: 'old',
+        status: 'canceled',
+        leadEmail: null,
+        startDate: null,
+        targetDate: null,
+      },
+    ]);
+  });
+
+  it('puts type, milestone and module ids on an issue, walking modules once', async () => {
+    const seen: string[] = [];
+    const item = (id: string) => ({
+      id,
+      name: id,
+      sequence_id: 1,
+      description_html: '',
+      state: 's',
+      type_id: 't1',
+      milestone_id: 'm1',
+      created_at: 'c',
+      updated_at: 'u',
+    });
+    const reader = readerWithRoutes(
+      {
+        '/modules/?per_page=100': page([{ id: 'a', name: 'A' }]),
+        '/archived-modules/?per_page=100': page([{ id: 'b', name: 'B' }]),
+        '/modules/a/module-issues/?per_page=100': page([item('i1'), item('i2')]),
+        '/modules/b/module-issues/?per_page=100': page([item('i1')]),
+        '/work-items/i1/?expand=assignees,labels,state': item('i1'),
+        '/work-items/i2/?expand=assignees,labels,state': item('i2'),
+      },
+      seen,
+    );
+    const i1 = await reader.getIssue('i1');
+    const i2 = await reader.getIssue('i2');
+    expect(i1.moduleSourceIds).toEqual(['a', 'b']);
+    expect(i2.moduleSourceIds).toEqual(['a']);
+    expect(i1.typeSourceId).toBe('t1');
+    expect(i1.milestoneSourceId).toBe('m1');
+    expect(seen.filter((p) => p.startsWith('/modules/a/module-issues'))).toHaveLength(1);
+  });
+
+  it('maps a work log', async () => {
+    const reader = readerWithRoutes({
+      '/members/': MEMBERS,
+      '/work-items/i1/worklogs': [
+        {
+          id: 'w1',
+          duration: 90,
+          description: 'fix',
+          logged_by: 'u2',
+          created_at: '2026-04-05T10:00:00Z',
+        },
+        {
+          id: 'w2',
+          duration: 5,
+          description: '',
+          logged_by: 'x',
+          created_at: '2026-04-06T10:00:00Z',
+        },
+      ],
+    });
+    expect(await reader.listIssueWorklogs('i1')).toEqual([
+      {
+        sourceId: 'w1',
+        authorEmail: 'bob@example.test',
+        minutes: 90,
+        spentOn: '2026-04-05',
+        note: 'fix',
+      },
+      { sourceId: 'w2', authorEmail: null, minutes: 5, spentOn: '2026-04-06', note: null },
+    ]);
+  });
+
+  it('maps relations, swapping the after and blocked_by kinds', async () => {
+    const reader = readerWithRoutes({
+      '/work-items/x/relations/': {
+        blocking: [{ issue_id: 'a' }],
+        blocked_by: ['b'],
+        duplicate: [],
+        relates_to: [{ issue_id: 'c' }],
+        start_before: [{ issue_id: 'd' }],
+        start_after: [{ issue_id: 'e' }],
+        finish_before: [{ issue_id: 'f' }],
+        finish_after: [{ issue_id: 'g' }],
+      },
+    });
+    expect(await reader.listIssueRelations('x')).toEqual([
+      { kind: 'blocks', sourceIssueSourceId: 'x', targetIssueSourceId: 'a' },
+      { kind: 'blocks', sourceIssueSourceId: 'b', targetIssueSourceId: 'x' },
+      { kind: 'relates', sourceIssueSourceId: 'x', targetIssueSourceId: 'c' },
+      { kind: 'start_before', sourceIssueSourceId: 'x', targetIssueSourceId: 'd' },
+      { kind: 'start_before', sourceIssueSourceId: 'e', targetIssueSourceId: 'x' },
+      { kind: 'finish_before', sourceIssueSourceId: 'x', targetIssueSourceId: 'f' },
+      { kind: 'finish_before', sourceIssueSourceId: 'g', targetIssueSourceId: 'x' },
+    ]);
+  });
+});
+
+const PROPS = [
+  {
+    id: 'p-text',
+    name: 'Text',
+    property_type: 'TEXT',
+    settings: { display_format: 'single-line' },
+  },
+  {
+    id: 'p-md',
+    name: 'Notes',
+    display_name: 'Long notes',
+    property_type: 'TEXT',
+    settings: { display_format: 'multi-line' },
+  },
+  { id: 'p-num', name: 'Num', property_type: 'DECIMAL' },
+  { id: 'p-bool', name: 'Bool', property_type: 'BOOLEAN' },
+  { id: 'p-date', name: 'Date', property_type: 'DATETIME' },
+  { id: 'p-url', name: 'Url', property_type: 'URL' },
+  { id: 'p-mail', name: 'Mail', property_type: 'EMAIL' },
+  {
+    id: 'p-sel',
+    name: 'Sel',
+    property_type: 'OPTION',
+    options: [
+      { id: 'o2', name: 'Two', sort_order: 2 },
+      { id: 'o1', name: 'One', sort_order: 1 },
+    ],
+  },
+  { id: 'p-multi', name: 'Multi', property_type: 'OPTION', is_multi: true },
+  { id: 'p-user', name: 'Owner', property_type: 'RELATION', relation_type: 'USER' },
+  { id: 'p-issue', name: 'Link', property_type: 'RELATION', relation_type: 'ISSUE' },
+  { id: 'p-file', name: 'File', property_type: 'FILE' },
+];
+
+const V = (id: string) => `/work-items/i1/work-item-properties/${id}/values`;
+
+describe('PlaneReader custom fields', () => {
+  const routes = {
+    '/work-item-properties': PROPS,
+    '/work-item-properties/p-multi/options': [
+      { id: 'm1', name: 'Red', sort_order: 1 },
+      { id: 'm2', name: 'Blue', sort_order: 2 },
+    ],
+    '/members/': MEMBERS,
+  };
+
+  it('maps every property type and skips issue relations and files', async () => {
+    const fields = await readerWithRoutes(routes).listCustomFields();
+    expect(fields.map((f) => [f.sourceId, f.name, f.fieldType, f.options])).toEqual([
+      ['p-text', 'Text', 'text', []],
+      ['p-md', 'Long notes', 'markdown', []],
+      ['p-num', 'Num', 'number', []],
+      ['p-bool', 'Bool', 'boolean', []],
+      ['p-date', 'Date', 'date', []],
+      ['p-url', 'Url', 'url', []],
+      ['p-mail', 'Mail', 'text', []],
+      ['p-sel', 'Sel', 'select', ['One', 'Two']],
+      ['p-multi', 'Multi', 'multi_select', ['Red', 'Blue']],
+      ['p-user', 'Owner', 'member', []],
+    ]);
+  });
+
+  it('reads values only for listed properties, and a 404 is no value', async () => {
+    const seen: string[] = [];
+    const issue = {
+      id: 'i1',
+      name: 'i1',
+      sequence_id: 1,
+      description_html: '',
+      created_at: 'c',
+      updated_at: 'u',
+    };
+    const reader = readerWithRoutes(
+      {
+        ...routes,
+        '/modules/?per_page=100': page([]),
+        '/archived-modules/?per_page=100': page([]),
+        '/work-items/i1/?expand=assignees,labels,state': issue,
+        [V('p-text')]: { value: 'hello', value_type: 'text' },
+        [V('p-md')]: { value: '# hi', value_type: 'text' },
+        [V('p-num')]: { value: '3.5', value_type: 'decimal' },
+        [V('p-bool')]: { value: false, value_type: 'boolean' },
+        [V('p-date')]: { value: '2026-05-06T12:00:00+00:00', value_type: 'datetime' },
+        [V('p-url')]: { value: 'https://x.test', value_type: 'text' },
+        [V('p-sel')]: { value: 'o1', value_type: 'option' },
+        [V('p-multi')]: [
+          { value: 'm2', value_type: 'option' },
+          { value: 'm1', value_type: 'option' },
+        ],
+        [V('p-user')]: { value: 'u2', value_type: 'uuid' },
+      },
+      seen,
+    );
+    const { customFields } = await reader.getIssue('i1');
+    expect(customFields).toEqual([
+      { fieldSourceId: 'p-text', value: 'hello' },
+      { fieldSourceId: 'p-md', value: '# hi' },
+      { fieldSourceId: 'p-num', value: 3.5 },
+      { fieldSourceId: 'p-bool', value: false },
+      { fieldSourceId: 'p-date', value: '2026-05-06' },
+      { fieldSourceId: 'p-url', value: 'https://x.test' },
+      { fieldSourceId: 'p-sel', value: 'One' },
+      { fieldSourceId: 'p-multi', value: ['Blue', 'Red'] },
+      { fieldSourceId: 'p-user', value: 'bob@example.test' },
+    ]);
+    expect(seen).not.toContain(V('p-issue'));
+    expect(seen).not.toContain(V('p-file'));
+  });
+});
