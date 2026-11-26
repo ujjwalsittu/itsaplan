@@ -1621,7 +1621,7 @@ export async function setIssueModules(
   issueId: number,
   moduleIds: number[],
   actor?: ActivityActor,
-): Promise<void> {
+): Promise<boolean> {
   await assertIssueModules(projectId, moduleIds);
   const before = (
     await db
@@ -1632,18 +1632,23 @@ export async function setIssueModules(
   const next = [...new Set(moduleIds)];
   const added = next.filter((id) => !before.includes(id));
   const removed = before.filter((id) => !next.includes(id));
-  if (added.length === 0 && removed.length === 0) return;
+  if (added.length === 0 && removed.length === 0) return false;
 
-  if (removed.length)
-    await db
-      .delete(issueModule)
-      .where(and(eq(issueModule.issueId, issueId), inArray(issueModule.moduleId, removed)));
-  if (added.length)
-    await db.insert(issueModule).values(added.map((moduleId) => ({ issueId, moduleId })));
-  await db
-    .update(issue)
-    .set({ updatedAt: sql`now()` })
-    .where(eq(issue.id, issueId));
+  await db.transaction(async (tx) => {
+    if (removed.length)
+      await tx
+        .delete(issueModule)
+        .where(and(eq(issueModule.issueId, issueId), inArray(issueModule.moduleId, removed)));
+    if (added.length)
+      await tx
+        .insert(issueModule)
+        .values(added.map((moduleId) => ({ issueId, moduleId })))
+        .onConflictDoNothing();
+    await tx
+      .update(issue)
+      .set({ updatedAt: sql`now()` })
+      .where(eq(issue.id, issueId));
+  });
 
   const names = new Map(
     (
@@ -1665,6 +1670,7 @@ export async function setIssueModules(
     ],
     actor,
   );
+  return true;
 }
 
 // Replaces the issue's full label set (not an add/remove diff) and logs the

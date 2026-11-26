@@ -87,6 +87,7 @@ import {
 } from './worklogs';
 import { listIssueCycles } from './cycle-history';
 import { moveIssue } from './move';
+import { emitIssueEvent } from './webhook-payload';
 import {
   createAndLinkPullRequest,
   linkExistingPullRequest,
@@ -782,12 +783,15 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
       const issueId = params.issueId;
       const { labelIds, moduleIds, ...patch } = body;
       await assertIssueModules(projectId, moduleIds);
+      // Set before the update so its issue.updated event carries the final modules.
+      const modulesChanged = moduleIds
+        ? await setIssueModules(projectId, issueId, moduleIds, actorUserId)
+        : false;
       const issue = await updateIssue(issueId, patch, actorUserId);
       if (!issue) throw new HttpError(404, 'Issue not found');
-      if (moduleIds) {
-        await setIssueModules(projectId, issueId, moduleIds, actorUserId);
-        issue.moduleIds = [...new Set(moduleIds)].sort((a, b) => a - b);
-      }
+      // updateIssue emits nothing when the patch has no field of its own.
+      if (modulesChanged && Object.keys(patch).length === 0)
+        await emitIssueEvent('issue.updated', issue, actorUserId);
       if (labelIds) {
         await setIssueLabels(projectId, issueId, labelIds, actorUserId);
         issue.labelIds = labelIds;

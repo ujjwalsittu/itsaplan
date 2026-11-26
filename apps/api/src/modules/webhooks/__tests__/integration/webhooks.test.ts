@@ -486,6 +486,21 @@ describe('webhooks', () => {
       });
     });
 
+    it('sends issue.updated with the final modules when only the module set changes', async () => {
+      const { asOwner, columnId } = await setupOwnerProject();
+      const id = await createWebhook(asOwner, ['issue.updated']);
+      const mod = (await asOwner.projects({ projectKey: 'MKT' }).modules.post({ name: 'Checkout' }))
+        .data!;
+      const issue = (
+        await asOwner.projects({ projectKey: 'MKT' }).issues.post({ columnId, title: 'Task' })
+      ).data!;
+
+      await asOwner.issues({ issueId: issue.id }).patch({ moduleIds: [mod.id] });
+
+      const [payload] = await payloads(asOwner, id);
+      expect(payload.data).toMatchObject({ modules: [{ id: mod.id, name: 'Checkout' }] });
+    });
+
     it('marks an agent as the actor of what it does', async () => {
       const { asOwner, columnId } = await setupOwnerProject();
       const id = await createWebhook(asOwner, ['issue.created']);
