@@ -18,7 +18,9 @@ export type ImportEntityType =
   | 'custom_field'
   | 'issue_type'
   | 'initiative'
-  | 'worklog';
+  | 'worklog'
+  | 'milestone'
+  | 'module';
 
 export interface ImportEntityCount {
   discovered: number;

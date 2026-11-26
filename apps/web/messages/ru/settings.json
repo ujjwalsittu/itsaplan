@@ -654,7 +654,9 @@
       "custom_field": "Пользовательские поля",
       "issue_type": "Типы задач",
       "initiative": "Инициативы",
-      "worklog": "Учёт времени"
+      "worklog": "Учёт времени",
+      "milestone": "Вехи",
+      "module": "Модули"
     }
   },
   "issueTemplates": {

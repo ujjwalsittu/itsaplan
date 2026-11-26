@@ -7,6 +7,9 @@ import {
   cycle,
   issue,
   issueType,
+  milestone,
+  projectModule,
+  issueModule,
   issueWorklog,
   initiative,
   initiativeLabel,
@@ -50,6 +53,8 @@ import type {
   CanonicalChecklist,
   CanonicalIssueType,
   CanonicalInitiative,
+  CanonicalMilestone,
+  CanonicalModule,
   CanonicalWorklog,
 } from './canonical';
 import { AttachmentRejectedError } from './attachment-download';
@@ -263,6 +268,8 @@ export type ImportEntityType =
   | 'issue_type'
   | 'initiative'
   | 'worklog'
+  | 'milestone'
+  | 'module'
   | 'initiative_attachment';
 
 // Bulk id-only snapshot write for the Discover phase: rows start with no local
@@ -639,6 +646,7 @@ export async function createLocalIssueTypeAndRecord(
         .values({
           projectId,
           name: type.name,
+          isEpic: type.isEpic ?? false,
           position: sql<number>`(select coalesce(max(${issueType.position}), -1) + 1 from ${issueType} where ${eq(issueType.projectId, projectId)})`,
         })
         .returning({ id: issueType.id });
@@ -647,6 +655,83 @@ export async function createLocalIssueTypeAndRecord(
     await upsertImportRecordWith(tx, jobId, 'issue_type', sourceId, 'issue_type', typeId);
     return typeId;
   });
+}
+
+// A milestone of the same title is reused; milestone has no unique title to upsert against.
+export async function createLocalMilestoneAndRecord(
+  jobId: number,
+  projectId: number,
+  m: CanonicalMilestone,
+): Promise<number> {
+  return db.transaction(async (tx) => {
+    const [existing] = await tx
+      .select({ id: milestone.id })
+      .from(milestone)
+      .where(and(eq(milestone.projectId, projectId), eq(milestone.title, m.title)))
+      .orderBy(milestone.id)
+      .limit(1);
+    let milestoneId = existing?.id;
+    if (milestoneId == null) {
+      const [row] = await tx
+        .insert(milestone)
+        .values({
+          projectId,
+          title: m.title || '(untitled)',
+          description: m.description,
+          targetDate: m.targetDate,
+          position: sql<number>`(select coalesce(max(${milestone.position}), 0) + 1000 from ${milestone} where ${eq(milestone.projectId, projectId)})`,
+        })
+        .returning({ id: milestone.id });
+      milestoneId = row!.id;
+    }
+    await upsertImportRecordWith(tx, jobId, 'milestone', m.sourceId, 'milestone', milestoneId);
+    return milestoneId;
+  });
+}
+
+// A module of the same name is reused, matching project_module's unique(project_id, name).
+// A target date before the start date would break the table's date check, so it is dropped.
+export async function createLocalModuleAndRecord(
+  jobId: number,
+  projectId: number,
+  m: CanonicalModule,
+  leadUserId: string | null,
+): Promise<number> {
+  return db.transaction(async (tx) => {
+    const [existing] = await tx
+      .select({ id: projectModule.id })
+      .from(projectModule)
+      .where(and(eq(projectModule.projectId, projectId), eq(projectModule.name, m.name)));
+    let moduleId = existing?.id;
+    if (moduleId == null) {
+      const targetDate =
+        m.startDate && m.targetDate && m.targetDate < m.startDate ? null : m.targetDate;
+      const [row] = await tx
+        .insert(projectModule)
+        .values({
+          projectId,
+          name: m.name || '(untitled)',
+          description: m.description,
+          status: m.status,
+          leadUserId,
+          startDate: m.startDate,
+          targetDate,
+          position: sql<number>`(select coalesce(max(${projectModule.position}), 0) + 1000 from ${projectModule} where ${eq(projectModule.projectId, projectId)})`,
+        })
+        .returning({ id: projectModule.id });
+      moduleId = row!.id;
+    }
+    await upsertImportRecordWith(tx, jobId, 'module', m.sourceId, 'module', moduleId);
+    return moduleId;
+  });
+}
+
+export async function setIssueModules(issueId: number, moduleIds: number[]): Promise<void> {
+  if (moduleIds.length === 0) return;
+  await db
+    .insert(issueModule)
+    .values(moduleIds.map((moduleId) => ({ issueId, moduleId })))
+    .onConflictDoNothing();
 }
 
 export interface NewLocalInitiative {
@@ -751,6 +836,7 @@ export interface NewLocalIssue {
   columnId: number;
   typeId?: number | null;
   initiativeId?: number | null;
+  milestoneId?: number | null;
   cycleId: number | null;
   parentId: number | null;
   assigneeUserId: string | null;
@@ -847,6 +933,7 @@ export async function createLocalIssueAndRecord(
         columnId: input.columnId,
         typeId: input.typeId ?? null,
         initiativeId: input.initiativeId ?? null,
+        milestoneId: input.milestoneId ?? null,
         cycleId: input.cycleId,
         parentId,
         assigneeUserId: input.assigneeUserId,

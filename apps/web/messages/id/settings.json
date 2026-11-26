@@ -654,7 +654,9 @@
       "custom_field": "Kolom kustom",
       "issue_type": "Jenis issue",
       "initiative": "Inisiatif",
-      "worklog": "Catatan waktu"
+      "worklog": "Catatan waktu",
+      "milestone": "Milestone",
+      "module": "Modul"
     }
   },
   "issueTemplates": {

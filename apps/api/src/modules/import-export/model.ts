@@ -171,6 +171,8 @@ const CountsResponse = t.Object({
   issue_type: entityCount,
   initiative: entityCount,
   worklog: entityCount,
+  milestone: entityCount,
+  module: entityCount,
 });
 
 const ExportedComment = t.Object({

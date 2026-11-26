@@ -11,10 +11,11 @@ database: each job waits for a worker that reads it.
   (`CanonicalIssue`, `CanonicalState`, ...). Plain types, no logic. Besides the
   states, labels (with an optional group), cycles, custom fields of every type a
   project has, issues, checklists, comments, relations and attachments, a source
-  may bring issue types, initiatives (with their own attachments) and time
-  entries through the optional `SourceReader` methods, and an issue's estimate in
-  points or minutes. Create makes or reuses each by name, joins an issue to its
-  type and initiative, keeps a time entry only for an author matched with a
+  may bring issue types (with `isEpic`), initiatives (with their own attachments),
+  milestones, modules and time entries through the optional `SourceReader` methods, and an issue's estimate in
+  points or minutes. Create makes or reuses each by name (a milestone by title), joins an issue to its
+  type, initiative, milestone and modules, keeps a module lead only when the email matches a
+  project member, keeps a time entry only for an author matched with a
   project member, and turns on the project's estimate kinds and time log once an
   issue brings them.
 - `inline-attachments.ts` — a file embedded in a description, a comment or a

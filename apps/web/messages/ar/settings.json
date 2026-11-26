@@ -654,7 +654,9 @@
       "custom_field": "الحقول المخصصة",
       "issue_type": "أنواع المهام",
       "initiative": "المبادرات",
-      "worklog": "سجل الوقت"
+      "worklog": "سجل الوقت",
+      "milestone": "المعالم",
+      "module": "الوحدات"
     }
   },
   "issueTemplates": {

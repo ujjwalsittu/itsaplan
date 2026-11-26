@@ -654,7 +654,9 @@
       "custom_field": "自訂欄位",
       "issue_type": "工作項目類型",
       "initiative": "計畫",
-      "worklog": "工時記錄"
+      "worklog": "工時記錄",
+      "milestone": "里程碑",
+      "module": "模組"
     }
   },
   "issueTemplates": {

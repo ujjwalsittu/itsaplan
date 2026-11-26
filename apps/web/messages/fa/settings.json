@@ -654,7 +654,9 @@
       "custom_field": "فیلدهای سفارشی",
       "issue_type": "انواع تسک",
       "initiative": "ابتکارها",
-      "worklog": "گزارش کار"
+      "worklog": "گزارش کار",
+      "milestone": "نقاط عطف",
+      "module": "ماژول‌ها"
     }
   },
   "issueTemplates": {

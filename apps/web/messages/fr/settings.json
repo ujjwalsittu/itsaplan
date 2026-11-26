@@ -654,7 +654,9 @@
       "custom_field": "Champs personnalisés",
       "issue_type": "Types de tickets",
       "initiative": "Initiatives",
-      "worklog": "Temps passé"
+      "worklog": "Temps passé",
+      "milestone": "Jalons",
+      "module": "Modules"
     }
   },
   "issueTemplates": {

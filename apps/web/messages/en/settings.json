@@ -654,7 +654,9 @@
       "custom_field": "Custom fields",
       "issue_type": "Issue types",
       "initiative": "Initiatives",
-      "worklog": "Work logs"
+      "worklog": "Work logs",
+      "milestone": "Milestones",
+      "module": "Modules"
     }
   },
   "issueTemplates": {

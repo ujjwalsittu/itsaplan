@@ -1436,6 +1436,13 @@
       "when": 1795680520375,
       "tag": "0204_module_rev",
       "breakpoints": true
+    },
+    {
+      "idx": 205,
+      "version": "7",
+      "when": 1795684663279,
+      "tag": "0205_chunky_wolfsbane",
+      "breakpoints": true
     }
   ]
 }

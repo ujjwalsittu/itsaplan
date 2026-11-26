@@ -24,6 +24,33 @@ export interface CanonicalLabel {
 export interface CanonicalIssueType {
   sourceId: string;
   name: string;
+  // A new type takes it; a reused type of the same name keeps its own.
+  isEpic?: boolean;
+}
+
+// A dated checkpoint of the project. Issues join it through CanonicalIssue.milestoneSourceId.
+export interface CanonicalMilestone {
+  sourceId: string;
+  title: string;
+  description: string;
+  // 'YYYY-MM-DD'
+  targetDate: string | null;
+}
+
+export type CanonicalModuleStatus =
+  'backlog' | 'planned' | 'in_progress' | 'paused' | 'completed' | 'canceled';
+
+// A feature area that groups issues across cycles. Issues join it through
+// CanonicalIssue.moduleSourceIds. The lead is kept only when the email matches a project member.
+export interface CanonicalModule {
+  sourceId: string;
+  name: string;
+  description: string;
+  status: CanonicalModuleStatus;
+  leadEmail: string | null;
+  // 'YYYY-MM-DD'
+  startDate: string | null;
+  targetDate: string | null;
 }
 
 export interface CanonicalCycle {
@@ -123,7 +150,8 @@ export interface CanonicalComment {
 }
 
 export interface CanonicalRelation {
-  kind: 'blocks' | 'relates' | 'duplicates';
+  // start_before and finish_before are stored kinds: a source's "start after" is the swapped row.
+  kind: 'blocks' | 'relates' | 'duplicates' | 'start_before' | 'finish_before';
   sourceIssueSourceId: string;
   targetIssueSourceId: string;
 }
@@ -147,6 +175,8 @@ export interface CanonicalIssue {
   // Absent for a source without issue types or initiatives.
   typeSourceId?: string | null;
   initiativeSourceId?: string | null;
+  milestoneSourceId?: string | null;
+  moduleSourceIds?: string[];
   assigneeEmail: string | null;
   watcherEmails: string[];
   labelSourceIds: string[];

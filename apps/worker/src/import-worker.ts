@@ -54,6 +54,9 @@ import {
   findProjectMemberUserId,
   createLocalAttachmentAndRecord,
   createLocalIssueTypeAndRecord,
+  createLocalMilestoneAndRecord,
+  createLocalModuleAndRecord,
+  setIssueModules,
   createLocalInitiativeAndRecord,
   createLocalWorklogAndRecord,
   turnOnProjectTracking,
@@ -138,14 +141,17 @@ async function runDiscover(job: ClaimedImportJob, reader: SourceReader): Promise
   const cursor = job.cursor as Partial<DiscoverCursor>;
   if (cursor.subphase !== 'issues') {
     await saveImportJobSourceProject(job.id, await reader.describeSource());
-    const [states, labels, cycles, customFields, issueTypes, initiatives] = await Promise.all([
-      reader.listStates(),
-      reader.listLabels(),
-      reader.listCycles(),
-      reader.listCustomFields(),
-      reader.listIssueTypes?.() ?? [],
-      reader.listInitiatives?.() ?? [],
-    ]);
+    const [states, labels, cycles, customFields, issueTypes, initiatives, milestones, modules] =
+      await Promise.all([
+        reader.listStates(),
+        reader.listLabels(),
+        reader.listCycles(),
+        reader.listCustomFields(),
+        reader.listIssueTypes?.() ?? [],
+        reader.listInitiatives?.() ?? [],
+        reader.listMilestones?.() ?? [],
+        reader.listModules?.() ?? [],
+      ]);
     await insertDiscoveredIds(
       job.id,
       'state',
@@ -175,6 +181,16 @@ async function runDiscover(job: ClaimedImportJob, reader: SourceReader): Promise
       job.id,
       'initiative',
       initiatives.map((i) => i.sourceId),
+    );
+    await insertDiscoveredIds(
+      job.id,
+      'milestone',
+      milestones.map((m) => m.sourceId),
+    );
+    await insertDiscoveredIds(
+      job.id,
+      'module',
+      modules.map((m) => m.sourceId),
     );
     const next: DiscoverCursor = { subphase: 'issues', planeCursor: null };
     await saveImportJobCursor(job.id, next);
@@ -210,6 +226,8 @@ export async function runCreate(job: ClaimedImportJob, reader: SourceReader): Pr
   await materializeCustomFields(job, reader);
   await materializeIssueTypes(job, reader);
   await materializeInitiatives(job, reader);
+  await materializeMilestones(job, reader);
+  await materializeModules(job, reader);
 
   const cursor = job.cursor as Partial<RecordCursor>;
   const afterId = cursor.lastRecordId ?? 0;
@@ -281,7 +299,10 @@ async function materializeCustomFields(job: ClaimedImportJob, reader: SourceRead
 
 // Every record of the type not created yet, page after page: an issue that names one
 // is created after these, and never looks for it again.
-async function uncreatedRecords(jobId: number, entityType: 'issue_type' | 'initiative') {
+async function uncreatedRecords(
+  jobId: number,
+  entityType: 'issue_type' | 'initiative' | 'milestone' | 'module',
+) {
   const all = [];
   for (let afterId = 0; ;) {
     const page = await listUncreatedImportRecords(jobId, entityType, afterId, 1000);
@@ -321,10 +342,43 @@ async function materializeInitiatives(job: ClaimedImportJob, reader: SourceReade
   }
 }
 
+async function materializeMilestones(job: ClaimedImportJob, reader: SourceReader): Promise<void> {
+  const pending = await uncreatedRecords(job.id, 'milestone');
+  if (pending.length === 0 || !reader.listMilestones) return;
+  const milestones = new Map((await reader.listMilestones()).map((m) => [m.sourceId, m]));
+  for (const record of pending) {
+    const item = milestones.get(record.sourceId);
+    if (item) await createLocalMilestoneAndRecord(job.id, job.projectId, item);
+  }
+}
+
+async function materializeModules(job: ClaimedImportJob, reader: SourceReader): Promise<void> {
+  const pending = await uncreatedRecords(job.id, 'module');
+  if (pending.length === 0 || !reader.listModules) return;
+  const modules = new Map((await reader.listModules()).map((m) => [m.sourceId, m]));
+  for (const record of pending) {
+    const item = modules.get(record.sourceId);
+    if (!item) continue;
+    const leadUserId = item.leadEmail
+      ? await findProjectMemberUserId(job.projectId, item.leadEmail)
+      : null;
+    await createLocalModuleAndRecord(job.id, job.projectId, item, leadUserId);
+  }
+}
+
 async function localLabelIds(jobId: number, sourceIds: string[]): Promise<number[]> {
   const ids: number[] = [];
   for (const sourceId of sourceIds) {
     const record = await findImportRecord(jobId, 'label', sourceId);
+    if (record?.localId != null) ids.push(record.localId);
+  }
+  return ids;
+}
+
+async function localModuleIds(jobId: number, sourceIds: string[]): Promise<number[]> {
+  const ids: number[] = [];
+  for (const sourceId of sourceIds) {
+    const record = await findImportRecord(jobId, 'module', sourceId);
     if (record?.localId != null) ids.push(record.localId);
   }
   return ids;
@@ -374,12 +428,16 @@ async function createOneIssue(
     const initiativeRecord = canonical.initiativeSourceId
       ? await findImportRecord(job.id, 'initiative', canonical.initiativeSourceId)
       : null;
+    const milestoneRecord = canonical.milestoneSourceId
+      ? await findImportRecord(job.id, 'milestone', canonical.milestoneSourceId)
+      : null;
 
     localId = await createLocalIssueAndRecord(job.id, sourceId, String(canonical.sequenceId), {
       projectId: job.projectId,
       columnId,
       typeId: typeRecord?.localId ?? null,
       initiativeId: initiativeRecord?.localId ?? null,
+      milestoneId: milestoneRecord?.localId ?? null,
       cycleId: cycleRecord?.localId ?? null,
       parentId: parentRecord?.localId ?? null,
       assigneeUserId,
@@ -397,6 +455,7 @@ async function createOneIssue(
   }
   const labelIds = await localLabelIds(job.id, canonical.labelSourceIds);
   if (labelIds.length) await setIssueLabels(localId, labelIds);
+  await setIssueModules(localId, await localModuleIds(job.id, canonical.moduleSourceIds ?? []));
 
   await addWatchers(job, localId, canonical.watcherEmails);
   await setCustomFieldValues(job, localId, canonical.customFields);
@@ -532,7 +591,7 @@ async function createComments(
 // moment it ran, so a sub-issue processed before its parent existed was left
 // with no parent — by Link, every issue in the job has been created.
 
-async function runLink(job: ClaimedImportJob, reader: SourceReader): Promise<void> {
+export async function runLink(job: ClaimedImportJob, reader: SourceReader): Promise<void> {
   const cursor = job.cursor as Partial<RecordCursor>;
   const afterId = cursor.lastRecordId ?? 0;
   const pending = await listCreatedImportRecords(job.id, 'issue', afterId, ISSUES_PER_TICK);

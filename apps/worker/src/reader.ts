@@ -3,6 +3,8 @@ import type {
   CanonicalLabel,
   CanonicalIssueType,
   CanonicalInitiative,
+  CanonicalMilestone,
+  CanonicalModule,
   CanonicalWorklog,
   CanonicalCycle,
   CanonicalCustomField,
@@ -63,7 +65,7 @@ export interface SourceProject {
 // - relations, comments and attachments are not part of the main issue
 //   payload for Plane, and are unpaginated per-issue lists there too, so they
 //   are fetched one issue at a time rather than walked as their own pages.
-// - issue types, initiatives and worklogs are read only from a source that has
+// - issue types, initiatives, milestones, modules and worklogs are read only from a source that has
 //   them; the others leave the methods out.
 // - describeSource is read once, as Discover starts.
 export interface SourceReader {
@@ -74,6 +76,8 @@ export interface SourceReader {
   listCustomFields(): Promise<CanonicalCustomField[]>;
   listIssueTypes?(): Promise<CanonicalIssueType[]>;
   listInitiatives?(): Promise<CanonicalInitiative[]>;
+  listMilestones?(): Promise<CanonicalMilestone[]>;
+  listModules?(): Promise<CanonicalModule[]>;
   listIssues(cursor: string | null): Promise<Page<CanonicalIssue>>;
   getIssue(sourceId: string): Promise<CanonicalIssue>;
   listIssueRelations(issueSourceId: string): Promise<CanonicalRelation[]>;

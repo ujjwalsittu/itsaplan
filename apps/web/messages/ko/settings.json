@@ -654,7 +654,9 @@
       "custom_field": "사용자 지정 필드",
       "issue_type": "이슈 유형",
       "initiative": "이니셔티브",
-      "worklog": "작업 시간"
+      "worklog": "작업 시간",
+      "milestone": "마일스톤",
+      "module": "모듈"
     }
   },
   "issueTemplates": {

@@ -654,7 +654,9 @@
       "custom_field": "Özel alanlar",
       "issue_type": "İş türleri",
       "initiative": "Girişimler",
-      "worklog": "Zaman günlüğü"
+      "worklog": "Zaman günlüğü",
+      "milestone": "Kilometre taşları",
+      "module": "Modüller"
     }
   },
   "issueTemplates": {

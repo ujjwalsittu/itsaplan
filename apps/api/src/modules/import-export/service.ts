@@ -26,6 +26,8 @@ export const IMPORT_ENTITY_TYPES = [
   'issue_type',
   'initiative',
   'worklog',
+  'milestone',
+  'module',
 ] as const;
 export type ImportEntityType = (typeof IMPORT_ENTITY_TYPES)[number];
 

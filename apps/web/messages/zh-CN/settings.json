@@ -654,7 +654,9 @@
       "custom_field": "自定义字段",
       "issue_type": "工作项类型",
       "initiative": "计划",
-      "worklog": "工时记录"
+      "worklog": "工时记录",
+      "milestone": "里程碑",
+      "module": "模块"
     }
   },
   "issueTemplates": {

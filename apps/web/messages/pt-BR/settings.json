@@ -654,7 +654,9 @@
       "custom_field": "Campos personalizados",
       "issue_type": "Tipos de issue",
       "initiative": "Iniciativas",
-      "worklog": "Registro de tempo"
+      "worklog": "Registro de tempo",
+      "milestone": "Marcos",
+      "module": "Módulos"
     }
   },
   "issueTemplates": {
