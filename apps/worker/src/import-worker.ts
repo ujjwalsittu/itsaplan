@@ -600,9 +600,11 @@ export async function runLink(job: ClaimedImportJob, reader: SourceReader): Prom
     return;
   }
   for (const record of pending) {
-    const canonical = await reader.getIssue(record.sourceId);
-    if (canonical.parentSourceId) {
-      const parentRecord = await findImportRecord(job.id, 'issue', canonical.parentSourceId);
+    const parentSourceId = reader.getIssueParentId
+      ? await reader.getIssueParentId(record.sourceId)
+      : (await reader.getIssue(record.sourceId)).parentSourceId;
+    if (parentSourceId) {
+      const parentRecord = await findImportRecord(job.id, 'issue', parentSourceId);
       if (parentRecord?.localId != null) {
         await setIssueParentIfUnset(job.projectId, record.localId, parentRecord.localId);
       }

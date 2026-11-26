@@ -312,6 +312,26 @@ describe('milestones, modules and epic types in Create', () => {
     expect(links.map((l) => l.kind).sort()).toEqual(['finish_before', 'start_before']);
   });
 
+  it('Link reads the parent through getIssueParentId when the reader has it', async () => {
+    const job = await makeJob();
+    const issues = [
+      canonicalIssue('i-child', 'Child', { parentSourceId: 'i-parent' }),
+      canonicalIssue('i-parent', 'Parent'),
+    ];
+    await insertDiscoveredIds(job.id, 'issue', ['i-child', 'i-parent']);
+    await runCreate(job, readerFor(issues));
+    const linkReader = readerFor(issues, {
+      getIssue: async () => {
+        throw new Error('Link must not re-read the whole issue');
+      },
+      getIssueParentId: async (id) => issues.find((i) => i.sourceId === id)!.parentSourceId,
+    });
+    await runLink({ ...job, phase: 'link', cursor: {} }, linkReader);
+    const made = await db.select().from(issue).where(eq(issue.projectId, job.projectId));
+    const byTitle = new Map(made.map((i) => [i.title, i]));
+    expect(byTitle.get('Child')!.parentId).toBe(byTitle.get('Parent')!.id);
+  });
+
   it('a reader without listMilestones and listModules imports the rest', async () => {
     const job = await makeJob();
     const issues = [canonicalIssue('i-1', 'Plain')];

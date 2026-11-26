@@ -562,4 +562,24 @@ describe('PlaneReader custom fields', () => {
     expect(seen).not.toContain(V('p-issue'));
     expect(seen).not.toContain(V('p-file'));
   });
+
+  it('reads the parent without reading values', async () => {
+    const seen: string[] = [];
+    const reader = readerWithRoutes(
+      {
+        ...routes,
+        '/work-items/i1/?expand=assignees,labels,state': {
+          id: 'i1',
+          sequence_id: 1,
+          description_html: '',
+          parent: 'i0',
+          created_at: 'c',
+          updated_at: 'u',
+        },
+      },
+      seen,
+    );
+    expect(await reader.getIssueParentId('i1')).toBe('i0');
+    expect(seen).toEqual(['/work-items/i1/?expand=assignees,labels,state']);
+  });
 });

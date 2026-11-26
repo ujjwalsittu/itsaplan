@@ -80,6 +80,9 @@ export interface SourceReader {
   listModules?(): Promise<CanonicalModule[]>;
   listIssues(cursor: string | null): Promise<Page<CanonicalIssue>>;
   getIssue(sourceId: string): Promise<CanonicalIssue>;
+  // The parent alone, for Link: a source whose getIssue costs more requests (Plane reads
+  // custom field values) offers it. Link falls back to getIssue.
+  getIssueParentId?(sourceId: string): Promise<string | null>;
   listIssueRelations(issueSourceId: string): Promise<CanonicalRelation[]>;
   listIssueComments(issueSourceId: string): Promise<CanonicalComment[]>;
   listIssueAttachments(issueSourceId: string): Promise<CanonicalAttachment[]>;

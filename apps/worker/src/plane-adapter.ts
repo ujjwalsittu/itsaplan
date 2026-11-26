@@ -350,12 +350,15 @@ export class PlaneReader implements SourceReader {
   }
 
   async getIssue(sourceId: string): Promise<CanonicalIssue> {
-    const raw = await this.getJson<PlaneWorkItem>(
-      `/work-items/${sourceId}/?expand=assignees,labels,state`,
-    );
+    const raw = await this.workItem(sourceId);
     const issue = mapWorkItem(raw, (await this.moduleIds()).get(raw.id) ?? []);
     issue.customFields = await this.customFieldValues(raw.id);
     return issue;
+  }
+
+  async getIssueParentId(sourceId: string): Promise<string | null> {
+    const raw = await this.workItem(sourceId);
+    return raw.parent_id ?? raw.parent ?? null;
   }
 
   async listIssueTypes(): Promise<CanonicalIssueType[]> {
@@ -517,6 +520,10 @@ export class PlaneReader implements SourceReader {
       );
     }
     return this.membersPromise;
+  }
+
+  private workItem(sourceId: string): Promise<PlaneWorkItem> {
+    return this.getJson<PlaneWorkItem>(`/work-items/${sourceId}/?expand=assignees,labels,state`);
   }
 
   // Fork-only endpoints answer 404 on an upstream Plane.
