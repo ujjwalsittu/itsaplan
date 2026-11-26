@@ -501,6 +501,36 @@ describe('webhooks', () => {
       expect(payload.data).toMatchObject({ modules: [{ id: mod.id, name: 'Checkout' }] });
     });
 
+    it('sends issue.updated for each issue a module route adds or removes', async () => {
+      const { asOwner, columnId } = await setupOwnerProject();
+      const id = await createWebhook(asOwner, ['issue.updated']);
+      const modules = asOwner.projects({ projectKey: 'MKT' }).modules;
+      const checkout = (await modules.post({ name: 'Checkout' })).data!;
+      const search = (await modules.post({ name: 'Search' })).data!;
+      const issues = asOwner.projects({ projectKey: 'MKT' }).issues;
+      const one = (await issues.post({ columnId, title: 'One' })).data!;
+      const two = (await issues.post({ columnId, title: 'Two' })).data!;
+      await asOwner.issues({ issueId: one.id }).patch({ moduleIds: [search.id] });
+
+      await asOwner.modules({ moduleId: checkout.id }).issues.post({ issueIds: [one.id, two.id] });
+      await asOwner.modules({ moduleId: checkout.id }).issues.post({ issueIds: [one.id] });
+      await asOwner.modules({ moduleId: search.id }).issues({ issueId: one.id }).delete();
+
+      const [removed, addedB, addedA] = await payloads(asOwner, id);
+      expect(removed!.data).toMatchObject({
+        id: one.id,
+        modules: [{ id: checkout.id, name: 'Checkout' }],
+      });
+      const added = [addedA!.data, addedB!.data].sort(
+        (a, b) => (a.id as number) - (b.id as number),
+      );
+      expect(added).toMatchObject([
+        { id: one.id, modules: expect.arrayContaining([{ id: checkout.id, name: 'Checkout' }]) },
+        { id: two.id, modules: [{ id: checkout.id, name: 'Checkout' }] },
+      ]);
+      expect((await payloads(asOwner, id)).length).toBe(4);
+    });
+
     it('marks an agent as the actor of what it does', async () => {
       const { asOwner, columnId } = await setupOwnerProject();
       const id = await createWebhook(asOwner, ['issue.created']);

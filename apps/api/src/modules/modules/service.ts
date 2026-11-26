@@ -5,6 +5,8 @@ import { projectRefSql } from '#modules/teams/ref';
 import { progressColumns, toProgress, type Progress } from '#shared/progress';
 import { assertAssignableMember } from '#modules/members/service';
 import { recordActivityForIssues, textSide, type ActivityActor } from '#modules/issues/activity';
+import { getIssues } from '#modules/issues/service';
+import { emitIssueEvents } from '#modules/issues/webhook-payload';
 
 // Data access for modules: feature areas of a project that group issues across cycles.
 // Issues join one or more through issue_module. Status is stored; progress is derived
@@ -239,6 +241,7 @@ export async function addIssuesToModule(
       .set({ updatedAt: sql`now()` })
       .where(inArray(issue.id, addedIds));
     await recordActivityForIssues(addedIds, { action: 'modules', to: textSide(mod.name) }, actor);
+    await emitIssueEvents(mod.projectId, 'issue.updated', () => getIssues(addedIds), actor);
   }
   return addedIds.length;
 }
@@ -255,7 +258,7 @@ export async function removeIssueFromModule(
     .returning({ issueId: issueModule.issueId });
   if (removed.length === 0) return;
   const [mod] = await db
-    .select({ name: projectModule.name })
+    .select({ name: projectModule.name, projectId: projectModule.projectId })
     .from(projectModule)
     .where(eq(projectModule.id, moduleId));
   await db
@@ -263,4 +266,5 @@ export async function removeIssueFromModule(
     .set({ updatedAt: sql`now()` })
     .where(eq(issue.id, issueId));
   await recordActivityForIssues([issueId], { action: 'modules', from: textSide(mod?.name) }, actor);
+  if (mod) await emitIssueEvents(mod.projectId, 'issue.updated', () => getIssues([issueId]), actor);
 }
