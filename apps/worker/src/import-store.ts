@@ -667,11 +667,12 @@ export async function createLocalMilestoneAndRecord(
   projectId: number,
   m: CanonicalMilestone,
 ): Promise<number> {
+  const title = m.title.trim() || '(untitled)';
   return db.transaction(async (tx) => {
     const [existing] = await tx
       .select({ id: milestone.id })
       .from(milestone)
-      .where(and(eq(milestone.projectId, projectId), eq(milestone.title, m.title)))
+      .where(and(eq(milestone.projectId, projectId), eq(milestone.title, title)))
       .orderBy(milestone.id)
       .limit(1);
     let milestoneId = existing?.id;
@@ -680,7 +681,7 @@ export async function createLocalMilestoneAndRecord(
         .insert(milestone)
         .values({
           projectId,
-          title: m.title || '(untitled)',
+          title,
           description: m.description,
           targetDate: m.targetDate,
           position: sql<number>`(select coalesce(max(${milestone.position}), 0) + 1000 from ${milestone} where ${eq(milestone.projectId, projectId)})`,
@@ -701,11 +702,12 @@ export async function createLocalModuleAndRecord(
   m: CanonicalModule,
   leadUserId: string | null,
 ): Promise<number> {
+  const name = m.name.trim() || '(untitled)';
   return db.transaction(async (tx) => {
     const [existing] = await tx
       .select({ id: projectModule.id })
       .from(projectModule)
-      .where(and(eq(projectModule.projectId, projectId), eq(projectModule.name, m.name)));
+      .where(and(eq(projectModule.projectId, projectId), eq(projectModule.name, name)));
     let moduleId = existing?.id;
     if (moduleId == null) {
       const targetDate =
@@ -714,7 +716,7 @@ export async function createLocalModuleAndRecord(
         .insert(projectModule)
         .values({
           projectId,
-          name: m.name || '(untitled)',
+          name,
           description: m.description,
           status: m.status,
           leadUserId,

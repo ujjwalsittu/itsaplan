@@ -261,6 +261,32 @@ describe('milestones, modules and epic types in Create', () => {
     expect(made).toHaveLength(2);
   });
 
+  it('an empty milestone or module name is stored and matched as (untitled)', async () => {
+    const job = await makeJob();
+    await insertDiscoveredIds(job.id, 'milestone', ['m-a', 'm-b']);
+    await insertDiscoveredIds(job.id, 'module', ['mod-a', 'mod-b']);
+    await runCreate(
+      job,
+      readerFor([], {
+        listMilestones: async () => [
+          { ...M2, sourceId: 'm-a', title: '' },
+          { ...M2, sourceId: 'm-b', title: '  ' },
+        ],
+        listModules: async () => [moduleOf('mod-a', ''), moduleOf('mod-b', ' ')],
+      }),
+    );
+    const milestones = await db
+      .select()
+      .from(milestone)
+      .where(eq(milestone.projectId, job.projectId));
+    const modules = await db
+      .select()
+      .from(projectModule)
+      .where(eq(projectModule.projectId, job.projectId));
+    expect(milestones.map((m) => m.title)).toEqual(['(untitled)']);
+    expect(modules.map((m) => m.name)).toEqual(['(untitled)']);
+  });
+
   it('an epic issue type keeps is_epic and a reused type keeps its own', async () => {
     const job = await makeJob();
     await db.insert(issueType).values({ projectId: job.projectId, name: 'Story', isEpic: false });
