@@ -55,6 +55,7 @@ export type ActivityAction =
   | 'estimate'
   | 'type'
   | 'cycle'
+  | 'milestone'
   | 'start_date'
   | 'due_date'
   | 'label_add'

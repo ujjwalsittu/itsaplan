@@ -81,6 +81,13 @@ export function useActivityText() {
         return {
           line: from ? rich('cycleMoved', { from, to }) : rich('cycleSet', { cycle: to }),
         };
+      case 'milestone':
+        if (!to) return { line: rich('milestoneRemoved', { milestone: from ?? '' }) };
+        return {
+          line: from
+            ? rich('milestoneMoved', { from, to })
+            : rich('milestoneSet', { milestone: to }),
+        };
       case 'estimate': {
         // The value arrives formatted, unlike a date or a priority.
         const kind = subject === 'time' ? 'Time' : 'Points';

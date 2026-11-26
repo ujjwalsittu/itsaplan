@@ -1,5 +1,5 @@
 import { Fragment, type ReactNode } from 'react';
-import { RefreshCw, Target } from 'lucide-react';
+import { Flag, RefreshCw, Target } from 'lucide-react';
 import type { CustomField } from '@/lib/api/endpoints/customFields';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import type {
@@ -19,6 +19,7 @@ import StatusSelect from '@/components/common/fields/StatusSelect';
 import TypeSelect from '@/components/common/fields/TypeSelect';
 import InitiativeSelect from '../fields/InitiativeSelect';
 import CycleSelect from '../fields/CycleSelect';
+import { useMilestoneOptionsQuery } from '@/services/milestones.service';
 import MilestoneSelect from '../fields/MilestoneSelect';
 import CycleHistoryBadge from '../fields/CycleHistoryBadge';
 import EstimatePill from '../fields/EstimatePill';
@@ -81,6 +82,9 @@ export default function IssueProperties({
   groupsOpen: { isOpen: (key: string) => boolean; toggle: (key: string) => void };
 }) {
   const t = useTranslations('issue.fields');
+  const milestoneTitle = useMilestoneOptionsQuery(
+    readOnly && issue.milestoneId != null ? project.project.ref : null,
+  ).data?.find((m) => m.id === issue.milestoneId)?.title;
   const hasMembers =
     assignableMembers(project.assignees).length > 0 || issue.assigneeUserId != null;
   const hasAgents = project.assignees.some((a) => a.kind === 'agent');
@@ -212,13 +216,22 @@ export default function IssueProperties({
           </IssuePropertyRow>
         ),
 
-        project.project.cyclesEnabled && !readOnly && (
+        (!readOnly || issue.milestoneId != null) && (
           <IssuePropertyRow key="milestone" label={t('milestone')}>
-            <MilestoneSelect
-              projectKey={project.project.ref}
-              value={issue.milestoneId}
-              onChange={(id) => onPatch({ milestoneId: id })}
-            />
+            {readOnly ? (
+              <ReadOnlyPill>
+                <Pill active>
+                  <Flag />
+                  <span className="truncate">{milestoneTitle ?? t('milestone')}</span>
+                </Pill>
+              </ReadOnlyPill>
+            ) : (
+              <MilestoneSelect
+                projectKey={project.project.ref}
+                value={issue.milestoneId}
+                onChange={(id) => onPatch({ milestoneId: id })}
+              />
+            )}
           </IssuePropertyRow>
         ),
 

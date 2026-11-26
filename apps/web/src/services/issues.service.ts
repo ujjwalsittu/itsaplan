@@ -251,8 +251,8 @@ export function useUpdateIssue(projectKey: string | null) {
 
 // An issue write changes its initiative's progress/health and activity, and the
 // initiatives list shows that progress. The same holds for the cycle it is planned
-// into and the milestone it counts toward. The mutations do not know either id, so they invalidate by prefix; only
-// active queries refetch.
+// into and the milestone it counts toward. The mutations do not know either id, so they
+// invalidate by prefix; only active queries refetch.
 function invalidateGroupings(qc: ReturnType<typeof useQueryClient>) {
   void qc.invalidateQueries({ queryKey: qk.anyInitiative });
   void qc.invalidateQueries({ queryKey: qk.anyInitiativeFeed });

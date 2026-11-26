@@ -423,13 +423,11 @@ export default function NewIssueModal({
             <CycleSelect projectKey={project.project.ref} value={cycle} onChange={setCycle} />
           )}
 
-          {project.project.cyclesEnabled && (
-            <MilestoneSelect
-              projectKey={project.project.ref}
-              value={milestoneId}
-              onChange={setMilestoneId}
-            />
-          )}
+          <MilestoneSelect
+            projectKey={project.project.ref}
+            value={milestoneId}
+            onChange={setMilestoneId}
+          />
 
           {project.labels.length > 0 && (
             <LabelsSelect
