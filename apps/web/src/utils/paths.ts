@@ -133,6 +133,11 @@ export const cyclesViewPath = (ref: string, view: CyclesView) => `${cyclesPath(r
 // A layout is a word and a cycle is a number, so both sit directly under /cycles.
 export const cyclePath = (ref: string, cycleId: number) => `${cyclesPath(ref)}/${cycleId}`;
 
+export const milestonesPath = (ref: string) => `${projectPath(ref)}/milestones`;
+
+export const milestonePath = (ref: string, milestoneId: number) =>
+  `${milestonesPath(ref)}/${milestoneId}`;
+
 // Where the app root sends the user, from their start page preference. The section
 // opens in the project they were last in (see app/page.tsx).
 export const startPagePath = (ref: string, startPage: StartPage) => {

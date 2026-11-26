@@ -12,6 +12,7 @@ const SECTION_LABELS = {
   dashboards: 'dashboards',
   initiatives: 'initiatives',
   cycles: 'cycles',
+  milestones: 'milestones',
   docs: 'documents',
   notes: 'notes',
   members: 'members',

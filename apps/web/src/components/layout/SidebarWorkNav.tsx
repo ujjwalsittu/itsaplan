@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl';
 import {
   BookOpenText,
   Inbox,
+  Flag,
   LayoutDashboard,
   RefreshCw,
   SquareKanban,
@@ -17,6 +18,7 @@ import {
   inboxPath,
   initiativePath,
   initiativesPath,
+  milestonesPath,
   notesPath,
   projectPath,
   viewPath,
@@ -172,6 +174,15 @@ export default function SidebarWorkNav({
               icon={RefreshCw}
               label={t('cycles')}
               active={pathname.includes('/cycles')}
+              disabled={disabled}
+            />
+          )}
+          {features.cycles && can('cycles', 'read') && (
+            <SidebarNavItem
+              href={projectKey ? milestonesPath(projectKey) : '#'}
+              icon={Flag}
+              label={t('milestones')}
+              active={pathname.includes('/milestones')}
               disabled={disabled}
             />
           )}

@@ -1,0 +1,32 @@
+{
+  "title": "Milestones",
+  "newMilestone": "New milestone",
+  "status": {
+    "upcoming": "Upcoming",
+    "overdue": "Overdue",
+    "completed": "Completed"
+  },
+  "emptyTitle": "No milestones yet",
+  "emptyDescription": "A milestone is a dated checkpoint. Issues count toward it as they are completed.",
+  "options": "Milestone options",
+  "notFound": "Milestone not found.",
+  "target": "Target {date}",
+  "noTargetDate": "No target date",
+  "form": {
+    "editTitle": "Edit milestone",
+    "newTitle": "New milestone",
+    "title": "Title",
+    "description": "Description",
+    "descriptionPlaceholder": "What does this milestone mark?",
+    "targetDate": "Target date",
+    "create": "Create milestone",
+    "created": "Milestone created",
+    "saved": "Milestone saved",
+    "saveFailed": "Could not save the milestone"
+  },
+  "delete": {
+    "title": "Delete milestone",
+    "description": "{milestone} will be deleted. {count, plural, =0 {No issues are linked to it.} one {# linked issue stays in the project without a milestone.} other {# linked issues stay in the project without a milestone.}}",
+    "deleted": "Milestone deleted"
+  }
+}

@@ -327,6 +327,13 @@ export const qk = {
   cycle: (id: number) => ['cycle', id] as const,
   anyCycles: ['cycles'] as const,
   anyCycle: ['cycle'] as const,
+  // Milestones follow the cycles' shape: issue mutations invalidate both prefixes,
+  // since assigning an issue moves a milestone's progress.
+  milestones: (projectKey: string) => ['milestones', projectKey] as const,
+  milestoneOptions: (projectKey: string) => ['milestones', projectKey, 'options'] as const,
+  milestone: (id: number) => ['milestone', id] as const,
+  anyMilestones: ['milestones'] as const,
+  anyMilestone: ['milestone'] as const,
   attachments: (id: number) => ['attachments', id] as const,
   initiativeAttachments: (id: number) => ['initiativeAttachments', id] as const,
   // The time entries of one issue. Their sum comes with the issue, so a write

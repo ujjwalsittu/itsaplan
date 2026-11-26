@@ -41,6 +41,9 @@ export interface Issue {
   // The cycle this issue is planned into, expanded to id + name for rendering, or
   // null. Set through updateIssue by cycleId.
   cycle: CycleRef | null;
+  // The milestone this issue counts toward, or null. Set through updateIssue by
+  // milestoneId; the title comes from the milestone options.
+  milestoneId: number | null;
   assigneeUserId: string | null;
   delegateUserId: string | null;
   columnId: number;
@@ -263,6 +266,7 @@ export interface NewIssueInput {
   typeId?: number | null;
   initiativeId?: number | null;
   cycleId?: number | null;
+  milestoneId?: number | null;
   assigneeUserId?: string | null;
   delegateUserId?: string | null;
   columnId: number;
@@ -284,6 +288,7 @@ export interface BulkIssuePatch {
   typeId?: number | null;
   initiativeId?: number | null;
   cycleId?: number | null;
+  milestoneId?: number | null;
   assigneeUserId?: string | null;
   delegateUserId?: string | null;
   priority?: string | null;
@@ -300,6 +305,7 @@ export interface IssuePatch {
   parentId?: number | null;
   initiativeId?: number | null;
   cycleId?: number | null;
+  milestoneId?: number | null;
   assigneeUserId?: string | null;
   delegateUserId?: string | null;
   title?: string;

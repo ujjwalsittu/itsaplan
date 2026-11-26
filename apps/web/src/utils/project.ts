@@ -47,6 +47,7 @@ export type NewIssueDefaults = Partial<
     | 'typeId'
     | 'initiativeId'
     | 'cycleId'
+    | 'milestoneId'
     | 'assigneeUserId'
     | 'delegateUserId'
     | 'priority'
@@ -98,6 +99,7 @@ export function newIssueInput(
         : defaults.typeId,
     initiativeId: defaults.initiativeId ?? null,
     cycleId: project.plannedCycles.find((c) => c.id === defaults.cycleId)?.id ?? null,
+    milestoneId: defaults.milestoneId ?? null,
     assigneeUserId,
     delegateUserId: defaults.delegateUserId ?? null,
     priority: defaults.priority ?? null,
@@ -158,6 +160,7 @@ export function defaultsFromFilters(
     typeId: pinnedId('type'),
     initiativeId: pinnedEntity('initiative', planned.initiatives),
     cycleId: pinnedEntity('cycle', planned.cycles),
+    milestoneId: pinnedId('milestone'),
     assigneeUserId: pinnedText('assignee'),
     delegateUserId: pinnedText('delegate'),
     priority: pinnedText('priority'),
