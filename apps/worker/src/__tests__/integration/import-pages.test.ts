@@ -7,6 +7,7 @@ import {
   project,
   projectColumn,
   projectDocument,
+  projectDocumentMember,
   issue,
   issueAttachment,
   importJob,
@@ -18,6 +19,7 @@ import { getObject } from '@repo/storage';
 import {
   createLocalIssueAndRecord,
   insertDiscoveredIds,
+  setPageParentIfUnset,
   type ClaimedImportJob,
 } from '../../import-store';
 import { runAttachments, runCreate, runRewrite } from '../../import-worker';
@@ -193,7 +195,7 @@ describe('Plane pages', () => {
       ownerId,
     ]);
     expect([byTitle.get('Nobody')!.isPrivate, byTitle.get('Nobody')!.ownerUserId]).toEqual([
-      false,
+      true,
       creatorId,
     ]);
     const [row] = await db.select().from(importJob).where(eq(importJob.id, job.id));
@@ -223,6 +225,83 @@ describe('Plane pages', () => {
 
     const docs = await docsOf(first.job.projectId);
     expect(docs.map((d) => d.title).sort()).toEqual(['Guide', 'Guide', 'Handbook']);
+  });
+
+  it('a hand-written page is never reused, re-parented or used as a parent', async () => {
+    const { job } = await makeJob();
+    const otherId = await addMember(job.projectId, `other-${job.id}@example.test`);
+    const [secret] = await db
+      .insert(projectDocument)
+      .values({
+        projectId: job.projectId,
+        title: 'Handbook',
+        content: 'mine',
+        isPrivate: true,
+        ownerUserId: otherId,
+      })
+      .returning();
+    const [notes] = await db
+      .insert(projectDocument)
+      .values({ projectId: job.projectId, title: 'Notes', content: 'by hand' })
+      .returning();
+    await importPages(job, [
+      pageOf('pg-root', 'Handbook', { bodyMarkdown: 'from Plane' }),
+      pageOf('pg-notes', 'Notes', { parentSourceId: 'pg-root' }),
+    ]);
+
+    const docs = await docsOf(job.projectId);
+    expect(docs).toHaveLength(4);
+    const imported = docs.filter((d) => d.id !== secret!.id && d.id !== notes!.id);
+    const root = imported.find((d) => d.title === 'Handbook')!;
+    expect([root.content, root.isPrivate]).toEqual(['from Plane', false]);
+    expect(imported.find((d) => d.title === 'Notes')!.parentId).toBe(root.id);
+
+    await setPageParentIfUnset(job.id, notes!.id, root.id);
+    await setPageParentIfUnset(job.id, root.id, secret!.id);
+    const after = new Map((await docsOf(job.projectId)).map((d) => [d.id, d]));
+    expect([after.get(secret!.id)!.parentId, after.get(secret!.id)!.content]).toEqual([
+      null,
+      'mine',
+    ]);
+    expect(after.get(notes!.id)!.parentId).toBeNull();
+    expect(after.get(root.id)!.parentId).toBeNull();
+  });
+
+  it('an archived page is a parent only of an archived subpage', async () => {
+    const { job } = await makeJob();
+    await importPages(job, [
+      pageOf('pg-old', 'Old', { archivedAt: '2026-02-01T00:00:00Z' }),
+      pageOf('pg-live', 'Live', { parentSourceId: 'pg-old' }),
+      pageOf('pg-gone', 'Gone', {
+        parentSourceId: 'pg-old',
+        archivedAt: '2026-02-01T00:00:00Z',
+      }),
+    ]);
+    const byTitle = new Map((await docsOf(job.projectId)).map((d) => [d.title, d]));
+    expect(byTitle.get('Live')!.parentId).toBeNull();
+    expect(byTitle.get('Gone')!.parentId).toBe(byTitle.get('Old')!.id);
+  });
+
+  it('a private subpage is shared with everyone who sees its private parent', async () => {
+    const { job } = await makeJob();
+    const aliceEmail = `alice-${job.id}@example.test`;
+    const bobEmail = `bob-${job.id}@example.test`;
+    const aliceId = await addMember(job.projectId, aliceEmail);
+    await addMember(job.projectId, bobEmail);
+    await importPages(job, [
+      pageOf('pg-root', 'Diary', { isPrivate: true, ownerEmail: aliceEmail }),
+      pageOf('pg-child', 'Entry', {
+        parentSourceId: 'pg-root',
+        isPrivate: true,
+        ownerEmail: bobEmail,
+      }),
+    ]);
+    const entry = (await docsOf(job.projectId)).find((d) => d.title === 'Entry')!;
+    const members = await db
+      .select({ userId: projectDocumentMember.userId })
+      .from(projectDocumentMember)
+      .where(eq(projectDocumentMember.documentId, entry.id));
+    expect(members.map((m) => m.userId)).toEqual([aliceId]);
   });
 
   it('a cross-reference inside a page is rewritten like a comment', async () => {

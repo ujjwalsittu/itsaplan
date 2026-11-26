@@ -407,9 +407,10 @@ async function materializePages(job: ClaimedImportJob, reader: SourceReader): Pr
     await createLocalPageAndRecord(job.id, page, {
       projectId: job.projectId,
       parentId: parent?.localId ?? null,
+      // A private page of someone who is not a member stays private to the user who
+      // started the import, whose API key could already read it.
       ownerUserId: ownerUserId ?? creator,
-      // Only its own owner keeps a page private, never the user who started the import.
-      isPrivate: page.isPrivate && ownerUserId !== null,
+      isPrivate: page.isPrivate,
     });
   }
   for (const page of pages) {
@@ -417,7 +418,7 @@ async function materializePages(job: ClaimedImportJob, reader: SourceReader): Pr
     const own = await findImportRecord(job.id, 'page', page.sourceId);
     const parent = await findImportRecord(job.id, 'page', page.parentSourceId);
     if (own?.localId != null && parent?.localId != null) {
-      await setPageParentIfUnset(own.localId, parent.localId);
+      await setPageParentIfUnset(job.id, own.localId, parent.localId);
     }
   }
 }

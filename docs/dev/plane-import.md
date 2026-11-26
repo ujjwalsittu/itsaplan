@@ -146,11 +146,16 @@ image and its link keeps the text "image".
 `listPages` reads `pages` and `pages?archived=true` (fork only; a 404 is no pages). Create
 writes them as Docs pages after the issues, the way the api's markdown create does:
 `content` is the markdown and `content_json` stays null until the editor first saves. A
-parent comes before its subpages, and a second pass links any parent left over. A page of
-the same title under the same parent is reused. The owner is the project member with the
-page owner's email, else the user who started the import. A private page stays private only
-with a matched owner; otherwise it is imported public. Rewrite rewrites a cross-reference in a
-page like one in a comment. An image in a page keeps its Plane address.
+parent comes before its subpages, and a second pass links any parent left over. A parent is
+always a page the job itself made or reused, and a live page never goes under an archived one.
+A page of the same title, parent and archived state is reused only when an earlier import of
+the project made it and it is not private to someone else; a page written by hand is never
+reused or moved. The owner is the project member with the page owner's email, else the user
+who started the import. A private page stays private, to that user when the owner is not
+matched. A private subpage of a private parent is shared with the parent's owner and members,
+as the api's create does; the second pass moves a page without changing who it is shared
+with. Rewrite rewrites a cross-reference in a page like one in a comment. An image in a page
+keeps its Plane address.
 
 ## Other real limitations, by design or by scope, not oversights
 

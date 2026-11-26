@@ -30,6 +30,7 @@ import {
   importJob,
   importRecord,
   projectDocument,
+  projectDocumentMember,
   getStorageSettings,
   mimeAllowed,
   MB,
@@ -1516,21 +1517,101 @@ async function lockDocumentTree(executor: ImportDbExecutor, projectId: number): 
   );
 }
 
+function mappedByJob(jobId: number, localId: Column) {
+  return sql`EXISTS (
+    SELECT 1 FROM ${importRecord}
+    WHERE ${importRecord.importJobId} = ${jobId}
+      AND ${importRecord.sourceEntityType} = 'page'
+      AND ${importRecord.localId} = ${localId}
+  )`;
+}
+
+// A page another import job of the project recorded; a page written by hand has no such row.
+function importedByEarlierJob(jobId: number, projectId: number, localId: Column) {
+  return sql`EXISTS (
+    SELECT 1 FROM ${importRecord}
+    JOIN ${importJob} ON ${importJob.id} = ${importRecord.importJobId}
+    WHERE ${importJob.projectId} = ${projectId}
+      AND ${importRecord.importJobId} <> ${jobId}
+      AND ${importRecord.sourceEntityType} = 'page'
+      AND ${importRecord.localId} = ${localId}
+  )`;
+}
+
+// The same lock order as the api's lockDocumentActor: the user row, then the page tree.
+async function lockPageOwner(executor: ImportDbExecutor, userId: string | null): Promise<void> {
+  if (userId === null) return;
+  await executor.execute(sql`select id from "user" where id = ${userId} for key share`);
+}
+
+// A parent is a page this job mapped. An archived parent is kept only for an archived
+// subpage, so a live page never lands in the archive.
+async function usableParentId(
+  executor: ImportDbExecutor,
+  jobId: number,
+  projectId: number,
+  parentId: number | null,
+  archived: boolean,
+): Promise<number | null> {
+  if (parentId === null) return null;
+  const [row] = await executor
+    .select({ id: projectDocument.id })
+    .from(projectDocument)
+    .where(
+      and(
+        eq(projectDocument.id, parentId),
+        eq(projectDocument.projectId, projectId),
+        archived ? undefined : isNull(projectDocument.archivedAt),
+        mappedByJob(jobId, projectDocument.id),
+      ),
+    );
+  return row?.id ?? null;
+}
+
+// Who a private subpage starts shared with, as the api's createDocument does it: everyone
+// who sees its private parent, the subpage's own owner left out.
+async function parentAudience(
+  executor: ImportDbExecutor,
+  parentId: number,
+  ownerUserId: string | null,
+): Promise<string[]> {
+  const [parent] = await executor
+    .select({ isPrivate: projectDocument.isPrivate, ownerUserId: projectDocument.ownerUserId })
+    .from(projectDocument)
+    .where(eq(projectDocument.id, parentId));
+  if (!parent?.isPrivate) return [];
+  const members = await executor
+    .select({ userId: projectDocumentMember.userId })
+    .from(projectDocumentMember)
+    .where(eq(projectDocumentMember.documentId, parentId));
+  const audience = [parent.ownerUserId, ...members.map((m) => m.userId)];
+  return [...new Set(audience)].filter(
+    (userId): userId is string => userId !== null && userId !== ownerUserId,
+  );
+}
+
 // A Docs page as the api's markdown create stores it: content is the markdown and
 // content_json stays null until the editor first saves. A page of the same title under
-// the same parent is reused, so a second job does not duplicate it.
+// the same parent and archived state is reused only when an earlier import of the project
+// made it and it is not private to someone else, so a second job does not duplicate it.
 export async function createLocalPageAndRecord(
   jobId: number,
   page: CanonicalPage,
   input: NewLocalPage,
 ): Promise<number> {
   const title = page.title.trim() || '(untitled)';
-  const sameParent =
-    input.parentId === null
-      ? isNull(projectDocument.parentId)
-      : eq(projectDocument.parentId, input.parentId);
   return db.transaction(async (tx) => {
+    await lockPageOwner(tx, input.ownerUserId);
     await lockDocumentTree(tx, input.projectId);
+    const parentId = await usableParentId(
+      tx,
+      jobId,
+      input.projectId,
+      input.parentId,
+      page.archivedAt !== null,
+    );
+    const sameParent =
+      parentId === null ? isNull(projectDocument.parentId) : eq(projectDocument.parentId, parentId);
     const [existing] = await tx
       .select({ id: projectDocument.id })
       .from(projectDocument)
@@ -1539,6 +1620,16 @@ export async function createLocalPageAndRecord(
           eq(projectDocument.projectId, input.projectId),
           eq(projectDocument.title, title),
           sameParent,
+          page.archivedAt === null
+            ? isNull(projectDocument.archivedAt)
+            : isNotNull(projectDocument.archivedAt),
+          input.ownerUserId === null
+            ? eq(projectDocument.isPrivate, false)
+            : or(
+                eq(projectDocument.isPrivate, false),
+                eq(projectDocument.ownerUserId, input.ownerUserId),
+              ),
+          importedByEarlierJob(jobId, input.projectId, projectDocument.id),
           notMappedByJob(jobId, 'page', projectDocument.id),
         ),
       )
@@ -1550,7 +1641,7 @@ export async function createLocalPageAndRecord(
         .insert(projectDocument)
         .values({
           projectId: input.projectId,
-          parentId: input.parentId,
+          parentId,
           title,
           content: page.bodyMarkdown,
           contentJson: null,
@@ -1565,21 +1656,37 @@ export async function createLocalPageAndRecord(
         })
         .returning({ id: projectDocument.id });
       pageId = row!.id;
+      const audience =
+        input.isPrivate && parentId !== null
+          ? await parentAudience(tx, parentId, input.ownerUserId)
+          : [];
+      if (audience.length > 0) {
+        await tx
+          .insert(projectDocumentMember)
+          .values(audience.map((userId) => ({ documentId: pageId!, userId })));
+      }
     }
     await upsertImportRecordWith(tx, jobId, 'page', page.sourceId, 'page', pageId);
     return pageId;
   });
 }
 
-// Never moves a page that already has a parent, and never under itself or a subpage.
-export async function setPageParentIfUnset(pageId: number, parentId: number): Promise<void> {
+// Only moves a page this job mapped that has no parent, under a page this job mapped that
+// is not archived, and never under itself or a subpage. A private page keeps the members
+// it has.
+export async function setPageParentIfUnset(
+  jobId: number,
+  pageId: number,
+  parentId: number,
+): Promise<void> {
   await db.transaction(async (tx) => {
     const [page] = await tx
       .select({ projectId: projectDocument.projectId })
       .from(projectDocument)
-      .where(eq(projectDocument.id, pageId));
+      .where(and(eq(projectDocument.id, pageId), mappedByJob(jobId, projectDocument.id)));
     if (!page) return;
     await lockDocumentTree(tx, page.projectId);
+    if ((await usableParentId(tx, jobId, page.projectId, parentId, false)) === null) return;
     for (let id: number | null = parentId, depth = 0; id !== null && depth < 1000; depth++) {
       if (id === pageId) return;
       const [row] = await tx
