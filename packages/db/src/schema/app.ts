@@ -553,6 +553,8 @@ export const issueType = pgTable(
     icon: text('icon').notNull().default(''),
     color: text('color').notNull().default('#6b7280'),
     isDefault: boolean('is_default').notNull().default(false),
+    // An epic type marks issues that group other issues; the API reads it to show them as epics.
+    isEpic: boolean('is_epic').notNull().default(false),
     position: integer('position').notNull().default(0),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
@@ -1729,6 +1731,60 @@ export const cycle = pgTable(
   ],
 );
 
+// A dated checkpoint inside a project. Issues point at it through issue.milestone_id.
+// Deleting a milestone unlinks its issues rather than deleting them. position is
+// sparse (MAX+1000) so a milestone can be reordered with one write.
+export const milestone = pgTable(
+  'milestone',
+  {
+    id: serial('id').primaryKey(),
+    projectId: integer('project_id')
+      .notNull()
+      .references(() => project.id, { onDelete: 'cascade' }),
+    title: text('title').notNull(),
+    description: text('description').notNull().default(''),
+    targetDate: date('target_date'),
+    position: doublePrecision('position').notNull().default(0),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('milestone_project_idx').on(t.projectId, t.position)],
+);
+
+// A feature area of a project that groups issues across cycles. Issues reach it
+// through issue_module; one issue may be in several modules. Deleting a module
+// removes its issue_module rows and keeps the issues. Unlike a cycle its status is
+// stored, and lead_user_id is unlinked when that user is deleted.
+export const projectModule = pgTable(
+  'project_module',
+  {
+    id: serial('id').primaryKey(),
+    projectId: integer('project_id')
+      .notNull()
+      .references(() => project.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    description: text('description').notNull().default(''),
+    status: text('status').notNull().default('planned'),
+    leadUserId: text('lead_user_id').references(() => user.id, { onDelete: 'set null' }),
+    startDate: date('start_date'),
+    targetDate: date('target_date'),
+    position: doublePrecision('position').notNull().default(0),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    unique().on(t.projectId, t.name),
+    check(
+      'project_module_status_check',
+      sql`${t.status} IN ('backlog', 'planned', 'in_progress', 'paused', 'completed', 'canceled')`,
+    ),
+    check(
+      'project_module_dates_check',
+      sql`${t.startDate} IS NULL OR ${t.targetDate} IS NULL OR ${t.targetDate} >= ${t.startDate}`,
+    ),
+  ],
+);
+
 export const issue = pgTable(
   'issue',
   {
@@ -1748,6 +1804,11 @@ export const issue = pgTable(
     // The cycle this issue is planned into (project-scoped). Nullable; deleting a
     // cycle unlinks its issues rather than deleting them.
     cycleId: integer('cycle_id').references(() => cycle.id, {
+      onDelete: 'set null',
+    }),
+    // The milestone this issue counts toward (project-scoped). Nullable; deleting a
+    // milestone unlinks its issues rather than deleting them.
+    milestoneId: integer('milestone_id').references(() => milestone.id, {
       onDelete: 'set null',
     }),
     columnId: integer('column_id')
@@ -1824,6 +1885,11 @@ export const issue = pgTable(
     index('issue_initiative_idx')
       .on(t.initiativeId)
       .where(sql`${t.initiativeId} IS NOT NULL`),
+    // Backs the progress counts of a milestone and the ON DELETE SET NULL a milestone
+    // delete runs.
+    index('issue_milestone_idx')
+      .on(t.milestoneId)
+      .where(sql`${t.milestoneId} IS NOT NULL`),
   ],
 );
 
@@ -1928,9 +1994,28 @@ export const issueLabel = pgTable(
   (t) => [primaryKey({ columns: [t.issueId, t.labelId] })],
 );
 
+// The modules an issue belongs to. Deleting the issue or the module removes the row.
+export const issueModule = pgTable(
+  'issue_module',
+  {
+    issueId: integer('issue_id')
+      .notNull()
+      .references(() => issue.id, { onDelete: 'cascade' }),
+    moduleId: integer('module_id')
+      .notNull()
+      .references(() => projectModule.id, { onDelete: 'cascade' }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.issueId, t.moduleId] }),
+    index('issue_module_module_idx').on(t.moduleId),
+  ],
+);
+
 // A relation between two issues of the same project. One row per relation: the
 // inverse side ("blocked by" for 'blocks', "duplicated by" for 'duplicates') is
-// read from the same row by matching target_issue_id.
+// read from the same row by matching target_issue_id. start_before and finish_before
+// are dependency kinds: the source starts (or finishes) before the target starts.
 export const issueLink = pgTable(
   'issue_link',
   {
@@ -1945,7 +2030,10 @@ export const issueLink = pgTable(
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
-    check('issue_link_kind_check', sql`${t.kind} IN ('blocks', 'relates', 'duplicates')`),
+    check(
+      'issue_link_kind_check',
+      sql`${t.kind} IN ('blocks', 'relates', 'duplicates', 'start_before', 'finish_before')`,
+    ),
     check('issue_link_self_check', sql`${t.sourceIssueId} <> ${t.targetIssueId}`),
     // A pair of issues carries a kind at most once, in either order: "A blocks B"
     // and "B blocks A" are the same relation stated twice and contradict each
