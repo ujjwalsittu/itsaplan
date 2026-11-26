@@ -9,7 +9,7 @@ import {
 } from '../../plane-adapter';
 import { SourceRateLimitedError } from '../../reader';
 import { AttachmentRejectedError } from '../../attachment-download';
-import { attachmentLink } from '../../inline-attachments';
+import { attachmentLink, resolveAttachmentLinks } from '../../inline-attachments';
 
 const ASSET = '0b6f4c1e-2d3a-4b5c-8d9e-0f1a2b3c4d5e';
 const ASSET2 = '1c7a5d2f-3e4b-4c6d-9e0f-1a2b3c4d5e6f';
@@ -153,6 +153,13 @@ describe('htmlToMarkdown', () => {
     expect(htmlToMarkdown(html)).toBe(
       `![shot](${attachmentLink(`inline:${ASSET}`)})![](https://cdn.example.test/a.png)`,
     );
+  });
+
+  it('escapes "]" and "\\" in an image label, so the link still resolves', () => {
+    const html = `<image-component src="${ASSET}" alt="a]b\\c"></image-component>`;
+    const markdown = htmlToMarkdown(html);
+    expect(markdown).toBe(`![a\\]b\\\\c](${attachmentLink(`inline:${ASSET}`)})`);
+    expect(resolveAttachmentLinks(markdown, () => '/files/1')).toBe('![a\\]b\\\\c](/files/1)');
   });
 
   it('writes an inline image with the link a caller gives', () => {
@@ -694,6 +701,20 @@ describe('PlaneReader inline images', () => {
       contentType: 'image/png',
     });
     expect(sent).toEqual([`https://plane.example.test/api/v1/workspaces/acme/assets/${ASSET}/`]);
+  });
+
+  it('skips an inline image whose resolve names no address', async () => {
+    const credential = {
+      baseUrl: 'https://plane.example.test',
+      workspaceSlug: 'acme',
+      apiKey: 'k',
+    };
+    const reader = new PlaneReader(credential, 'project-1', async () =>
+      Response.json({ asset_id: ASSET, asset_name: 'a.png', asset_type: 'image/png' }),
+    );
+    await expect(reader.resolveAttachmentDownload('i1', `inline:${ASSET}`)).rejects.toBeInstanceOf(
+      AttachmentRejectedError,
+    );
   });
 
   it('skips an inline image the assets endpoint refuses', async () => {

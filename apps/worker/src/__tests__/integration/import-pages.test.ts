@@ -251,6 +251,34 @@ describe('Plane pages', () => {
     const [doc] = await docsOf(made.job.projectId);
     expect(doc!.content).toBe(`See ${made.projectKey}-${target!.sequenceNumber}.`);
   });
+
+  it('Rewrite leaves a page the editor has already saved', async () => {
+    const made = await makeJob(undefined, { planeProjectKey: 'ROOMS' });
+    await importPages(made.job, [pageOf('pg-1', 'Plan', { bodyMarkdown: 'See ROOMS-7.' })]);
+    const [doc] = await docsOf(made.job.projectId);
+    const saved = { type: 'doc', content: [] };
+    await db
+      .update(projectDocument)
+      .set({ contentJson: saved })
+      .where(eq(projectDocument.id, doc!.id));
+    await createLocalIssueAndRecord(made.job.id, 'issue-7', '7', {
+      projectId: made.job.projectId,
+      columnId: made.columnId,
+      cycleId: null,
+      parentId: null,
+      assigneeUserId: null,
+      title: 'Seven',
+      description: '',
+      priority: null,
+      startDate: null,
+      dueDate: null,
+    });
+
+    await runRewrite({ ...made.job, phase: 'rewrite', cursor: { owner: 'page', lastRecordId: 0 } });
+
+    const [after] = await docsOf(made.job.projectId);
+    expect([after!.content, after!.contentJson]).toEqual(['See ROOMS-7.', saved]);
+  });
 });
 
 const ASSET = '0b6f4c1e-2d3a-4b5c-8d9e-0f1a2b3c4d5e';

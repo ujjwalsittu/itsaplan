@@ -197,13 +197,13 @@ export function htmlToMarkdown(
   // Tiptap's image node is a block; its src is the asset id, or a URL.
   out = out.replace(/<image-component\b[^>]*>(?:\s*<\/image-component>)?/gi, (tag) => {
     const src = attr(tag, 'src');
-    const alt = attr(tag, 'alt');
+    const alt = altText(attr(tag, 'alt'));
     if (!src) return '';
     return UUID.test(src) ? `\n![${alt || 'image'}](${imageLink(src)})\n` : `\n![${alt}](${src})\n`;
   });
   out = out.replace(/<img\b[^>]*>/gi, (tag) => {
     const src = attr(tag, 'src');
-    const alt = attr(tag, 'alt');
+    const alt = altText(attr(tag, 'alt'));
     const asset = assetIdOfUrl(src);
     return asset ? `![${alt || 'image'}](${imageLink(asset)})` : `![${alt}](${src})`;
   });
@@ -259,6 +259,11 @@ const INLINE_PREFIX = 'inline:';
 // An inline image becomes an attachment of its issue; the Attachments phase stores it.
 function inlineImageLink(assetId: string): string {
   return attachmentLink(`${INLINE_PREFIX}${assetId.toLowerCase()}`);
+}
+
+// A "]" or "\\" in the text would end or break the markdown image's label.
+function altText(alt: string): string {
+  return alt.replace(/[\\\]]/g, (c) => `\\${c}`);
 }
 
 function attr(tag: string, name: string): string {
@@ -646,10 +651,11 @@ export class PlaneReader implements SourceReader {
     }
     if (!res.ok) throw new Error(`Plane request failed: GET ${path} -> HTTP ${res.status}`);
     const asset = (await res.json()) as {
-      asset_url: string;
+      asset_url?: string;
       asset_name?: string;
       asset_type?: string;
     };
+    if (!asset.asset_url) throw new AttachmentRejectedError('Plane gave no address for the image');
     return {
       url: asset.asset_url,
       filename: inlineImageFilename(assetId, asset.asset_name ?? '', asset.asset_type ?? ''),

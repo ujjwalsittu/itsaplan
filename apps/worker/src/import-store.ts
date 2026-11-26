@@ -1506,6 +1506,16 @@ export interface NewLocalPage {
   isPrivate: boolean;
 }
 
+// The api's documents service takes the same lock around every change to a project's
+// page tree, so a move there cannot race a position or a cycle check here.
+const DOCUMENT_TREE_LOCK_NAMESPACE = 1_145_390_931;
+
+async function lockDocumentTree(executor: ImportDbExecutor, projectId: number): Promise<void> {
+  await executor.execute(
+    sql`select pg_advisory_xact_lock(${DOCUMENT_TREE_LOCK_NAMESPACE}, ${projectId})`,
+  );
+}
+
 // A Docs page as the api's markdown create stores it: content is the markdown and
 // content_json stays null until the editor first saves. A page of the same title under
 // the same parent is reused, so a second job does not duplicate it.
@@ -1520,6 +1530,7 @@ export async function createLocalPageAndRecord(
       ? isNull(projectDocument.parentId)
       : eq(projectDocument.parentId, input.parentId);
   return db.transaction(async (tx) => {
+    await lockDocumentTree(tx, input.projectId);
     const [existing] = await tx
       .select({ id: projectDocument.id })
       .from(projectDocument)
@@ -1562,18 +1573,26 @@ export async function createLocalPageAndRecord(
 
 // Never moves a page that already has a parent, and never under itself or a subpage.
 export async function setPageParentIfUnset(pageId: number, parentId: number): Promise<void> {
-  for (let id: number | null = parentId, depth = 0; id !== null && depth < 1000; depth++) {
-    if (id === pageId) return;
-    const [row] = await db
-      .select({ parentId: projectDocument.parentId })
+  await db.transaction(async (tx) => {
+    const [page] = await tx
+      .select({ projectId: projectDocument.projectId })
       .from(projectDocument)
-      .where(eq(projectDocument.id, id));
-    id = row?.parentId ?? null;
-  }
-  await db
-    .update(projectDocument)
-    .set({ parentId })
-    .where(and(eq(projectDocument.id, pageId), isNull(projectDocument.parentId)));
+      .where(eq(projectDocument.id, pageId));
+    if (!page) return;
+    await lockDocumentTree(tx, page.projectId);
+    for (let id: number | null = parentId, depth = 0; id !== null && depth < 1000; depth++) {
+      if (id === pageId) return;
+      const [row] = await tx
+        .select({ parentId: projectDocument.parentId })
+        .from(projectDocument)
+        .where(eq(projectDocument.id, id));
+      id = row?.parentId ?? null;
+    }
+    await tx
+      .update(projectDocument)
+      .set({ parentId })
+      .where(and(eq(projectDocument.id, pageId), isNull(projectDocument.parentId)));
+  });
 }
 
 export async function getPageContent(pageId: number): Promise<string> {
@@ -1584,6 +1603,11 @@ export async function getPageContent(pageId: number): Promise<string> {
   return row?.content ?? '';
 }
 
+// Only a page the editor has not saved yet: once content_json is set it is what the
+// editor shows, and a second copy in content would disagree with it.
 export async function updatePageContent(pageId: number, content: string): Promise<void> {
-  await db.update(projectDocument).set({ content }).where(eq(projectDocument.id, pageId));
+  await db
+    .update(projectDocument)
+    .set({ content })
+    .where(and(eq(projectDocument.id, pageId), isNull(projectDocument.contentJson)));
 }
