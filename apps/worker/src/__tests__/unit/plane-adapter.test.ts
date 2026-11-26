@@ -225,7 +225,11 @@ describe('PlaneReader', () => {
     expect(sent).toEqual([
       {
         url: 'https://plane.example.test/api/v1/workspaces/acme/projects/project-1/states/',
-        init: { headers: { 'X-Api-Key': 'plane-api-key' }, timeoutMs: 15_000 },
+        init: {
+          headers: { 'X-Api-Key': 'plane-api-key' },
+          timeoutMs: 15_000,
+          maxBytes: 32 * 1024 * 1024,
+        },
       },
     ]);
   });
@@ -313,6 +317,56 @@ describe('PlaneReader fork reads', () => {
       { sourceId: 'm1', title: 'Alpha', description: '', targetDate: '2026-03-01' },
       { sourceId: 'm2', title: 'Beta', description: 'second', targetDate: null },
     ]);
+  });
+
+  it('fails a list that keeps answering with another page after 200 pages', async () => {
+    const seen: string[] = [];
+    const credential = {
+      baseUrl: 'https://plane.example.test',
+      workspaceSlug: 'acme',
+      apiKey: 'k',
+    };
+    const reader = new PlaneReader(credential, 'project-1', async (url) => {
+      seen.push(url);
+      return Response.json(page([{ id: 'm', title: 'Loop' }], `100:${seen.length}:0`));
+    });
+    await expect(reader.listMilestones()).rejects.toThrow(
+      'Plane list /milestones has more than 200 pages',
+    );
+    expect(seen).toHaveLength(200);
+  });
+
+  it('reads a list of exactly 200 pages', async () => {
+    const credential = {
+      baseUrl: 'https://plane.example.test',
+      workspaceSlug: 'acme',
+      apiKey: 'k',
+    };
+    let calls = 0;
+    const reader = new PlaneReader(credential, 'project-1', async () => {
+      calls++;
+      const next = calls < 200 ? `100:${calls}:0` : null;
+      return Response.json(page([{ id: `m${calls}`, title: 'M' }], next));
+    });
+    expect(await reader.listMilestones()).toHaveLength(200);
+  });
+
+  it('lists issues without reading any module', async () => {
+    const seen: string[] = [];
+    const reader = readerWithRoutes(
+      {
+        '/work-items/?per_page=100&expand=assignees,labels,state': page([
+          { id: 'i1', name: 'One', sequence_id: 1, created_at: 'c', updated_at: 'u' },
+        ]),
+        '/modules/?per_page=100': page([{ id: 'a', name: 'A' }]),
+        '/archived-modules/?per_page=100': page([]),
+        '/modules/a/module-issues/?per_page=100': page([{ id: 'i1' }]),
+      },
+      seen,
+    );
+    const listed = await reader.listIssues(null);
+    expect(listed.items.map((i) => i.sourceId)).toEqual(['i1']);
+    expect(seen.filter((path) => path.includes('modules'))).toEqual([]);
   });
 
   it('answers nothing for the fork-only endpoints of an upstream Plane', async () => {

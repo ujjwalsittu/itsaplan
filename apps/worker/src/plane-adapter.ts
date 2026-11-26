@@ -41,6 +41,10 @@ export interface PlaneCredential {
 }
 
 const PER_PAGE = 100;
+// A source that keeps answering with another page, or with an endless body, fails the
+// tick instead of holding the worker.
+const MAX_PAGES = 200;
+const MAX_RESPONSE_BYTES = 32 * 1024 * 1024;
 
 // A 404 on an endpoint only the Plane fork has (milestones, work item types,
 // properties, work logs) means an upstream Plane. Those reads catch it and
@@ -427,9 +431,9 @@ export class PlaneReader implements SourceReader {
   async listIssues(cursor: string | null): Promise<Page<CanonicalIssue>> {
     const query = `per_page=${PER_PAGE}&expand=assignees,labels,state${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`;
     const envelope = await this.getJson<PlaneListEnvelope<PlaneWorkItem>>(`/work-items/?${query}`);
-    const moduleIds = await this.moduleIds();
+    // Discover stores only the ids; getIssue reads the modules for Create.
     return {
-      items: envelope.results.map((raw) => mapWorkItem(raw, moduleIds.get(raw.id) ?? [])),
+      items: envelope.results.map((raw) => mapWorkItem(raw, [])),
       cursor: nextPageCursor(envelope.next_cursor, envelope.next_page_results),
     };
   }
@@ -711,7 +715,8 @@ export class PlaneReader implements SourceReader {
     return this.modulesPromise;
   }
 
-  // Walked once per reader: each module's work items, inverted to issue -> modules.
+  // Walked once per reader, and only when the project has modules: each module's work
+  // items, inverted to issue -> modules.
   private moduleIds(): Promise<Map<string, string[]>> {
     this.moduleIdsPromise ??= this.rawModules().then(async (modules) => {
       const byIssue = new Map<string, string[]>();
@@ -771,11 +776,14 @@ export class PlaneReader implements SourceReader {
     return (await this.getJson<PlaneListEnvelope<T>>(path)).results;
   }
 
-  // Every page of a paginated list.
+  // Every page of a paginated list, up to MAX_PAGES.
   private async getAllResults<T>(path: string): Promise<T[]> {
     const out: T[] = [];
     let cursor: string | null = null;
+    let pages = 0;
     do {
+      if (++pages > MAX_PAGES)
+        throw new Error(`Plane list ${path} has more than ${MAX_PAGES} pages`);
       const query = `per_page=${PER_PAGE}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`;
       const envelope: PlaneListEnvelope<T> = await this.getJson(
         `${path}${path.includes('?') ? '&' : '?'}${query}`,
@@ -804,6 +812,7 @@ export class PlaneReader implements SourceReader {
     const res = await this.fetch(url, {
       headers: { 'X-Api-Key': this.credential.apiKey },
       timeoutMs: 15_000,
+      maxBytes: MAX_RESPONSE_BYTES,
     });
     const backoff = rateLimitBackoffMs({
       status: res.status,
