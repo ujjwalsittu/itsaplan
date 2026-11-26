@@ -66,6 +66,8 @@ export function BulkActionBar({ project }: { project: ProjectDetail }) {
   const subtasks = subtaskCount(project.issues, ids);
   const canEdit = can('work_items', 'edit');
   const canDelete = can('work_items', 'delete');
+  // Adding to a module goes through the module routes, which need cycles edit.
+  const canEditModules = can('cycles', 'edit');
   const members = assignableMembers(project.assignees);
   const hasAssigned = project.issues.some(
     (i) => selection.selected.has(i.id) && i.assigneeUserId != null,
@@ -228,7 +230,7 @@ export function BulkActionBar({ project }: { project: ProjectDetail }) {
                 </BarMenu>
               )}
 
-              {modules.length > 0 && (
+              {canEditModules && modules.length > 0 && (
                 <BarMenu
                   icon={<Boxes className="size-4" />}
                   label={t('module')}
