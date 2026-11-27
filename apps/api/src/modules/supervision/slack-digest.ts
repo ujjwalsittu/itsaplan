@@ -151,8 +151,9 @@ interface SenderApp {
 }
 
 // The app that serves each project, as slackAppForProject resolves it, keyed by its bot
-// token, the workspace of each project, and the apps in the order a user reachable through several is sent by: the
-// instance app first, then the app of the lowest workspace id.
+// token, the workspace of each project, and the apps in the order a user reachable
+// through several is sent by: the instance app first, then the app of the lowest
+// workspace id.
 async function slackTargets() {
   const rows = await db
     .select({ projectId: project.id, workspaceId: team.workspaceId })
@@ -299,8 +300,8 @@ async function digestUser(
   if (!app) return;
   const channel = target.slackUserIds.get(app.slackTeamId)!;
   const served = readable.filter((id) => projectApp.get(id) === app.botToken);
-  // The row names a workspace of the user's own projects, never another tenant's that the
-  // instance app also serves, and the app, so the worker drops it once the workspace switches.
+  // A workspace of a project the user can read; the fingerprint check keeps the send on the
+  // chosen app.
   const workspaceId = pass.projectWorkspace.get(Math.min(...served))!;
   const slackApp = slackAppFingerprint(app.botToken);
   await db.insert(briefVisit).values({ userId: target.userId }).onConflictDoNothing();
