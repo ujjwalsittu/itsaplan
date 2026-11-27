@@ -13,7 +13,7 @@
   "target": "Target {date}",
   "noTargetDate": "Tanpa tanggal target",
   "form": {
-    "editTitle": "Edit milestone",
+    "editTitle": "Ubah milestone",
     "newTitle": "Milestone baru",
     "title": "Judul",
     "description": "Deskripsi",

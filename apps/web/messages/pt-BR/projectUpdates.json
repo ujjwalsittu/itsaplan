@@ -7,7 +7,7 @@
   "late": "Atrasado em relação à meta",
   "noForecast": "Ainda sem previsão",
   "health": "Saúde",
-  "bodyPlaceholder": "O que mudou, o que está em risco, o que vem a seguir. Markdown é compatível.",
+  "bodyPlaceholder": "O que mudou, o que está em risco, o que vem a seguir. Há suporte a Markdown.",
   "post": "Publicar atualização",
   "posting": "Publicando…",
   "posted": "Atualização publicada",

@@ -1,6 +1,6 @@
 {
   "waiting": {
-    "waitingOn": "Очікує",
+    "waitingOn": "Очікує відповіді від",
     "none": "Не очікує",
     "since": "вже {duration}",
     "person": "Учасник",
@@ -25,8 +25,8 @@
     "addOption": "Додати варіант",
     "removeOption": "Прибрати варіант",
     "askSubmit": "Запитати",
-    "askedOf": "Запитано в {name}",
-    "someone": "когось",
+    "askedOf": "Запитано: {name}",
+    "someone": "хтось",
     "answer": "Відповідь",
     "answerPlaceholder": "Ваша відповідь",
     "send": "Відповісти",

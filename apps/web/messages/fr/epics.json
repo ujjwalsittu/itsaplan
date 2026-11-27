@@ -2,7 +2,7 @@
   "title": "Epics",
   "emptyTitle": "Aucun epic pour l'instant",
   "emptyDescription": "Les epics sont des tickets d'un type epic. Créez-en un : ses sous-tâches comptent dans sa progression.",
-  "noTypeTitle": "Aucun type epic",
+  "noTypeTitle": "Aucun type d'epic",
   "noTypeDescription": "Marquez un type de ticket comme epic dans les paramètres du projet pour suivre ici les chantiers plus larges.",
   "unassigned": "Non assigné",
   "dates": {
