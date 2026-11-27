@@ -11,6 +11,9 @@ import {
   webhook,
   webhookDelivery,
   initiative,
+  milestone,
+  projectModule,
+  issueModule,
   type ActivityPayload,
 } from '@repo/db';
 import { and, desc, eq, gte, inArray, isNull, isNotNull, lt, sql, type SQL } from 'drizzle-orm';
@@ -58,8 +61,44 @@ const OPEN_STATES = sql`${projectColumn.stateType} NOT IN ('completed', 'cancele
 
 // Archived issues are off the board, so the current figures leave them out. A closing
 // still counts: archiving does not undo it.
-function onBoard(projectId: number) {
-  return and(eq(issue.projectId, projectId), isNull(issue.archivedAt));
+function onBoard(projectId: number, scope?: IssueScope) {
+  return and(eq(issue.projectId, projectId), isNull(issue.archivedAt), scopeCondition(scope));
+}
+
+// The milestone and the module a chart can be limited to, on top of the project.
+export interface IssueScope {
+  milestoneId?: number | null;
+  moduleId?: number | null;
+}
+
+function scopeCondition(scope?: IssueScope) {
+  return and(
+    scope?.milestoneId == null ? undefined : eq(issue.milestoneId, scope.milestoneId),
+    scope?.moduleId == null
+      ? undefined
+      : sql`EXISTS (SELECT 1 FROM ${issueModule} WHERE ${issueModule.issueId} = ${issue.id} AND ${issueModule.moduleId} = ${scope.moduleId})`,
+  );
+}
+
+// A milestone or module of another project is a 404, so a wrong id does not read as
+// one with no issues. Returns the milestone's target date.
+async function checkScope(projectId: number, scope: IssueScope): Promise<string | null> {
+  if (scope.moduleId != null) {
+    const [row] = await db
+      .select({ id: projectModule.id })
+      .from(projectModule)
+      .where(and(eq(projectModule.id, scope.moduleId), eq(projectModule.projectId, projectId)))
+      .limit(1);
+    if (!row) throw new HttpError(404, 'Module not found');
+  }
+  if (scope.milestoneId == null) return null;
+  const [row] = await db
+    .select({ targetDate: milestone.targetDate })
+    .from(milestone)
+    .where(and(eq(milestone.id, scope.milestoneId), eq(milestone.projectId, projectId)))
+    .limit(1);
+  if (!row) throw new HttpError(404, 'Milestone not found');
+  return row.targetDate;
 }
 
 export async function getStats(projectId: number): Promise<StatsDto> {
@@ -121,7 +160,12 @@ const PRIORITY_LABEL: Record<string, string> = {
   none: 'No priority',
 };
 
-export async function getBreakdown(projectId: number, by: BreakdownBy): Promise<BreakdownItem[]> {
+export async function getBreakdown(
+  projectId: number,
+  by: BreakdownBy,
+  scope: IssueScope = {},
+): Promise<BreakdownItem[]> {
+  await checkScope(projectId, scope);
   if (by === 'status') {
     // Every column, including empty ones, in work items order.
     const rows = await db
@@ -132,7 +176,10 @@ export async function getBreakdown(projectId: number, by: BreakdownBy): Promise<
         count: sql<number>`count(${issue.id})::int`,
       })
       .from(projectColumn)
-      .leftJoin(issue, and(eq(issue.columnId, projectColumn.id), isNull(issue.archivedAt)))
+      .leftJoin(
+        issue,
+        and(eq(issue.columnId, projectColumn.id), isNull(issue.archivedAt), scopeCondition(scope)),
+      )
       .where(eq(projectColumn.projectId, projectId))
       .groupBy(projectColumn.id, projectColumn.name, projectColumn.color, projectColumn.position)
       .orderBy(projectColumn.position);
@@ -146,7 +193,7 @@ export async function getBreakdown(projectId: number, by: BreakdownBy): Promise<
         count: sql<number>`count(*)::int`,
       })
       .from(issue)
-      .where(onBoard(projectId))
+      .where(onBoard(projectId, scope))
       .groupBy(issue.priority)
       .orderBy(desc(sql`count(*)`));
     return rows.map((r) => ({
@@ -167,7 +214,7 @@ export async function getBreakdown(projectId: number, by: BreakdownBy): Promise<
       })
       .from(issue)
       .leftJoin(issueType, eq(issueType.id, issue.typeId))
-      .where(onBoard(projectId))
+      .where(onBoard(projectId, scope))
       .groupBy(issueType.id, issueType.name, issueType.color)
       .orderBy(desc(sql`count(${issue.id})`));
     return rows.map((r) => ({
@@ -187,7 +234,7 @@ export async function getBreakdown(projectId: number, by: BreakdownBy): Promise<
       })
       .from(issue)
       .leftJoin(user, eq(user.id, issue.delegateUserId))
-      .where(onBoard(projectId))
+      .where(onBoard(projectId, scope))
       .groupBy(user.id, user.name)
       .orderBy(desc(sql`count(${issue.id})`));
     return rows.map((r) => ({ key: r.key, label: r.label, count: r.count, color: null }));
@@ -202,7 +249,7 @@ export async function getBreakdown(projectId: number, by: BreakdownBy): Promise<
     })
     .from(issue)
     .leftJoin(user, eq(user.id, issue.assigneeUserId))
-    .where(onBoard(projectId))
+    .where(onBoard(projectId, scope))
     .groupBy(user.id, user.name)
     .orderBy(desc(sql`count(${issue.id})`));
   return rows.map((r) => ({ key: r.key, label: r.label, count: r.count, color: null }));
@@ -379,7 +426,7 @@ export interface BurnupDto {
 export const DEFAULT_BURNUP_DAYS = 90;
 export const DEFAULT_FORECAST_WEEKS = 4;
 
-export interface BurnupParams {
+export interface BurnupParams extends IssueScope {
   days: number;
   initiativeId: number | null;
   forecastWeeks: number;
@@ -393,10 +440,17 @@ export interface BurnupParams {
 // archived unfinished leaves the scope from the day it was archived, as a canceled
 // one does; an archived finished one stays completed.
 export async function getBurnup(projectId: number, params: BurnupParams): Promise<BurnupDto> {
-  const targetDate = await initiativeTargetDate(projectId, params.initiativeId);
-  const initiativeFilter =
-    params.initiativeId == null ? sql`` : sql`AND i.initiative_id = ${params.initiativeId}::int`;
-  const days = (await burnupSeries([projectId], params.days, initiativeFilter)).get(projectId)!;
+  const initiativeDate = await initiativeTargetDate(projectId, params.initiativeId);
+  const milestoneDate = await checkScope(projectId, params);
+  const targetDate = initiativeDate ?? milestoneDate;
+  const filter = sql`${
+    params.initiativeId == null ? sql`` : sql`AND i.initiative_id = ${params.initiativeId}::int`
+  } ${params.milestoneId == null ? sql`` : sql`AND i.milestone_id = ${params.milestoneId}::int`} ${
+    params.moduleId == null
+      ? sql``
+      : sql`AND EXISTS (SELECT 1 FROM issue_module im WHERE im.issue_id = i.id AND im.module_id = ${params.moduleId}::int)`
+  }`;
+  const days = (await burnupSeries([projectId], params.days, filter)).get(projectId)!;
   return { days, forecast: forecastCompletion(days, params.forecastWeeks * 7), targetDate };
 }
 

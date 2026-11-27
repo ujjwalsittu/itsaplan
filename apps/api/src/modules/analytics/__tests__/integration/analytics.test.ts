@@ -37,6 +37,8 @@ async function createIssue(
     assigneeUserId?: string | null;
     typeId?: number | null;
     initiativeId?: number | null;
+    milestoneId?: number | null;
+    moduleIds?: number[];
   } = {},
 ) {
   const { title = 'Task', ...rest } = extra;
@@ -209,6 +211,26 @@ describe('analytics', () => {
   });
 
   describe('breakdown', () => {
+    it('counts only the issues of one milestone or module', async () => {
+      const { asOwner, col } = await setupProject();
+      const project = asOwner.projects({ projectKey: 'MKT' });
+      const milestoneId = (await project.milestones.post({ title: 'Beta' })).data!.id;
+      const moduleId = (await project.modules.post({ name: 'Auth' })).data!.id;
+      await createIssue(asOwner, col.backlog, { milestoneId, moduleIds: [moduleId] });
+      await createIssue(asOwner, col.backlog, { milestoneId });
+      await createIssue(asOwner, col.started);
+
+      const total = (res: { data: { count: number }[] | null }) =>
+        res.data!.reduce((n, i) => n + i.count, 0);
+      for (const by of ['status', 'priority', 'type', 'assignee', 'delegate'] as const) {
+        expect(total(await project.analytics.breakdown.get({ query: { by } }))).toBe(3);
+        expect(total(await project.analytics.breakdown.get({ query: { by, milestoneId } }))).toBe(
+          2,
+        );
+        expect(total(await project.analytics.breakdown.get({ query: { by, moduleId } }))).toBe(1);
+      }
+    });
+
     it('groups by status returning every column in work-items order, empty ones included', async () => {
       const { asOwner, col } = await setupProject();
       await createIssue(asOwner, col.backlog);
@@ -610,6 +632,37 @@ describe('analytics', () => {
       expect(res.status).toBe(200);
       expect(res.data?.days.at(-1)).toMatchObject({ scope: 1, started: 1, completed: 0 });
       expect(dayOf(res.data?.targetDate)).toBe('2030-06-30');
+    });
+
+    it('limits the series to one milestone and returns its target date', async () => {
+      const { asOwner, col } = await setupProject();
+      const created = await asOwner
+        .projects({ projectKey: 'MKT' })
+        .milestones.post({ title: 'Beta', targetDate: '2030-07-31' });
+      expect(created.status).toBe(201);
+      const milestoneId = created.data!.id;
+      await createIssue(asOwner, col.started, { milestoneId });
+      await createIssue(asOwner, col.started);
+
+      const res = await burnup(asOwner, { milestoneId });
+      expect(res.status).toBe(200);
+      expect(res.data?.days.at(-1)).toMatchObject({ scope: 1, started: 1, completed: 0 });
+      expect(dayOf(res.data?.targetDate)).toBe('2030-07-31');
+      expect((await burnup(asOwner, { milestoneId: 999999 })).status).toBe(404);
+    });
+
+    it('limits the series to one module', async () => {
+      const { asOwner, col } = await setupProject();
+      const created = await asOwner.projects({ projectKey: 'MKT' }).modules.post({ name: 'Auth' });
+      expect(created.status).toBe(201);
+      const moduleId = created.data!.id;
+      await createIssue(asOwner, col.started, { moduleIds: [moduleId] });
+      await createIssue(asOwner, col.started);
+
+      const res = await burnup(asOwner, { moduleId });
+      expect(res.status).toBe(200);
+      expect(res.data?.days.at(-1)).toMatchObject({ scope: 1, started: 1, completed: 0 });
+      expect((await burnup(asOwner, { moduleId: 999999 })).status).toBe(404);
     });
 
     it('returns 404 for an initiative that is not in the project', async () => {

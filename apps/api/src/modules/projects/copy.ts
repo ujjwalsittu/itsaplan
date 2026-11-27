@@ -170,7 +170,14 @@ export interface CopyIdMaps {
 function copyReferences(maps: CopyIdMaps): References {
   return {
     map: (kind, id) => {
-      if (kind === 'person' || kind === 'initiative' || kind === 'cycle') return id;
+      if (
+        kind === 'person' ||
+        kind === 'initiative' ||
+        kind === 'cycle' ||
+        kind === 'milestone' ||
+        kind === 'module'
+      )
+        return id;
       return maps[kind].get(id as number) ?? id;
     },
     fieldType: (id) => maps.fieldType.get(id),

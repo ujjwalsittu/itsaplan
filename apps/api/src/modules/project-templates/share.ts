@@ -62,7 +62,11 @@ function relink(
   const fieldTypes = new Map(snapshot.customFields.map((field) => [field.id, field.fieldType]));
   const refs: References = {
     map: (kind, id) =>
-      kind === 'person' || kind === 'initiative' || kind === 'cycle'
+      kind === 'person' ||
+      kind === 'initiative' ||
+      kind === 'cycle' ||
+      kind === 'milestone' ||
+      kind === 'module'
         ? undefined
         : resolve(kind, id as number),
     fieldType: (id) => fieldTypes.get(id),

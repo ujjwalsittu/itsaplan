@@ -125,6 +125,8 @@ export const AgentRunFeedListResponse = t.Array(AgentRunFeedItem);
 export const AgentWorkloadListResponse = t.Array(AgentWorkloadItem);
 
 export const breakdownQuery = t.Object({
+  milestoneId: t.Optional(t.Numeric()),
+  moduleId: t.Optional(t.Numeric()),
   by: t.Union([
     t.Literal('status'),
     t.Literal('priority'),
@@ -145,6 +147,8 @@ export const throughputQuery = t.Object({ weeks: t.Optional(t.Numeric()) });
 export const burnupQuery = t.Object({
   days: t.Optional(t.Numeric()),
   initiativeId: t.Optional(t.Numeric()),
+  milestoneId: t.Optional(t.Numeric()),
+  moduleId: t.Optional(t.Numeric()),
   forecastWeeks: t.Optional(t.Numeric()),
 });
 

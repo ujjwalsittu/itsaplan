@@ -79,7 +79,10 @@ export const analyticsRoutes = new Elysia({
   .get(
     '/projects/:projectKey/analytics/breakdown',
     async ({ project, query }) => {
-      return getBreakdown(project.id, query.by);
+      return getBreakdown(project.id, query.by, {
+        milestoneId: query.milestoneId,
+        moduleId: query.moduleId,
+      });
     },
     {
       query: breakdownQuery,
@@ -87,7 +90,8 @@ export const analyticsRoutes = new Elysia({
       response: { 200: BreakdownListResponse, ...commonErrors },
       detail: {
         summary: 'Get project breakdown',
-        description: 'Get issue counts grouped by one dimension.',
+        description:
+          'Get issue counts grouped by one dimension. milestoneId or moduleId limits it to one milestone or module.',
         ...mcpTool('get_project_breakdown'),
       },
     },
@@ -150,6 +154,8 @@ export const analyticsRoutes = new Elysia({
       return getBurnup(project.id, {
         days,
         initiativeId: query.initiativeId ?? null,
+        milestoneId: query.milestoneId,
+        moduleId: query.moduleId,
         forecastWeeks,
       });
     },
@@ -162,7 +168,7 @@ export const analyticsRoutes = new Elysia({
         description:
           'Get scope, started and completed issue counts at the end of each day, with a ' +
           'completion date forecast from the recent closing rate ' +
-          'and scope growth. initiativeId limits it to one initiative.',
+          'and scope growth. initiativeId, milestoneId and moduleId limit it to one initiative, milestone or module.',
         ...mcpTool('get_project_burnup'),
       },
     },

@@ -4,7 +4,16 @@
 // project, and a shared template at the numbers its file gives them.
 
 export type ReferenceKind =
-  'column' | 'type' | 'label' | 'field' | 'option' | 'person' | 'initiative' | 'cycle';
+  | 'column'
+  | 'type'
+  | 'label'
+  | 'field'
+  | 'option'
+  | 'person'
+  | 'initiative'
+  | 'cycle'
+  | 'milestone'
+  | 'module';
 
 export interface References {
   // What the reference becomes, or undefined when it is dropped.
@@ -56,6 +65,10 @@ function valueKind(field: unknown, refs: References): ReferenceKind | null {
       return 'initiative';
     case 'cycle':
       return 'cycle';
+    case 'milestone':
+      return 'milestone';
+    case 'module':
+      return 'module';
   }
   const fieldId = fieldIdOf(field);
   if (fieldId == null) return null;
@@ -91,12 +104,14 @@ const GROUP_KINDS: Record<string, ReferenceKind> = {
   t: 'type',
   i: 'initiative',
   y: 'cycle',
+  m: 'milestone',
+  o: 'module',
   a: 'person',
   d: 'person',
 };
 
 // The keys of groupKeyOf in the web app: c<columnId>, t<typeId>, i<initiativeId>,
-// y<cycleId>, a<userId>, d<userId>, f<fieldId>u<userId> and f<fieldId>-none name
+// y<cycleId>, m<milestoneId>, o<moduleId>, a<userId>, d<userId>, f<fieldId>u<userId> and f<fieldId>-none name
 // something; 'all', a priority (p<priority>) and the other *-none buckets do not.
 function mapGroupKey(key: unknown, refs: References): unknown {
   if (typeof key !== 'string' || key === 'all') return key;
@@ -177,7 +192,13 @@ export function mapLayout(layout: unknown, refs: References): unknown[] {
     if (isBlob(widget.config)) {
       const config = mapKeys(
         widget.config,
-        { typeId: 'type', actorUserId: 'person', initiativeId: 'initiative' },
+        {
+          typeId: 'type',
+          actorUserId: 'person',
+          initiativeId: 'initiative',
+          milestoneId: 'milestone',
+          moduleId: 'module',
+        },
         refs,
       );
       if ('filters' in config) config.filters = mapFilters(config.filters, refs);
