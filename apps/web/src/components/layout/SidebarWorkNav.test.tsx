@@ -43,6 +43,7 @@ const replacedGlobals = [
 
 let dom: JSDOM;
 let root: Root;
+let qc: QueryClient;
 let originalGlobalDescriptors: Map<string, PropertyDescriptor | undefined>;
 
 const ownerShell = {
@@ -64,7 +65,7 @@ const ownerShell = {
 } as unknown as ShellContext;
 
 async function renderSidebar(pathname: string, favorites: InitiativeOption[]) {
-  const qc = new QueryClient({
+  qc = new QueryClient({
     defaultOptions: { queries: { retry: false, staleTime: Infinity } },
   });
   qc.setQueryData(qk.views('eng.P01'), []);
@@ -158,6 +159,8 @@ beforeEach(async () => {
 
 afterEach(async () => {
   await act(async () => root.unmount());
+  qc.clear();
+  await new Promise((resolve) => setTimeout(resolve, 0));
   dom.window.close();
   for (const [name, descriptor] of originalGlobalDescriptors) {
     if (descriptor) Object.defineProperty(globalThis, name, descriptor);
