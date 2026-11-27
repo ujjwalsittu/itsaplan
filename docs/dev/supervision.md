@@ -11,9 +11,10 @@ passes 09:00.
 
 Several api replicas run the loop. A replica claims the day before it sends: a conditional
 `UPDATE` on `brief_visit` sets `slack_brief_sent_on` or `slack_alerts_sent_on` to the local date
-only when it is empty or older. The replica whose update returns a row sends. When Slack refuses
-the message or the send throws, `releaseDay` restores the previous value, so a later pass retries.
-A message already accepted by Slack is never restored.
+only when it is empty or older. The replica whose update returns a row sends. When the send throws
+or Slack answers with a retryable error, `releaseDay` restores the previous value, so a later pass
+retries. A permanent Slack error (`missing_scope`, `channel_not_found`, `invalid_auth`) keeps the
+claim, so the day is not tried again. A message already accepted by Slack is never restored.
 
 When Slack answers with a retryable error such as a rate limit, the app is paused for the rest of
 the pass.
@@ -44,8 +45,14 @@ The app is chosen from the decision, not from the request. Another app installed
 workspace can belong to another tenant, and its secret proves nothing about this decision. Every
 failure is the same 401, so a decision's existence does not show.
 
-The Slack user must be linked in `user_slack_account`. The click then calls `answerDecision` as
-that user, so the normal rules apply: only the asked person answers, once. The reply to Slack goes
+An action id whose decision id is above the Postgres integer range gets the same 401. A body over
+200000 characters is refused with 400.
+
+The Slack user must be linked in `user_slack_account`. Before it answers, the click makes the
+checks the answer route's guard makes on a session: the project is not archived
+(`assertProjectWritable`) and the linked user holds `work_items` read (`assertPermission`). It
+then calls `answerDecision` as that user, so the normal rules apply: only the asked person
+answers, once, while their account is active. The reply to Slack goes
 to `response_url`, which must be `https://hooks.slack.com`, and is not awaited because Slack waits
 3 seconds.
 
@@ -64,7 +71,8 @@ summary and never fails the Brief:
 - `usableSummaryAgent`: the agent is internal, has chat on, and is attached to a project where the
   user holds `ai_agents` read. The lowest such project id carries the run.
 - `runRefusal`: the agent's extension hook may refuse the run.
-- `narrowBrief`: the input is limited to the projects of the agent's team.
+- `narrowBrief`: the input is limited to the projects of the agent's team. When that leaves no
+  needs-me, blocked, done or milestone item, no model is called.
 
 The call has no tools and no memory, and the summary prompt replaces the agent's instructions. It
 registers with the Mastra container, so the trace and the team's analytics count it under the

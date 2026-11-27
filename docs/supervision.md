@@ -29,7 +29,7 @@ summary. The agent must have chat on and be attached to a project where you can 
   summary.
 - A summary is cached for an hour for the same items.
 - The call is traced and its tokens are counted in the agent's analytics under the agent's lowest
-  project that you can read.
+  project where you can read agents.
 
 ## Waiting on
 
@@ -53,9 +53,17 @@ A decision asks one project member a question about an issue. With options, the 
 of them. Without options, it is free text.
 
 - **Ask:** anyone who can edit the issue, to another human member of the project. You cannot ask
-  yourself. The member is notified, and the asker follows the issue.
-- **Answer:** only the asked member, once. The answer is posted as a comment on the issue.
+  yourself or a deactivated account. The member is notified, and the asker follows the issue. One
+  asker can have at most 20 open decisions with one member.
+- **Answer:** only the asked member, once, while their account is active and they can read the
+  issue. An archived project takes no answers. The answer is posted as a comment on the issue. The
+  comment notifies the issue's watchers but nobody it mentions, so a handle in the question starts
+  no agent run.
 - **Withdraw:** the asker or the asked member, while the decision is open.
+
+When an issue moves to another project, its decisions move with it. An open decision asked of
+someone who is not a member of the target project is withdrawn. A wait on such a person is
+cleared.
 
 When the instance Slack app is set up, the asked member also gets a Slack message. With options it
 has one button per option. A click answers the decision as the linked It's a Plan account.
@@ -75,7 +83,7 @@ open issues.
 
 ## Priority inbox
 
-The inbox filter Priority shows notifications that are unread, not snoozed, and of type mentioned,
+The inbox filter Needs action shows notifications that are unread, not snoozed, and of type mentioned,
 assigned or decision. Mark all as read in that view marks only those.
 
 ## Slack app
@@ -84,12 +92,13 @@ assigned or decision. Mark all as read in that view marks only those.
 
 1. Create an app at `api.slack.com/apps` and install it in your Slack workspace.
 2. Under OAuth & Permissions, add the bot scopes `chat:write` and `im:write`, and the redirect URL
-   shown in the settings. Reinstall the app after a scope change.
+   shown in the settings. Reinstall the app after a scope change. Copy the client ID and client
+   secret from Basic Information.
 3. Under Interactivity & Shortcuts, turn Interactivity on and paste the Interactivity URL shown in
    the settings. It is `{API_URL}/slack/interactivity`.
-4. Paste the bot token and the signing secret from Basic Information into the settings. An empty
-   signing secret field keeps the stored one.
-5. Each person links their Slack account in account settings. Only linked accounts get messages and
+4. Paste the bot token, client ID, client secret and signing secret from the app into the
+   settings. An empty signing secret field keeps the stored one.
+5. Each person links their Slack account in their notification settings. Only linked accounts get messages and
    can click buttons.
 
 The instance app is set in god mode Slack settings. A workspace can set its own app in its Slack
@@ -100,7 +109,8 @@ project.
 
 Each linked person gets at most one direct message a day with the Brief, and one with the
 milestones due by tomorrow, from 09:00 in the timezone set in their preferences. The timezone is
-UTC when none is set. The messages are sent within about 5 minutes of 09:00.
+UTC when none is set. The api checks every 5 minutes and sends on the first check after 09:00. A
+message that would list nothing is not sent.
 
 A person gets the direct messages from one app: the instance app first, then the workspace app with
 the lowest workspace id. The messages cover only the projects that app serves.
@@ -124,3 +134,8 @@ the lowest workspace id. The messages cover only the projects that app serves.
 | `get_brief`             | the Brief                                   |
 
 In an agent run, the list tools cover only the run's project.
+
+Internal agents read waits, decisions, the blocked list, project updates and project health
+without being granted anything. They can be granted `ask_decision`, `withdraw_decision`,
+`set_issue_waiting`, `clear_issue_waiting` and `create_project_update`. Answering is for people
+only: no internal agent gets `answer_decision` or `list_my_decisions`.

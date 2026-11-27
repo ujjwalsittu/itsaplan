@@ -135,7 +135,12 @@ The same sweep drops every trace whose team no longer exists or that names no te
 window is 0.
 
 A Brief summary (`docs/dev/supervision.md`) is traced and counted under the agent's lowest
-readable project.
+project where the user can read agents.
+
+The supervision tools are in the catalog: the reads (waits, decisions of an issue, the blocked
+list, project updates and health) are always on, and `ask_decision`, `withdraw_decision`,
+`set_issue_waiting`, `clear_issue_waiting` and `create_project_update` are opt-in. An agent is
+never the asked person, so `answer_decision` and `list_my_decisions` are not in the catalog.
 
 ## Run time limit
 
