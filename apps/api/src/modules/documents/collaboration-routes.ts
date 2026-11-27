@@ -43,6 +43,7 @@ export const documentCollaborationRoutes = new Elysia({
         description:
           'Open threads on live pages you can open where the last message is someone ' +
           "else's and the thread mentions you or you wrote in it. Newest first.",
+        ...mcpTool('list_document_threads_for_you'),
       },
     },
   )

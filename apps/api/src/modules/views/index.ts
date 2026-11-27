@@ -145,6 +145,7 @@ export const viewRoutes = new Elysia({ name: 'views', detail: { tags: ['Views'] 
         summary: 'Arrange your tab row',
         description:
           "Set the order of the caller's own tab row, where the project's views and the caller's private ones mix. Nobody else's row changes.",
+        ...mcpTool('arrange_view_tab_row'),
       },
     },
   )
@@ -159,6 +160,7 @@ export const viewRoutes = new Elysia({ name: 'views', detail: { tags: ['Views'] 
         summary: 'Reset your tab row',
         description:
           "Return the caller's tab row to the project's order, with their private views after it and nothing hidden.",
+        ...mcpTool('reset_view_tab_row'),
       },
     },
   )
@@ -203,6 +205,7 @@ export const viewRoutes = new Elysia({ name: 'views', detail: { tags: ['Views'] 
       detail: {
         summary: 'Favorite a saved view',
         description: "Add a saved view to the caller's favorites.",
+        ...mcpTool('favorite_view'),
       },
     },
   )
@@ -220,6 +223,7 @@ export const viewRoutes = new Elysia({ name: 'views', detail: { tags: ['Views'] 
       detail: {
         summary: 'Unfavorite a saved view',
         description: "Remove a saved view from the caller's favorites.",
+        ...mcpTool('unfavorite_view', { destructiveHint: false }),
       },
     },
   )
@@ -267,7 +271,10 @@ export const viewRoutes = new Elysia({ name: 'views', detail: { tags: ['Views'] 
       response: { 204: t.Void(), ...commonErrors },
       detail: {
         summary: 'Hide a saved view',
-        description: "Hide a project's saved view from the caller's tab row.",
+        description:
+          "Hide a project's saved view from the caller's tab row. A private view is deleted " +
+          'with delete_view instead.',
+        ...mcpTool('hide_view'),
       },
     },
   )
@@ -288,6 +295,7 @@ export const viewRoutes = new Elysia({ name: 'views', detail: { tags: ['Views'] 
       detail: {
         summary: 'Show a hidden saved view',
         description: "Show a hidden saved view in the caller's tab row again.",
+        ...mcpTool('show_view', { destructiveHint: false }),
       },
     },
   )

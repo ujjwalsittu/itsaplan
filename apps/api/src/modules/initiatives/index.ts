@@ -4,6 +4,7 @@ import { noContent } from '#shared/http';
 import { guards, entityGuard, requiresPermission } from '#shared/guards';
 import { authContext } from '#shared/auth-context';
 import { readableProjectIds, requireUser } from '#shared/access';
+import { boundProjectId, isMcpRequest } from '#shared/mcp-request';
 import { HttpError } from '#shared/lib';
 import { accessErrors, commonErrors, errors } from '#shared/responses';
 import { paginate } from '#shared/pagination';
@@ -149,7 +150,8 @@ export const initiativeRoutes = new Elysia({
       response: { 200: InitiativeOptionListResponse, ...accessErrors },
       detail: {
         summary: 'List favorite initiatives',
-        description: "List the caller's favorite initiatives in a project.",
+        description: "List the caller's favorite initiatives in a project: id, title and status.",
+        ...mcpTool('list_favorite_initiatives'),
       },
     },
   )
@@ -166,7 +168,10 @@ export const initiativeRoutes = new Elysia({
       response: { 200: InitiativeOptionListResponse, ...commonErrors },
       detail: {
         summary: 'List initiative options',
-        description: 'The initiatives an issue can be linked to: id, title and status.',
+        description:
+          'The initiatives an issue can be linked to: id, title and status. Needs only ' +
+          'work_items read.',
+        ...mcpTool('list_initiative_options'),
       },
     },
   )
@@ -180,7 +185,8 @@ export const initiativeRoutes = new Elysia({
       response: { 200: InitiativeCountsResponse, ...commonErrors },
       detail: {
         summary: 'Initiative status counts',
-        description: "Per-status initiative counts for a project, for the list's tabs.",
+        description: "A project's initiative count in total and per status.",
+        ...mcpTool('count_initiatives'),
       },
     },
   )
@@ -208,14 +214,19 @@ export const initiativeRoutes = new Elysia({
   // the static "search" segment wins over the numeric param.
   .get(
     '/initiatives/search',
-    async ({ user, query }) => {
+    async ({ user, query, request }) => {
       // An archived project stays readable, so its own initiatives are found once it is
       // named; the search over every project leaves it out, as the issue search does.
       const ids = await readableProjectIds(requireUser(user).id, [['initiatives', 'read']], {
         includeArchived: query.projectId != null,
+        mcpOnly: isMcpRequest(request.headers),
       });
+      const bound = boundProjectId(request.headers);
       return searchInitiativesInProjects(
-        ids.filter((id) => query.projectId == null || id === query.projectId),
+        ids.filter(
+          (id) =>
+            (query.projectId == null || id === query.projectId) && (bound == null || id === bound),
+        ),
         query.q,
       );
     },
@@ -226,8 +237,10 @@ export const initiativeRoutes = new Elysia({
         summary: 'Search initiatives in all projects',
         description:
           'Search the initiatives of every project you can read them in by title, the 20 most ' +
-          'recently updated first. projectId narrows the search to one project.',
+          'recently updated first. projectId narrows the search to one project. In an agent ' +
+          "run, searches only the run's project.",
         ...requiresPermission(['initiatives', 'read']),
+        ...mcpTool('search_initiatives_all_projects'),
       },
     },
   )
@@ -265,6 +278,7 @@ export const initiativeRoutes = new Elysia({
       detail: {
         summary: 'Favorite an initiative',
         description: "Add an initiative to the caller's favorites.",
+        ...mcpTool('favorite_initiative'),
       },
     },
   )
@@ -282,6 +296,7 @@ export const initiativeRoutes = new Elysia({
       detail: {
         summary: 'Unfavorite an initiative',
         description: "Remove an initiative from the caller's favorites.",
+        ...mcpTool('unfavorite_initiative', { destructiveHint: false }),
       },
     },
   )
@@ -446,7 +461,13 @@ export const initiativeRoutes = new Elysia({
       params: publicIdParams,
       initiativeAttachment: 'delete',
       response: { 204: t.Void(), ...commonErrors },
-      detail: { summary: 'Delete an initiative attachment' },
+      detail: {
+        summary: 'Delete an initiative attachment',
+        description:
+          'Delete an attachment of an initiative by its id (list_initiative_attachments), and ' +
+          'remove it from the description. Needs initiatives delete.',
+        ...mcpTool('delete_initiative_attachment'),
+      },
     },
   )
 

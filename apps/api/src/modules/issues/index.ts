@@ -382,7 +382,15 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
       body: bulkUpdateIssuesBody,
       permission: ['work_items', 'edit'],
       response: { 200: BulkUpdatedResponse, ...commonErrors, ...errors(409) },
-      detail: { summary: 'Bulk update issues' },
+      detail: {
+        summary: 'Bulk update issues',
+        description:
+          'Apply one patch to every listed issue of the project: column, type, initiative, ' +
+          'cycle, milestone, assignee, delegate, priority, estimates or dates. Ids of other ' +
+          'projects are skipped. Returns how many changed. 409 when the target column is at a ' +
+          'hard WIP limit. Needs work_items edit.',
+        ...mcpTool('bulk_update_issues'),
+      },
     },
   )
 
@@ -398,7 +406,13 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
       body: bulkAddLabelsBody,
       permission: ['work_items', 'edit'],
       response: { 200: BulkUpdatedResponse, ...commonErrors },
-      detail: { summary: 'Bulk add labels to issues' },
+      detail: {
+        summary: 'Bulk add labels to issues',
+        description:
+          'Add labels to every listed issue of the project, keeping the labels they have. ' +
+          'Returns how many issues changed. Needs work_items edit.',
+        ...mcpTool('bulk_add_issue_labels'),
+      },
     },
   )
 
@@ -416,7 +430,14 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
       body: bulkArchiveIssuesBody,
       permission: ['work_items', 'edit'],
       response: { 200: BulkArchivedResponse, ...commonErrors, ...errors(409) },
-      detail: { summary: 'Bulk archive issues' },
+      detail: {
+        summary: 'Bulk archive issues',
+        description:
+          'Archive every listed issue of the project. `subtasks` says what happens to their ' +
+          'subtasks (list_issue_subtree shows them first). Returns how many were archived. ' +
+          'Needs work_items edit.',
+        ...mcpTool('bulk_archive_issues'),
+      },
     },
   )
 
@@ -444,7 +465,14 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
       body: bulkDeleteIssuesBody,
       permission: ['work_items', 'delete'],
       response: { 200: BulkDeletedResponse, ...commonErrors, ...errors(409) },
-      detail: { summary: 'Bulk delete issues' },
+      detail: {
+        summary: 'Bulk delete issues',
+        description:
+          'Delete every listed issue of the project for good, with their comments, activity ' +
+          'and attachments. `subtasks` says what happens to their subtasks (list_issue_subtree ' +
+          'shows them first). Returns how many were deleted. Needs work_items delete.',
+        ...mcpTool('bulk_delete_issues', { destructiveHint: true }),
+      },
     },
   )
 
@@ -574,7 +602,7 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
   )
 
   // Every issue under the listed ones, archived ones included, so the delete, archive
-  // and move confirmations can show what the action takes along. Web-only.
+  // and move confirmations can show what the action takes along.
   .get(
     '/projects/:projectKey/issues/subtree',
     async ({ project, query }) =>
@@ -584,7 +612,14 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
       query: subtreeQuery,
       permission: ['work_items', 'read'],
       response: { 200: t.Array(SubtreeIssueResponse), ...commonErrors },
-      detail: { summary: 'List the issues under issues' },
+      detail: {
+        summary: 'List the issues under issues',
+        description:
+          'Every subtask under the listed issues at any depth, archived ones included: what a ' +
+          'bulk archive, bulk delete or move takes along. `ids` is a comma-separated list of ' +
+          'issue ids.',
+        ...mcpTool('list_issue_subtree'),
+      },
     },
   )
 
@@ -597,7 +632,12 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
       params: projectKeyParams,
       permission: ['work_items', 'read'],
       response: { 200: t.Array(IssueResponse), ...accessErrors },
-      detail: { summary: 'List archived issues' },
+      detail: {
+        summary: 'List archived issues',
+        description:
+          "A project's archived issues, newest archived first. restore_issue brings one back.",
+        ...mcpTool('list_archived_issues'),
+      },
     },
   )
 
@@ -788,7 +828,9 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
       response: { 200: IssueWithFieldsResponse, ...commonErrors },
       detail: {
         summary: 'Get an issue',
-        description: 'Get an issue by its numeric id.',
+        description:
+          'Get an issue by its numeric id, with its details: custom field values, relations, ' +
+          'watchers, parent, subtasks, checklists and development links.',
         ...requiresPermission(['work_items', 'read']),
         ...mcpTool('get_issue'),
       },
@@ -835,7 +877,16 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
       body: applyActionBody,
       workItem: 'edit',
       response: { 200: IssueResponse, ...commonErrors, ...errors(409) },
-      detail: { summary: 'Apply a saved action to an issue' },
+      detail: {
+        summary: 'Apply a saved action to an issue',
+        description:
+          "Run one of the project's quick actions (list_quick_actions) on an issue. Pass the " +
+          "action's `effect` as list_quick_actions returns it; when the action moves the issue " +
+          'into a column with an auto-assignee, add that assignee as `assigneeUserId`. 409 ' +
+          '(code ACTION_EFFECT_CHANGED) means the effect sent no longer matches the action. ' +
+          'Returns the updated issue. Needs work_items edit.',
+        ...mcpTool('apply_quick_action'),
+      },
     },
   )
 
@@ -895,7 +946,11 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
       response: { 200: LinkablePullRequestPageResponse, ...commonErrors },
       detail: {
         summary: 'List pull requests available to an issue',
-        description: 'List current pull requests or merge requests from a connected repository.',
+        description:
+          'List pull requests or merge requests of a repository connected to the project ' +
+          '(list_project_repositories), each marked when it is already linked to the issue. ' +
+          'Reads the git provider. Needs repositories edit.',
+        ...mcpTool('list_issue_linkable_pull_requests', { openWorldHint: true }),
       },
     },
   )
@@ -911,7 +966,10 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
       response: { 200: DevelopmentBranchPageResponse, ...commonErrors },
       detail: {
         summary: 'List repository branches available to an issue',
-        description: 'List source and target branches for creating a pull request.',
+        description:
+          'List the branches of a repository connected to the project, the source and target ' +
+          'choices for create_issue_pull_request. Reads the git provider. Needs repositories edit.',
+        ...mcpTool('list_issue_repository_branches', { openWorldHint: true }),
       },
     },
   )
@@ -959,7 +1017,11 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
       },
       detail: {
         summary: 'Link an existing pull request',
-        description: 'Link a current pull request or merge request from a connected repository.',
+        description:
+          'Link a pull request or merge request, by `repositoryId` and `number`, from a ' +
+          'repository connected to the project. Returns the link; linking one twice returns ' +
+          'the existing link. Needs repositories edit.',
+        ...mcpTool('link_issue_pull_request', { openWorldHint: true }),
       },
     },
   )
@@ -992,7 +1054,10 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
       detail: {
         summary: 'Create a pull request for an issue',
         description:
-          'Create a GitHub, Gitea or Forgejo pull request, or a GitLab merge request, from an existing branch.',
+          'Create a GitHub, Gitea or Forgejo pull request, or a GitLab merge request, from an ' +
+          'existing branch of a connected repository, and link it to the issue. Needs ' +
+          'repositories edit.',
+        ...mcpTool('create_issue_pull_request', { openWorldHint: true }),
       },
     },
   )
@@ -1010,7 +1075,10 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
       response: { 204: t.Void(), ...commonErrors },
       detail: {
         summary: 'Unlink a development item',
-        description: 'Remove one branch, pull request, or merge request from an issue.',
+        description:
+          'Remove one branch, pull request, or merge request link from an issue. The item ' +
+          'itself stays on the git provider. Needs work_items edit.',
+        ...mcpTool('unlink_issue_development'),
       },
     },
   )
@@ -1189,6 +1257,7 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
     detail: {
       summary: "List an issue's checklists",
       description: 'Every checklist of an issue with its items, both in display order.',
+      ...mcpTool('list_checklists'),
     },
   })
 
@@ -1370,7 +1439,9 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
       detail: {
         summary: "List an issue's agent runs",
         description:
-          'Triggered runs in the current project, newest first, including the prompt, result and error.',
+          "An issue's agent runs in its current project, newest first, with the prompt, result " +
+          'and error. Pages by `before` (the last id of the previous page). Needs ai_agents read.',
+        ...mcpTool('list_issue_agent_runs'),
       },
     },
   )
@@ -1402,6 +1473,7 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
           'The selected or latest recorded attempt, with a link to the previous one. ' +
           'Null when no latest trace is available. Also takes creating or changing agents in ' +
           "the project, unless the caller runs the team, owns the project or is the run's initiator.",
+        ...mcpTool('get_issue_agent_run_trace'),
       },
     },
   )
@@ -1495,7 +1567,10 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
       response: { 200: t.Array(IssueWatcherResponse), ...commonErrors },
       detail: {
         summary: 'Watch an issue',
-        description: 'Subscribe the current user to an issue and return its watchers.',
+        description:
+          'Subscribe yourself to an issue, so you get its notifications, and return its ' +
+          'watchers. Reading the issue is enough. add_issue_watcher subscribes someone else.',
+        ...mcpTool('watch_issue'),
       },
     },
   )
@@ -1515,7 +1590,10 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
       response: { 200: t.Array(IssueWatcherResponse), ...commonErrors },
       detail: {
         summary: 'Unwatch an issue',
-        description: 'Unsubscribe the current user from an issue and return its watchers.',
+        description:
+          'Unsubscribe yourself from an issue and return its watchers. A later comment does ' +
+          'not subscribe you again.',
+        ...mcpTool('unwatch_issue', { destructiveHint: false }),
       },
     },
   )
@@ -1605,7 +1683,9 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
       detail: {
         summary: 'Get an issue feed grouped by status',
         description:
-          "Get a page of an issue's activity feed, split into the stretches it spent in one status.",
+          "Get a page of an issue's activity feed, split into the stretches it spent in one " +
+          'status. Takes the same paging and filter as list_issue_activity.',
+        ...mcpTool('list_issue_activity_grouped'),
       },
     },
   )
@@ -1618,6 +1698,7 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
     detail: {
       summary: 'Count an issue feed',
       description: "Count an issue's comments, change-log entries and time entries.",
+      ...mcpTool('count_issue_activity'),
     },
   })
 
@@ -1631,7 +1712,10 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
     response: { 200: t.Array(TimelineSegmentResponse), ...commonErrors },
     detail: {
       summary: 'Get an issue status timeline',
-      description: "Get the stretches an issue spent in each status, with each one's duration.",
+      description:
+        "Get the stretches an issue spent in each status, oldest first, with each one's " +
+        'duration. Needs the issue stats section on.',
+      ...mcpTool('get_issue_timeline'),
     },
   })
 
@@ -1647,7 +1731,10 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
       response: { 200: t.Array(FeedItemResponse), ...commonErrors },
       detail: {
         summary: 'Get the activity of one timeline stretch',
-        description: "Get an issue's activity entries written between two moments, oldest first.",
+        description:
+          "Get an issue's activity entries written between `from` (inclusive) and `to` " +
+          '(exclusive, omit for now), oldest first: the entries of one get_issue_timeline stretch.',
+        ...mcpTool('list_issue_timeline_activity'),
       },
     },
   )
@@ -1662,6 +1749,7 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
       summary: 'Get an issue cycle history',
       description:
         'Get the cycles an issue was in, oldest first: the ones it was still planned into when they ended, plus its current one.',
+      ...mcpTool('list_issue_cycles'),
     },
   })
 

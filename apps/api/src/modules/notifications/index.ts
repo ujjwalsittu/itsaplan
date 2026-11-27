@@ -131,7 +131,7 @@ export const notificationRoutes = new Elysia({
 
   .delete(
     '/notifications',
-    async ({ user, query }) => {
+    async ({ user, query, request }) => {
       const userId = requireUser(user).id;
       const scope = (query.scope ?? 'read') as DeleteScope;
       const projectId = query.projectId ? Number(query.projectId) : undefined;
@@ -147,6 +147,7 @@ export const notificationRoutes = new Elysia({
         fromUserId: query.from,
         includeRead: query.includeRead !== 'false',
         includeSnoozed: query.includeSnoozed !== 'false',
+        mcpOnly: isMcpRequest(request.headers),
       });
       return { count };
     },
@@ -158,7 +159,8 @@ export const notificationRoutes = new Elysia({
         description:
           'Delete the caller’s notifications by scope. completed includes read and unread ' +
           'notifications on completed or canceled issues; read-completed keeps only read ones. ' +
-          'The type, actor and snooze filters narrow either scope.',
+          'The type, actor and snooze filters narrow either scope. Returns the number deleted.',
+        ...mcpTool('delete_notifications'),
       },
     },
   )
@@ -186,11 +188,11 @@ export const notificationRoutes = new Elysia({
 
   .post(
     '/notifications/:id/snooze',
-    async ({ user, params, body }) => {
+    async ({ user, params, body, request }) => {
       const userId = requireUser(user).id;
       const until = body.until ? new Date(body.until) : null;
       if (until && Number.isNaN(until.getTime())) throw new HttpError(400, 'Invalid snooze time');
-      const ok = await snoozeNotification(userId, params.id, until);
+      const ok = await snoozeNotification(userId, params.id, until, isMcpRequest(request.headers));
       if (!ok) throw new HttpError(404, 'Notification not found');
       return noContent();
     },
@@ -200,22 +202,29 @@ export const notificationRoutes = new Elysia({
       response: { 204: t.Void(), ...errors(400, 401, 404) },
       detail: {
         summary: 'Snooze a notification',
-        description: 'Snooze a notification until a time, or clear its snooze.',
+        description:
+          'Snooze one of your notifications until `until` (an ISO 8601 timestamp), or clear ' +
+          'its snooze with null. A snoozed notification leaves the inbox until then.',
+        ...mcpTool('snooze_notification'),
       },
     },
   )
 
   .delete(
     '/notifications/:id',
-    async ({ user, params }) => {
+    async ({ user, params, request }) => {
       const userId = requireUser(user).id;
-      const ok = await deleteNotification(userId, params.id);
+      const ok = await deleteNotification(userId, params.id, isMcpRequest(request.headers));
       if (!ok) throw new HttpError(404, 'Notification not found');
       return noContent();
     },
     {
       params: notificationParams,
       response: { 204: t.Void(), ...errors(401, 404) },
-      detail: { summary: 'Delete a notification' },
+      detail: {
+        summary: 'Delete a notification',
+        description: 'Delete one of your inbox notifications.',
+        ...mcpTool('delete_notification'),
+      },
     },
   );

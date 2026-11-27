@@ -3,6 +3,7 @@ import { authContext } from '#shared/auth-context';
 import { guards } from '#shared/guards';
 import { requireUser } from '#shared/access';
 import { commonErrors } from '#shared/responses';
+import { mcpTool } from '#mcp/generate';
 import {
   MentionCandidateResponse,
   documentMentionParams,
@@ -26,7 +27,8 @@ export const mentionRoutes = new Elysia({ name: 'mentions', detail: { tags: ['Me
       detail: {
         summary: 'List who a mention on an issue reaches',
         description:
-          'The members and agents an @username in a comment or in the text of an issue would reach, the caller left out.',
+          'The members and agents an @username in a comment or in the text of an issue would reach, the caller left out. Use it to find the username of a person named in a request.',
+        ...mcpTool('list_mention_candidates'),
       },
     },
   )
@@ -48,6 +50,7 @@ export const mentionRoutes = new Elysia({ name: 'mentions', detail: { tags: ['Me
         summary: 'List who a mention in a document reaches',
         description:
           'The members and agents an @username in a comment on a document or in its text would reach, the caller left out.',
+        ...mcpTool('list_document_mention_candidates'),
       },
     },
   );

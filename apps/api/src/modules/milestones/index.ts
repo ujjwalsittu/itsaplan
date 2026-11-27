@@ -74,7 +74,10 @@ export const milestoneRoutes = new Elysia({
       response: { 200: MilestoneOptionListResponse, ...accessErrors },
       detail: {
         summary: 'List milestone options',
-        description: 'The milestones an issue can count toward: id, title and target date.',
+        description:
+          'The milestones an issue can count toward: id, title and target date. Needs only ' +
+          'work_items read.',
+        ...mcpTool('list_milestone_options'),
       },
     },
   )

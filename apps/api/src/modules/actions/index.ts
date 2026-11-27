@@ -63,7 +63,11 @@ export const actionRoutes = new Elysia({ name: 'actions', detail: { tags: ['Acti
       response: { 200: ActionListResponse, ...accessErrors },
       detail: {
         summary: 'List quick actions',
-        description: "List a project's actions for the issue quick actions.",
+        description:
+          "A project's quick actions, each with its `effect`, for apply_quick_action. Any " +
+          'project member may read it; list_actions is the same list for those who manage ' +
+          'actions.',
+        ...mcpTool('list_quick_actions'),
       },
     },
   )

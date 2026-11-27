@@ -87,7 +87,10 @@ export const cycleRoutes = new Elysia({
       response: { 200: CycleOptionListResponse, ...accessErrors },
       detail: {
         summary: 'List cycle options',
-        description: 'The cycles an issue can be planned into: id, name and status.',
+        description:
+          'The cycles an issue can be planned into: id, name and status. Needs only ' +
+          'work_items read.',
+        ...mcpTool('list_cycle_options'),
       },
     },
   )
@@ -103,6 +106,7 @@ export const cycleRoutes = new Elysia({
       detail: {
         summary: 'List completed cycles',
         description: "A page of a project's finished cycles, newest first.",
+        ...mcpTool('list_completed_cycles'),
       },
     },
   )

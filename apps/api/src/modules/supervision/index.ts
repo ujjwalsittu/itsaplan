@@ -372,6 +372,7 @@ export const supervisionRoutes = new Elysia({
           'A few sentences on your brief, written by the agent chosen in your preferences, and ' +
           'the issue identifiers it names. Nulls when no agent is chosen or the model fails.',
         ...requiresPermission(['work_items', 'read']),
+        ...mcpTool('get_brief_summary', { openWorldHint: true }),
       },
     },
   )
@@ -380,6 +381,9 @@ export const supervisionRoutes = new Elysia({
     response: { 200: BriefSeenResponse, ...errors(401) },
     detail: {
       summary: 'Mark your brief as seen',
-      description: 'The next brief lists what changed after now.',
+      description:
+        'Mark your brief as seen: the next brief, here and in the web app, lists what changed ' +
+        'after now.',
+      ...mcpTool('mark_brief_seen'),
     },
   });

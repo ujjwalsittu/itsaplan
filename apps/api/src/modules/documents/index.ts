@@ -163,7 +163,9 @@ export const documentRoutes = new Elysia({
         summary: 'List who a document can be shared with',
         description:
           'The project members a private document can be shared with. `canAccess` false ' +
-          'means their role cannot read Docs at all, so sharing with them is rejected.',
+          'means their role cannot read Docs at all, so sharing with them is rejected. For ' +
+          'set_document_access. Needs documents edit.',
+        ...mcpTool('list_document_access_candidates'),
       },
     },
   )

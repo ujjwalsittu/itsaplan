@@ -6,6 +6,7 @@ import { HttpError } from '#shared/lib';
 import { assertPermission } from '#shared/access';
 import type { PermissionResource, PermissionAction } from '#shared/permissions';
 import { commonErrors, errors } from '#shared/responses';
+import { mcpTool } from '#mcp/generate';
 import { getIssueProjectId } from '#modules/issues/service';
 import { getView } from '#modules/views/service';
 import { projectSharingEnabled } from '#modules/workspaces/service';
@@ -130,18 +131,37 @@ export const shareRoutes = new Elysia({ name: 'share', detail: { tags: ['Share']
       body: shareExtendedBody,
       newIssueShare: 'edit',
       response: { 200: ShareTokenResponse, ...commonErrors },
-      detail: { summary: 'Enable issue sharing' },
+      detail: {
+        summary: 'Enable issue sharing',
+        description:
+          'Make an issue readable through a public link, or change the link: `extended` and ' +
+          '`expiresAt`. Sharing must be on for the project. ' +
+          'Returns the link token: the public page is /share/issue/<token> on the web app, and ' +
+          'anyone holding it can open what it shares. Calling it again on a live link keeps its token.' +
+          ' Needs work_items edit.',
+        ...mcpTool('share_issue', { openWorldHint: true }),
+      },
     },
   )
 
   .get(
     '/issues/:issueId/share/documents',
-    async ({ params }) => listIssueDocumentShares(params.issueId),
+    async ({ params, projectId, user }) =>
+      // Only a caller who may read the pages sees their titles.
+      (await allows(projectId, user, 'documents', 'read'))
+        ? listIssueDocumentShares(params.issueId)
+        : [],
     {
       params: shareIssueParams,
       workItem: 'read',
       response: { 200: IssueDocumentSharesResponse, ...commonErrors },
-      detail: { summary: 'List the shared documents that show an issue' },
+      detail: {
+        summary: 'List the shared documents that show an issue',
+        description:
+          'The publicly shared pages whose link shows this issue: id, title and expiry, ' +
+          'without the link token. Empty unless you may read Docs.',
+        ...mcpTool('list_issue_shared_documents'),
+      },
     },
   )
 
@@ -156,7 +176,13 @@ export const shareRoutes = new Elysia({ name: 'share', detail: { tags: ['Share']
       params: shareIssueParams,
       workItem: 'edit',
       response: { 204: t.Void(), ...commonErrors },
-      detail: { summary: 'Revoke issue sharing' },
+      detail: {
+        summary: 'Revoke issue sharing',
+        description:
+          "Turn off an issue's public link. Sharing it again gives a new token. Needs " +
+          'work_items edit.',
+        ...mcpTool('unshare_issue'),
+      },
     },
   )
 
@@ -176,7 +202,17 @@ export const shareRoutes = new Elysia({ name: 'share', detail: { tags: ['Share']
       body: shareExtendedBody,
       newViewShare: 'edit',
       response: { 200: ShareTokenResponse, ...commonErrors },
-      detail: { summary: 'Enable view sharing' },
+      detail: {
+        summary: 'Enable view sharing',
+        description:
+          "Make a project's saved view, and the issues it lists, readable through a public " +
+          'link, or change the link: `extended` and `expiresAt`. A private view cannot be ' +
+          'shared. Sharing must be on for the project. ' +
+          'Returns the link token: the public page is /share/view/<token> on the web app, and ' +
+          'anyone holding it can open what it shares. Calling it again on a live link keeps its token.' +
+          ' Needs views edit.',
+        ...mcpTool('share_view', { openWorldHint: true }),
+      },
     },
   )
 
@@ -191,7 +227,13 @@ export const shareRoutes = new Elysia({ name: 'share', detail: { tags: ['Share']
       params: shareViewParams,
       savedView: 'edit',
       response: { 204: t.Void(), ...commonErrors },
-      detail: { summary: 'Revoke view sharing' },
+      detail: {
+        summary: 'Revoke view sharing',
+        description:
+          "Turn off a saved view's public link. Sharing it again gives a new token. Needs " +
+          'views edit.',
+        ...mcpTool('unshare_view'),
+      },
     },
   )
 
@@ -215,7 +257,17 @@ export const shareRoutes = new Elysia({ name: 'share', detail: { tags: ['Share']
       body: shareDocumentBody,
       newDocumentShare: 'edit',
       response: { 200: ShareTokenResponse, ...commonErrors, ...errors(409) },
-      detail: { summary: 'Enable document sharing' },
+      detail: {
+        summary: 'Enable document sharing',
+        description:
+          'Make a page that is not private readable through a public link, or change the ' +
+          'link: `includeChildren`, `includeIssues` and `expiresAt`. Sharing must be on for ' +
+          'the project. 409 for an archived page. ' +
+          'Returns the link token: the public page is /share/document/<token> on the web app, and ' +
+          'anyone holding it can open what it shares. Calling it again on a live link keeps its token.' +
+          ' Needs documents edit.',
+        ...mcpTool('share_document', { openWorldHint: true }),
+      },
     },
   )
 
@@ -230,7 +282,13 @@ export const shareRoutes = new Elysia({ name: 'share', detail: { tags: ['Share']
       params: shareDocumentParams,
       sharedDocument: 'edit',
       response: { 204: t.Void(), ...commonErrors },
-      detail: { summary: 'Revoke document sharing' },
+      detail: {
+        summary: 'Revoke document sharing',
+        description:
+          "Turn off a page's public link. Sharing it again gives a new token. Needs " +
+          'documents edit.',
+        ...mcpTool('unshare_document'),
+      },
     },
   )
 
@@ -254,7 +312,14 @@ export const shareRoutes = new Elysia({ name: 'share', detail: { tags: ['Share']
       params: projectSharesParams,
       projectMember: true,
       response: { 200: ProjectSharesResponse, ...commonErrors },
-      detail: { summary: 'List the public links of a project' },
+      detail: {
+        summary: 'List the public links of a project',
+        description:
+          "A project's live public links of issues, views and documents, without their " +
+          'tokens, each kind only when you may read it. `canRevoke` says which kinds ' +
+          'revoke_project_shares would revoke for you.',
+        ...mcpTool('list_project_shares'),
+      },
     },
   )
 
@@ -267,7 +332,13 @@ export const shareRoutes = new Elysia({ name: 'share', detail: { tags: ['Share']
       params: projectSharesParams,
       projectMember: true,
       response: { 200: RevokedSharesResponse, ...commonErrors },
-      detail: { summary: 'Revoke every public link of a project the caller may revoke' },
+      detail: {
+        summary: 'Revoke every public link of a project the caller may revoke',
+        description:
+          'Turn off every public link of a project of the kinds you may edit (issues, views, ' +
+          'documents). Returns how many links were revoked.',
+        ...mcpTool('revoke_project_shares'),
+      },
     },
   )
 

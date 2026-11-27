@@ -79,7 +79,9 @@ export const moduleRoutes = new Elysia({
       response: { 200: ModuleOptionListResponse, ...accessErrors },
       detail: {
         summary: 'List module options',
-        description: 'The modules an issue can belong to: id, name and status.',
+        description:
+          'The modules an issue can belong to: id, name and status. Needs only work_items read.',
+        ...mcpTool('list_module_options'),
       },
     },
   )

@@ -491,10 +491,7 @@ describe('checklists', () => {
     });
   });
 
-  // The list comes with the issue read, so it stays session-only.
-  it('exposes the checklist writes an agent needs to MCP', () => {
-    expect(untaggedRoutes((route) => route.includes('checklist'))).toEqual([
-      'GET /issues/:issueId/checklists',
-    ]);
+  it('exposes every checklist route to MCP', () => {
+    expect(untaggedRoutes((route) => route.includes('checklist'))).toEqual([]);
   });
 });

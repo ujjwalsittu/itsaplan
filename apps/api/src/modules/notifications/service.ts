@@ -683,21 +683,38 @@ export async function snoozeNotification(
   userId: string,
   id: number,
   until: Date | null,
+  mcpOnly = false,
 ): Promise<boolean> {
   const rows = await db
     .update(notification)
     .set({ snoozedUntil: until })
-    .where(and(eq(notification.id, id), eq(notification.userId, userId)))
+    .where(
+      and(
+        eq(notification.id, id),
+        eq(notification.userId, userId),
+        mcpOnly ? mcpReachable() : undefined,
+      ),
+    )
     .returning({ id: notification.id });
   return rows.length > 0;
 }
 
 // Deletes one of the user's notifications. Returns false if it did not belong to
 // the user.
-export async function deleteNotification(userId: string, id: number): Promise<boolean> {
+export async function deleteNotification(
+  userId: string,
+  id: number,
+  mcpOnly = false,
+): Promise<boolean> {
   const rows = await db
     .delete(notification)
-    .where(and(eq(notification.id, id), eq(notification.userId, userId)))
+    .where(
+      and(
+        eq(notification.id, id),
+        eq(notification.userId, userId),
+        mcpOnly ? mcpReachable() : undefined,
+      ),
+    )
     .returning({ id: notification.id });
   return rows.length > 0;
 }
