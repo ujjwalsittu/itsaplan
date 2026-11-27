@@ -11,7 +11,7 @@ few of our lines.
 | web      | `apps/web/src/edition/index.ts`      | the `@/cloud` path in `apps/web/tsconfig.json`            |
 | api      | `apps/api/src/edition/index.ts`      | run this file instead of `apps/api/src/index.ts`          |
 | worker   | `apps/worker/src/edition/index.ts`   | run this file instead of `apps/worker/src/index.ts`       |
-| database | `apps/api/src/edition/db/drizzle`    | `BUILD_MIGRATIONS_DIR`, or the root `db:migrate` script   |
+| database | `apps/api/src/edition/db/drizzle`    | `BUILD_MIGRATIONS_DIR`, or `db:migrate:edition`            |
 
 - **web.** `edition/index.ts` re-exports `../ce` and then exports our replacements. A name we
   export replaces the Community one; every other name keeps its Community part, including names
@@ -24,10 +24,15 @@ few of our lines.
 
 `bun run dev` runs the Community api and worker entries. `bun run dev:edition` runs the edition
 api and worker entries, with web and bot, in watch mode, so local development matches the deploys.
+It is defined only in the root `package.json`.
 
 Deploys select the entries with `command:`, not in the Dockerfiles:
 `docker compose -f docker-compose.yml -f docker-compose.edition.yml up -d` for compose, and
-`deploy/coolify-edition.md` for the Coolify stack.
+`deploy/coolify-edition.md` for the Coolify stack. Every service runs this fork's images,
+`ghcr.io/ujjwalsittu/itsaplan-<service>`, built by `.github/workflows/custom-images.yml`. The
+workflow publishes `:custom` for the `custom` branch and a `custom-v*` tag for a release tag, and
+no `:latest`. The overlay uses `${VERSION:-custom}`; set `VERSION` to a `custom-v*` tag to pin a
+deploy.
 
 ## Tests
 
@@ -59,8 +64,11 @@ core's `drizzle.__drizzle_migrations`.
 | Command                       | What it does                                                    |
 | ----------------------------- | --------------------------------------------------------------- |
 | `bun run db:generate:edition` | writes SQL for a change to our schema                           |
-| `bun run db:migrate`          | applies the core migrations, then ours, to the dev database     |
+| `bun run db:migrate`          | applies the core migrations to the dev database                 |
+| `bun run db:migrate:edition`  | applies ours to the dev database                                |
 | `bun run db:migrate:test`     | applies both to the test database through `BUILD_MIGRATIONS_DIR` |
+
+Locally, run `bun run db:migrate` and then `bun run db:migrate:edition`.
 
 `packages/db/src/migrate.ts`, the migrate step of every deploy, applies the folder named by
 `BUILD_MIGRATIONS_DIR` after the core's, under the same lock and backup. Set
@@ -77,5 +85,5 @@ relative to the repository root, which is also the working directory of the imag
    strings to all 14 message files.
 3. api: add the routes to `editionRoutes` and the setter calls to `extensions.ts`.
 4. Tables: edit `edition/db/schema.ts`, run `bun run db:generate:edition`, then
-   `bun run db:migrate && bun run db:migrate:test`.
+   `bun run db:migrate && bun run db:migrate:edition && bun run db:migrate:test`.
 5. Tests go in `__tests__/` folders under the edition folder and run with the app's suite.
