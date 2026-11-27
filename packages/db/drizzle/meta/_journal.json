@@ -1450,6 +1450,13 @@
       "when": 1795685654462,
       "tag": "0206_tiresome_penance",
       "breakpoints": true
+    },
+    {
+      "idx": 207,
+      "version": "7",
+      "when": 1795763233776,
+      "tag": "0207_mean_vulcan",
+      "breakpoints": true
     }
   ]
 }

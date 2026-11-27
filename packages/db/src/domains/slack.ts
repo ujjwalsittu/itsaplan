@@ -20,6 +20,7 @@ export interface SlackApp {
   clientSecret: string; // secret
   slackTeamId: string;
   slackTeamName: string;
+  signingSecret?: string; // secret
 }
 
 export interface InstanceSlackConfig extends SlackApp {

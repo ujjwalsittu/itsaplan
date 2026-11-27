@@ -351,6 +351,10 @@ export const userPreference = pgTable(
     // The release whose "what's new" screen this user has closed. Null until they
     // close one, which is what an account created before the screen existed reads as.
     seenVersion: text('seen_version'),
+    // The agent that writes this user's brief summary; null means no summary.
+    briefSummaryAgentId: integer('brief_summary_agent_id').references(() => aiAgent.id, {
+      onDelete: 'set null',
+    }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
@@ -2910,6 +2914,101 @@ export const importRecord = pgTable(
   ],
 );
 
+// What an issue is waiting on: a member or free text (an outside party). A row is open
+// until resolved_at is set, and an issue has at most one open row.
+export const issueWaiting = pgTable(
+  'issue_waiting',
+  {
+    id: serial('id').primaryKey(),
+    issueId: integer('issue_id')
+      .notNull()
+      .references(() => issue.id, { onDelete: 'cascade' }),
+    waitingOnUserId: text('waiting_on_user_id').references(() => user.id, {
+      onDelete: 'set null',
+    }),
+    waitingOnText: text('waiting_on_text').notNull().default(''),
+    note: text('note').notNull().default(''),
+    createdByUserId: text('created_by_user_id').references(() => user.id, {
+      onDelete: 'set null',
+    }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    resolvedAt: timestamp('resolved_at', { withTimezone: true }),
+  },
+  (t) => [
+    uniqueIndex('issue_waiting_open_idx')
+      .on(t.issueId)
+      .where(sql`${t.resolvedAt} IS NULL`),
+    check(
+      'issue_waiting_target_check',
+      sql`${t.waitingOnUserId} IS NOT NULL OR length(${t.waitingOnText}) > 0`,
+    ),
+  ],
+);
+
+// A question an issue needs a member to answer. options holds the suggested answers
+// (string[]); answer is the chosen option or free text once status is 'answered'.
+export const decisionRequest = pgTable(
+  'decision_request',
+  {
+    id: serial('id').primaryKey(),
+    projectId: integer('project_id')
+      .notNull()
+      .references(() => project.id, { onDelete: 'cascade' }),
+    issueId: integer('issue_id')
+      .notNull()
+      .references(() => issue.id, { onDelete: 'cascade' }),
+    askedUserId: text('asked_user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    askedByUserId: text('asked_by_user_id').references(() => user.id, { onDelete: 'set null' }),
+    question: text('question').notNull(),
+    options: jsonb('options').$type<string[]>().notNull().default([]),
+    status: text('status').notNull().default('open'),
+    answer: text('answer').notNull().default(''),
+    answeredByUserId: text('answered_by_user_id').references(() => user.id, {
+      onDelete: 'set null',
+    }),
+    answeredAt: timestamp('answered_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    check('decision_request_status_check', sql`${t.status} IN ('open', 'answered', 'withdrawn')`),
+    index('decision_request_asked_idx').on(t.askedUserId, t.status),
+    index('decision_request_issue_idx').on(t.issueId),
+  ],
+);
+
+// A dated health report on a project; the newest one is the project's current health.
+export const projectUpdate = pgTable(
+  'project_update',
+  {
+    id: serial('id').primaryKey(),
+    projectId: integer('project_id')
+      .notNull()
+      .references(() => project.id, { onDelete: 'cascade' }),
+    health: text('health').notNull(),
+    body: text('body').notNull().default(''),
+    authorUserId: text('author_user_id').references(() => user.id, { onDelete: 'set null' }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    check('project_update_health_check', sql`${t.health} IN ('on_track', 'at_risk', 'off_track')`),
+    index('project_update_project_idx').on(t.projectId, t.createdAt.desc()),
+  ],
+);
+
+// When a user last opened their brief, and the days a Slack brief and Slack alerts were
+// last sent to them, so each goes out once a day.
+export const briefVisit = pgTable('brief_visit', {
+  userId: text('user_id')
+    .primaryKey()
+    .references(() => user.id, { onDelete: 'cascade' }),
+  lastSeenAt: timestamp('last_seen_at', { withTimezone: true }),
+  slackBriefSentOn: date('slack_brief_sent_on', { mode: 'string' }),
+  slackAlertsSentOn: date('slack_alerts_sent_on', { mode: 'string' }),
+});
+
 // Per-user inbox notifications. One row per (recipient, event): a user is notified
 // about an issue they are involved in (assigned to them, mentioned, or watching it
 // when it is commented on or moved), or about a document that mentions them in its
@@ -2919,6 +3018,8 @@ export const importRecord = pgTable(
 // the issue_activity row that produced the notification, document_comment_id at the
 // document comment (each set null if that entry is later removed). type selects the kind.
 // reaction_emoji is the emoji of a 'reacted' notification, null on every other type.
+// decision_id is the decision_request a 'decision' notification asks about; that row
+// sets issue_id too.
 // read_at NULL means unread; snoozed_until, when set and still in the future, hides
 // the row from the default inbox until then.
 export const notification = pgTable(
@@ -2941,6 +3042,9 @@ export const notification = pgTable(
     documentCommentId: uuid('document_comment_id').references(() => documentComment.id, {
       onDelete: 'set null',
     }),
+    decisionId: integer('decision_id').references(() => decisionRequest.id, {
+      onDelete: 'cascade',
+    }),
     type: text('type').notNull(),
     actorUserId: text('actor_user_id').references(() => user.id, {
       onDelete: 'set null',
@@ -2954,7 +3058,7 @@ export const notification = pgTable(
   (t) => [
     check(
       'notification_type_check',
-      sql`${t.type} IN ('assigned', 'mentioned', 'commented', 'state_changed', 'reacted')`,
+      sql`${t.type} IN ('assigned', 'mentioned', 'commented', 'state_changed', 'reacted', 'decision')`,
     ),
     check('notification_target_check', sql`(${t.issueId} IS NULL) <> (${t.documentId} IS NULL)`),
     // Backs the inbox list: a user's notifications newest first.
