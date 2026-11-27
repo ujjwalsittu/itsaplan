@@ -39,6 +39,5 @@
     "reacted": "{who} 用 {emoji} 回应了你的评论",
     "decision": "{who} asked you for a decision"
   },
-  "needsAction": "Needs action",
-  "allNotifications": "All"
+  "needsAction": "Needs action"
 }

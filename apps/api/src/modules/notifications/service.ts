@@ -39,9 +39,6 @@ export const NOTIFICATION_TYPES = [
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 
-// The types the priority inbox shows: each asks the reader to act.
-export const ACTION_TYPES: NotificationType[] = ['mentioned', 'assigned', 'decision'];
-
 // Points at an issue, or at a document: then documentId is set and issueId is null.
 export interface NewNotificationRow {
   userId: string;
@@ -403,8 +400,6 @@ export interface NotificationFilters {
   projectId?: number;
   includeRead?: boolean;
   includeSnoozed?: boolean;
-  // 'action' keeps the unread, unsnoozed notifications of ACTION_TYPES, with the other filters.
-  priority?: 'action';
   // Keeps only projects an MCP call may reach: the project and its team both have MCP on.
   mcpOnly?: boolean;
 }
@@ -425,10 +420,9 @@ function notificationConditions(userId: string, f: NotificationFilters) {
   if (f.types && f.types.length) conds.push(inArray(notification.type, f.types));
   if (f.fromUserId) conds.push(eq(notification.actorUserId, f.fromUserId));
   if (f.projectId != null) conds.push(eq(notification.projectId, f.projectId));
-  if (f.includeRead === false || f.priority === 'action') conds.push(isNull(notification.readAt));
-  if (f.priority === 'action') conds.push(inArray(notification.type, ACTION_TYPES));
+  if (f.includeRead === false) conds.push(isNull(notification.readAt));
   if (f.mcpOnly) conds.push(mcpReachable());
-  if (!f.includeSnoozed || f.priority === 'action')
+  if (!f.includeSnoozed)
     conds.push(or(isNull(notification.snoozedUntil), lt(notification.snoozedUntil, sql`now()`))!);
   return conds;
 }

@@ -197,7 +197,7 @@ describe('notifications', () => {
     });
   });
 
-  it('lists only unread, unsnoozed mentions, assignments and decisions as the action inbox', async () => {
+  it('lists action items with the types, includeRead and includeSnoozed filters', async () => {
     const { owner, columnId } = await setup();
     const member = await addMember(owner);
     const assigned = (await createIssue(owner.api, columnId, { assigneeUserId: member.userId }))
@@ -218,12 +218,20 @@ describe('notifications', () => {
       until: new Date(Date.now() + 86_400_000).toISOString(),
     });
 
-    const action = (await member.api.notifications.get({ query: { priority: 'action' } })).data!;
+    const action = (
+      await member.api.notifications.get({
+        query: {
+          types: 'mentioned,assigned,decision',
+          includeRead: 'false',
+          includeSnoozed: 'false',
+        },
+      })
+    ).data!;
     expect(action.items.map((n) => n.type)).toEqual(['decision', 'mentioned', 'assigned']);
     expect(action.items.every((n) => n.issueId === assigned.id)).toBe(true);
 
     const mentions = await member.api.notifications.get({
-      query: { priority: 'action', types: 'mentioned,commented' },
+      query: { types: 'mentioned', includeRead: 'false', includeSnoozed: 'false' },
     });
     expect(mentions.data!.items.map((n) => n.type)).toEqual(['mentioned']);
   });

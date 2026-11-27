@@ -47,7 +47,7 @@ export interface NotificationPage {
   nextCursor: NotificationCursor | null;
 }
 
-// The types the 'action' priority keeps: each asks the reader to act.
+// The types the Needs action preset keeps: each asks the reader to act.
 export const ACTION_TYPES: NotificationType[] = ['mentioned', 'assigned', 'decision'];
 
 export interface NotificationFilters {
@@ -55,8 +55,6 @@ export interface NotificationFilters {
   from?: string;
   includeRead?: boolean;
   includeSnoozed?: boolean;
-  // 'action' lists the unread, unsnoozed mentions, assignments and decisions.
-  priority?: 'action';
 }
 
 export type NotificationDeleteScope = 'all' | 'read' | 'read-completed' | 'completed';
@@ -81,7 +79,6 @@ export const listNotifications = (
   if (f.from) q.set('from', f.from);
   if (f.includeRead === false) q.set('includeRead', 'false');
   if (f.includeSnoozed) q.set('includeSnoozed', 'true');
-  if (f.priority) q.set('priority', f.priority);
   return request<NotificationPage>(`/notifications?${q.toString()}`);
 };
 

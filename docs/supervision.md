@@ -86,8 +86,10 @@ no issues or no target date.
 
 ## Priority inbox
 
-The inbox filter Needs action shows notifications that are unread, not snoozed, and of type mentioned,
-assigned or decision. Mark all as read in that view marks only those.
+The inbox button Needs action is a preset of the inbox filters: types mentioned, assigned and decision,
+with read and snoozed notifications hidden. It is active while the filters match the preset, and Mark
+all as read applies the current filters. An MCP client asks for the same list with
+`types=mentioned,assigned,decision`, `includeRead=false` and `includeSnoozed=false`.
 
 ## Slack app
 

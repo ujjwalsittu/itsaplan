@@ -68,7 +68,6 @@ export const notificationRoutes = new Elysia({
       if (query.projectId) filters.projectId = Number(query.projectId);
       filters.includeRead = query.includeRead !== 'false';
       filters.includeSnoozed = query.includeSnoozed === 'true';
-      filters.priority = query.priority;
       filters.mcpOnly = isMcpRequest(request.headers);
       return listNotifications(userId, { before, limit, filters });
     },
@@ -77,7 +76,9 @@ export const notificationRoutes = new Elysia({
       response: { 200: NotificationPageResponse, ...errors(401) },
       detail: {
         summary: 'List inbox notifications',
-        description: 'List your inbox notifications, newest first.',
+        description:
+          'List your inbox notifications, newest first. Action items are ' +
+          'types=mentioned,assigned,decision with includeRead=false and includeSnoozed=false.',
         ...mcpTool('list_notifications'),
       },
     },
