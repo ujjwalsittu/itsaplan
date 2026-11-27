@@ -9,6 +9,7 @@ export interface SlackApp {
   hasBotToken: boolean;
   clientId: string;
   hasClientSecret: boolean;
+  hasSigningSecret: boolean;
   slackTeamName: string;
   redirectUrl: string;
 }
@@ -18,6 +19,7 @@ export interface SlackAppPatch {
   botToken?: string;
   clientId?: string;
   clientSecret?: string;
+  signingSecret?: string;
 }
 
 // The session user's account in one Slack workspace. `available` says whether one of their

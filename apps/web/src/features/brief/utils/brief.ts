@@ -1,5 +1,3 @@
-import type { ProjectHealth } from '@/lib/api/endpoints/supervision';
-
 export type SummarySegment = { text: string } | { identifier: string };
 
 const IDENTIFIER = /\b[A-Z][A-Z0-9]*-\d+\b/g;
@@ -17,12 +15,6 @@ export function linkifyIdentifiers(text: string, itemIds: string[]): SummarySegm
   }
   if (last < text.length) segments.push({ text: text.slice(last) });
   return segments;
-}
-
-export type HealthTone = 'good' | 'warn' | 'bad';
-
-export function healthTone(health: ProjectHealth): HealthTone {
-  return health === 'on_track' ? 'good' : health === 'at_risk' ? 'warn' : 'bad';
 }
 
 // `today` is a "YYYY-MM-DD" date in the viewer's zone.

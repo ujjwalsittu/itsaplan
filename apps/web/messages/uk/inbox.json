@@ -38,5 +38,7 @@
     "stateChangedPlain": "{who} змінив(ла) статус",
     "reacted": "{who}: реакція {emoji} на ваш коментар",
     "decision": "{who} asked you for a decision"
-  }
+  },
+  "needsAction": "Needs action",
+  "allNotifications": "All"
 }

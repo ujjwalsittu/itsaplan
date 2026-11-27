@@ -10,6 +10,8 @@ export interface SlackAppForm {
   setClientId: (v: string) => void;
   clientSecret: string;
   setClientSecret: (v: string) => void;
+  signingSecret: string;
+  setSigningSecret: (v: string) => void;
   // Every part is either stored or typed in, so the app can be turned on.
   complete: boolean;
   dirty: boolean;
@@ -23,11 +25,13 @@ export function useSlackAppForm(app: SlackApp): SlackAppForm {
   const [botToken, setBotToken] = useState('');
   const [clientId, setClientId] = useState(app.clientId);
   const [clientSecret, setClientSecret] = useState('');
+  const [signingSecret, setSigningSecret] = useState('');
 
   const patch: SlackAppPatch = {
     ...(botToken.trim() && { botToken: botToken.trim() }),
     ...(clientId.trim() !== app.clientId && { clientId: clientId.trim() }),
     ...(clientSecret.trim() && { clientSecret: clientSecret.trim() }),
+    ...(signingSecret.trim() && { signingSecret: signingSecret.trim() }),
   };
   const complete =
     (app.hasBotToken || botToken.trim() !== '') &&
@@ -41,12 +45,15 @@ export function useSlackAppForm(app: SlackApp): SlackAppForm {
     setClientId,
     clientSecret,
     setClientSecret,
+    signingSecret,
+    setSigningSecret,
     complete,
     dirty: Object.keys(patch).length > 0,
     patch,
     reset: () => {
       setBotToken('');
       setClientSecret('');
+      setSigningSecret('');
     },
   };
 }

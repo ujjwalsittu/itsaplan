@@ -38,5 +38,7 @@
     "stateChangedPlain": "{who} a changé l'état",
     "reacted": "{who} a réagi à votre commentaire avec {emoji}",
     "decision": "{who} asked you for a decision"
-  }
+  },
+  "needsAction": "Needs action",
+  "allNotifications": "All"
 }

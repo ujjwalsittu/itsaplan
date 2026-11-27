@@ -147,6 +147,8 @@ export const modulePath = (ref: string, moduleId: number) => `${modulesPath(ref)
 
 export const epicsPath = (ref: string) => `${projectPath(ref)}/epics`;
 
+export const updatesPath = (ref: string) => `${projectPath(ref)}/updates`;
+
 export const briefPath = () => '/brief';
 
 // Where the app root sends the user, from their start page preference. The section

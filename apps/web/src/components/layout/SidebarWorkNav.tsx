@@ -9,6 +9,7 @@ import {
   Boxes,
   Flag,
   Layers,
+  Megaphone,
   LayoutDashboard,
   RefreshCw,
   SquareKanban,
@@ -28,6 +29,7 @@ import {
   modulesPath,
   notesPath,
   projectPath,
+  updatesPath,
   viewPath,
 } from '@/utils/paths';
 import { ShellCtx } from '@/context/shellContext';
@@ -219,6 +221,15 @@ export default function SidebarWorkNav({
               icon={Layers}
               label={t('epics')}
               active={pathname.includes('/epics')}
+              disabled={disabled}
+            />
+          )}
+          {can('work_items', 'read') && (
+            <SidebarNavItem
+              href={projectKey ? updatesPath(projectKey) : '#'}
+              icon={Megaphone}
+              label={t('updates')}
+              active={pathname.includes('/updates')}
               disabled={disabled}
             />
           )}

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { dueLabel, healthTone, linkifyIdentifiers } from './brief';
+import { dueLabel, linkifyIdentifiers } from './brief';
 
 describe('linkifyIdentifiers', () => {
   it('links only identifiers that are in the item list', () => {
@@ -22,14 +22,6 @@ describe('linkifyIdentifiers', () => {
       { text: ' and ' },
       { identifier: 'MKT-2' },
     ]);
-  });
-});
-
-describe('healthTone', () => {
-  it('maps each health to a tone', () => {
-    assert.equal(healthTone('on_track'), 'good');
-    assert.equal(healthTone('at_risk'), 'warn');
-    assert.equal(healthTone('off_track'), 'bad');
   });
 });
 

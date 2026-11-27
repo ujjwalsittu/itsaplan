@@ -38,5 +38,7 @@
     "stateChangedPlain": "{who} durumu değiştirdi",
     "reacted": "{who}, yorumunuza {emoji} ile tepki verdi",
     "decision": "{who} asked you for a decision"
-  }
+  },
+  "needsAction": "Needs action",
+  "allNotifications": "All"
 }

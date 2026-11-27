@@ -1,7 +1,7 @@
 import { useTranslations } from 'next-intl';
 import type { ProjectHealthRow } from '@/lib/api/endpoints/supervision';
+import ProjectHealthBadge from '@/components/common/ProjectHealthBadge';
 import { formatShortDate } from '@/utils/dates';
-import BriefHealthBadge from './BriefHealthBadge';
 
 // Each project's health, when it is predicted to finish and its latest update.
 export default function BriefProjects({ rows }: { rows: ProjectHealthRow[] }) {
@@ -17,7 +17,7 @@ export default function BriefProjects({ rows }: { rows: ProjectHealthRow[] }) {
               <p className="truncate text-sm font-medium" dir="auto">
                 {row.projectName}
               </p>
-              <BriefHealthBadge health={row.health} />
+              <ProjectHealthBadge health={row.health} />
             </div>
             {row.predictedFinish && (
               <p className="mt-1 text-xs text-muted-foreground">

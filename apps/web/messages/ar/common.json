@@ -339,6 +339,17 @@
     "redirectUrl": "Redirect URL",
     "redirectUrlHint": "أضفه في Slack ضمن OAuth & Permissions → Redirect URLs.",
     "workspace": "مساحة عمل Slack",
-    "workspaceHint": "مساحة عمل Slack المثبّت فيها التطبيق. يمكن ربط حسابات هذه المساحة فقط."
+    "workspaceHint": "مساحة عمل Slack المثبّت فيها التطبيق. يمكن ربط حسابات هذه المساحة فقط.",
+    "signingSecret": "Signing secret",
+    "signingSecretHint": "Under Basic Information. Slack uses it to verify button clicks. Leave it empty to keep the stored one.",
+    "signingSecretSet": "Set",
+    "signingSecretNotSet": "Not set",
+    "interactivityUrl": "Interactivity URL",
+    "interactivityUrlHint": "Paste it in the Slack app under Interactivity & Shortcuts, Request URL. The app needs the chat:write and im:write scopes."
+  },
+  "projectHealth": {
+    "on_track": "On track",
+    "at_risk": "At risk",
+    "off_track": "Off track"
   }
 }

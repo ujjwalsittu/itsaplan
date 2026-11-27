@@ -31,10 +31,5 @@
   },
   "privateIssue": "a private issue",
   "by": "by {name}",
-  "agent": "Agent",
-  "health": {
-    "on_track": "On track",
-    "at_risk": "At risk",
-    "off_track": "Off track"
-  }
+  "agent": "Agent"
 }

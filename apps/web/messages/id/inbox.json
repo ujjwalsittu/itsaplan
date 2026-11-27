@@ -38,5 +38,7 @@
     "stateChangedPlain": "{who} mengubah status",
     "reacted": "{who} bereaksi pada komentar Anda dengan {emoji}",
     "decision": "{who} asked you for a decision"
-  }
+  },
+  "needsAction": "Needs action",
+  "allNotifications": "All"
 }

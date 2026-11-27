@@ -38,5 +38,7 @@
     "stateChangedPlain": "{who} وضعیت را تغییر داد",
     "reacted": "{who} با {emoji} به دیدگاه شما واکنش نشان داد",
     "decision": "{who} asked you for a decision"
-  }
+  },
+  "needsAction": "Needs action",
+  "allNotifications": "All"
 }

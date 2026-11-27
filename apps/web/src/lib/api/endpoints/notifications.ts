@@ -52,6 +52,8 @@ export interface NotificationFilters {
   from?: string;
   includeRead?: boolean;
   includeSnoozed?: boolean;
+  // 'action' lists the unread, unsnoozed mentions, assignments and decisions.
+  priority?: 'action';
 }
 
 export type NotificationDeleteScope = 'all' | 'read' | 'read-completed' | 'completed';
@@ -76,6 +78,7 @@ export const listNotifications = (
   if (f.from) q.set('from', f.from);
   if (f.includeRead === false) q.set('includeRead', 'false');
   if (f.includeSnoozed) q.set('includeSnoozed', 'true');
+  if (f.priority) q.set('priority', f.priority);
   return request<NotificationPage>(`/notifications?${q.toString()}`);
 };
 

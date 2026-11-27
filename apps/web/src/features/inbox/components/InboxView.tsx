@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
-import type { Notification } from '@/lib/api/endpoints/notifications';
+import type { Notification, NotificationFilters } from '@/lib/api/endpoints/notifications';
 import { cn } from '@/lib/utils';
 import { useLiveRefresh } from '@/hooks/useLiveRefresh';
 import { revScope } from '@/utils/revScopes';
@@ -39,6 +39,12 @@ export default function InboxView({ project }: { project: ProjectDetail }) {
   const markAllRead = useMarkAllRead(projectKey, projectId);
   const deleteNotifications = useDeleteNotifications(projectKey, projectId);
 
+  // The read-all route has no priority filter, so the action view names its types.
+  const markAllFilters: NotificationFilters =
+    filters.priority === 'action'
+      ? { types: ['mentioned', 'assigned', 'decision'], includeSnoozed: false }
+      : filters;
+
   const items = useMemo(() => query.data?.pages.flatMap((p) => p.items) ?? [], [query.data]);
 
   // The unread count refreshes itself through useInboxUnread; this covers the list.
@@ -69,7 +75,7 @@ export default function InboxView({ project }: { project: ProjectDetail }) {
           unread={unreadQuery.data ?? 0}
           filters={filters}
           onFiltersChange={changeFilters}
-          onMarkAllRead={() => markAllRead.mutate(filters)}
+          onMarkAllRead={() => markAllRead.mutate(markAllFilters)}
           onDeleteRead={() => deleteNotifications.mutate({ scope: 'read', filters })}
           onDeleteCompleted={async () => {
             await deleteNotifications.mutateAsync({ scope: 'completed', filters });

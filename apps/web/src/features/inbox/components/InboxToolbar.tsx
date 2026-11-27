@@ -59,6 +59,20 @@ export default function InboxToolbar({
       <div className="flex items-center gap-2">
         <span className="text-sm font-semibold">{t('title')}</span>
         {unread > 0 && <span className="text-xs text-muted-foreground">{unread}</span>}
+        <div className="flex items-center gap-0.5">
+          {([undefined, 'action'] as const).map((priority) => (
+            <Button
+              key={priority ?? 'all'}
+              variant={filters.priority === priority ? 'secondary' : 'ghost'}
+              size="sm"
+              className="h-7 px-2 text-xs"
+              aria-pressed={filters.priority === priority}
+              onClick={() => onFiltersChange({ ...filters, priority })}
+            >
+              {t(priority ? 'needsAction' : 'allNotifications')}
+            </Button>
+          ))}
+        </div>
       </div>
       <div className="flex items-center gap-1">
         <DropdownMenu>
@@ -117,15 +131,19 @@ export default function InboxToolbar({
               <CheckCheck />
               {t('markAllRead')}
             </DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem onSelect={onDeleteRead}>
-              <Trash2 />
-              {t('deleteAllRead')}
-            </DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => setConfirmingDeleteCompleted(true)}>
-              <Trash2 />
-              {t('deleteAllCompleted')}
-            </DropdownMenuItem>
+            {filters.priority !== 'action' && (
+              <>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onSelect={onDeleteRead}>
+                  <Trash2 />
+                  {t('deleteAllRead')}
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => setConfirmingDeleteCompleted(true)}>
+                  <Trash2 />
+                  {t('deleteAllCompleted')}
+                </DropdownMenuItem>
+              </>
+            )}
           </DropdownMenuContent>
         </DropdownMenu>
       </div>

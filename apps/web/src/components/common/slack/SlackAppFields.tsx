@@ -4,6 +4,7 @@ import type { SlackAppForm } from '@/hooks/useSlackAppForm';
 import CopyableValue from '@/components/common/page/CopyableValue';
 import SecretInput from '@/components/common/inputs/SecretInput';
 import { Input } from '@/components/ui/input';
+import { runtimeEnv } from '@/utils/runtimeEnv';
 import { Label } from '@/components/ui/label';
 
 // The parts of a Slack app: the bot token that sends, the client ID and secret that run
@@ -44,10 +45,31 @@ export default function SlackAppFields({ app, form }: { app: SlackApp; form: Sla
           hasStored={app.hasClientSecret}
         />
       </div>
+      <div className="space-y-1.5 sm:max-w-md">
+        <div className="flex items-center justify-between gap-2">
+          <Label htmlFor="slack-signing-secret">{t('signingSecret')}</Label>
+          <span className="text-xs text-muted-foreground">
+            {t(app.hasSigningSecret ? 'signingSecretSet' : 'signingSecretNotSet')}
+          </span>
+        </div>
+        <SecretInput
+          id="slack-signing-secret"
+          value={form.signingSecret}
+          onChange={form.setSigningSecret}
+          hasStored={app.hasSigningSecret}
+        />
+        <p className="text-xs text-muted-foreground">{t('signingSecretHint')}</p>
+      </div>
       <CopyableValue
         title={t('redirectUrl')}
         value={app.redirectUrl}
         hint={t('redirectUrlHint')}
+        copyLabel={tCommon('copy')}
+      />
+      <CopyableValue
+        title={t('interactivityUrl')}
+        value={`${runtimeEnv().apiUrl}/slack/interactivity`}
+        hint={t('interactivityUrlHint')}
         copyLabel={tCommon('copy')}
       />
       {app.slackTeamName && (

@@ -38,5 +38,7 @@
     "stateChangedPlain": "{who}님이 상태를 변경했습니다",
     "reacted": "{who}님이 내 댓글에 {emoji} 반응을 남겼습니다",
     "decision": "{who} asked you for a decision"
-  }
+  },
+  "needsAction": "Needs action",
+  "allNotifications": "All"
 }

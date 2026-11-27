@@ -34,6 +34,7 @@ import settings from '../../messages/en/settings.json';
 import shell from '../../messages/en/shell.json';
 import supervision from '../../messages/en/supervision.json';
 import teams from '../../messages/en/teams.json';
+import projectUpdates from '../../messages/en/projectUpdates.json';
 import updates from '../../messages/en/updates.json';
 import views from '../../messages/en/views.json';
 import whatsNew from '../../messages/en/whatsNew.json';
@@ -82,6 +83,7 @@ const coreMessages = {
   newProject,
   teams,
   agentAnalytics,
+  projectUpdates,
   updates,
   whatsNew,
   onboarding,
