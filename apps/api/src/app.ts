@@ -198,6 +198,10 @@ export const app = new Elysia()
                 description: 'Milestones (dated checkpoints) and their progress',
               },
               {
+                name: 'Supervision',
+                description: 'What issues wait on and which issues are blocked',
+              },
+              {
                 name: 'Modules',
                 description: 'Modules (feature areas that group issues) and their progress',
               },

@@ -4,6 +4,7 @@ import { agentExecutionState, runReceivedAt } from '#modules/agents/model';
 import { ActivityPayloadResponse } from '#shared/activity';
 import { DevelopmentLinkResponse, LinkedRepositoryIssueResponse } from '#modules/git/model';
 import { AgentTraceDetailResponse } from '#modules/agents/core/model';
+import { WaitingResponse } from '#modules/supervision/model';
 import { instantQuery, isoDate } from '#shared/schemas';
 
 // Ceiling of every markdown text written on an issue: the description, a comment
@@ -335,6 +336,7 @@ export const IssueWithFieldsResponse = t.Composite([
     checklists: t.Array(ChecklistResponse),
     development: t.Array(DevelopmentLinkResponse),
     repositoryIssue: t.Nullable(LinkedRepositoryIssueResponse),
+    waiting: t.Nullable(WaitingResponse),
   }),
 ]);
 

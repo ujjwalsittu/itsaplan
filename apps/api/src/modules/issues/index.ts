@@ -3,6 +3,7 @@ import { applyActionBody } from '#modules/actions/model';
 import { applyAction } from '#modules/actions/service';
 import { listIssueAgentRuns, getIssueAgentRunTrace } from './agent-runs';
 import { mcpTool } from '#mcp/generate';
+import { getWaiting } from '#modules/supervision/waiting';
 import { noContent } from '#shared/http';
 import {
   guards,
@@ -619,6 +620,7 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
       const checklists = await listChecklists(issue.id);
       const development = await listIssueDevelopmentLinks(issue.id);
       const repositoryIssue = await getLinkedRepositoryIssue(issue.id);
+      const waiting = await getWaiting(issue.id);
       return {
         ...issue,
         fields,
@@ -630,6 +632,7 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
         checklists,
         development,
         repositoryIssue,
+        waiting,
       };
     },
     {
@@ -761,6 +764,7 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
       const checklists = await listChecklists(issue.id);
       const development = await listIssueDevelopmentLinks(issue.id);
       const repositoryIssue = await getLinkedRepositoryIssue(issue.id);
+      const waiting = await getWaiting(issue.id);
       return {
         ...issue,
         fields,
@@ -772,6 +776,7 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
         checklists,
         development,
         repositoryIssue,
+        waiting,
       };
     },
     {
