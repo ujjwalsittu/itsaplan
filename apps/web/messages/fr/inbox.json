@@ -17,7 +17,8 @@
     "mentioned": "Mentionné",
     "commented": "Commenté",
     "state_changed": "Changement d'état",
-    "reacted": "Réaction"
+    "reacted": "Réaction",
+    "decision": "Decision"
   },
   "actions": {
     "markRead": "Marquer comme lu",
@@ -35,6 +36,7 @@
     "commented": "{who} a commenté",
     "stateChanged": "{who} a fait passer l'état de {from} à {to}",
     "stateChangedPlain": "{who} a changé l'état",
-    "reacted": "{who} a réagi à votre commentaire avec {emoji}"
+    "reacted": "{who} a réagi à votre commentaire avec {emoji}",
+    "decision": "{who} asked you for a decision"
   }
 }

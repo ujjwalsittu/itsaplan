@@ -7,6 +7,7 @@ import {
   Clock,
   MessageSquare,
   MoreHorizontal,
+  Scale,
   SmilePlus,
   UserRound,
   type LucideIcon,
@@ -47,6 +48,7 @@ const TYPE_ICON: Record<NotificationType, LucideIcon> = {
   commented: MessageSquare,
   state_changed: CircleDot,
   reacted: SmilePlus,
+  decision: Scale,
 };
 
 const dropdownMenu = {

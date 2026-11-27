@@ -17,7 +17,8 @@
     "mentioned": "Bahsedildi",
     "commented": "Yorum yapıldı",
     "state_changed": "Durum değişti",
-    "reacted": "Tepki"
+    "reacted": "Tepki",
+    "decision": "Decision"
   },
   "actions": {
     "markRead": "Okundu olarak işaretle",
@@ -35,6 +36,7 @@
     "commented": "{who} bir yorum yaptı",
     "stateChanged": "{who} durumu {from} değerinden {to} değerine değiştirdi",
     "stateChangedPlain": "{who} durumu değiştirdi",
-    "reacted": "{who}, yorumunuza {emoji} ile tepki verdi"
+    "reacted": "{who}, yorumunuza {emoji} ile tepki verdi",
+    "decision": "{who} asked you for a decision"
   }
 }

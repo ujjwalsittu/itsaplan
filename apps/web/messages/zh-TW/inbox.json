@@ -17,7 +17,8 @@
     "mentioned": "已提及",
     "commented": "有新留言",
     "state_changed": "狀態已變更",
-    "reacted": "有新回應"
+    "reacted": "有新回應",
+    "decision": "Decision"
   },
   "actions": {
     "markRead": "標為已讀",
@@ -35,6 +36,7 @@
     "commented": "{who} 發表了留言",
     "stateChanged": "{who} 將狀態從 {from} 更改為 {to}",
     "stateChangedPlain": "{who} 更改了狀態",
-    "reacted": "{who} 用 {emoji} 回應了你的留言"
+    "reacted": "{who} 用 {emoji} 回應了你的留言",
+    "decision": "{who} asked you for a decision"
   }
 }

@@ -17,7 +17,8 @@
     "mentioned": "منشن‌شده",
     "commented": "دیدگاه داده",
     "state_changed": "وضعیت تغییر کرد",
-    "reacted": "واکنش"
+    "reacted": "واکنش",
+    "decision": "Decision"
   },
   "actions": {
     "markRead": "علامت‌گذاری به‌عنوان خوانده‌شده",
@@ -35,6 +36,7 @@
     "commented": "{who} دیدگاه داد",
     "stateChanged": "{who} وضعیت را از {from} به {to} تغییر داد",
     "stateChangedPlain": "{who} وضعیت را تغییر داد",
-    "reacted": "{who} با {emoji} به دیدگاه شما واکنش نشان داد"
+    "reacted": "{who} با {emoji} به دیدگاه شما واکنش نشان داد",
+    "decision": "{who} asked you for a decision"
   }
 }

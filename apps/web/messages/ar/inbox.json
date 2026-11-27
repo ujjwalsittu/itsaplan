@@ -17,7 +17,8 @@
     "mentioned": "إشارة إليك",
     "commented": "تعليق",
     "state_changed": "تغيّرت الحالة",
-    "reacted": "تفاعل"
+    "reacted": "تفاعل",
+    "decision": "Decision"
   },
   "actions": {
     "markRead": "تعليم كمقروء",
@@ -35,6 +36,7 @@
     "commented": "علّق {who}",
     "stateChanged": "{who} غيّر الحالة من {from} لـ {to}",
     "stateChangedPlain": "غيّر {who} الحالة",
-    "reacted": "تفاعل {who} مع تعليقك بـ {emoji}"
+    "reacted": "تفاعل {who} مع تعليقك بـ {emoji}",
+    "decision": "{who} asked you for a decision"
   }
 }

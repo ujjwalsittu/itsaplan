@@ -783,6 +783,22 @@ describe('slack notifications', () => {
     expect(freeText.id).not.toBe(withOptions.id);
   });
 
+  it('cuts a long decision question so the Slack section stays within 3000 characters', async () => {
+    const { owner, columnId } = await setup();
+    const member = await addMember(owner);
+    await connect(owner, member, 'U-MEMBER');
+    const issue = (await createIssue(owner.api, columnId)).data!;
+    await owner.api
+      .issues({ issueId: issue.id })
+      .decisions.post({ askedUserId: member.userId, question: '&'.repeat(2000) });
+
+    const [row] = await queuedSlack();
+    const text = (row!.payload.blocks![0] as { text: { text: string } }).text.text;
+    expect([...text].length).toBeLessThanOrEqual(3000);
+    expect(text).toEndWith('&amp;…');
+    expect(text).not.toMatch(/&(?!amp;)/);
+  });
+
   it('queues nothing for a member with no connected account, or while the workspace has Slack off', async () => {
     const { owner, columnId } = await setup();
     const member = await addMember(owner);

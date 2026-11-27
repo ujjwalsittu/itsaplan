@@ -8,6 +8,7 @@ import { resetDb } from '#tests/helpers/db';
 interface Member {
   api: Api;
   userId: string;
+  cookie: string;
 }
 
 async function setup() {
@@ -21,7 +22,7 @@ async function setup() {
       .projects({ projectKey: 'MKT' })
       .issues.post({ columnId: columns[0].id, title: 'Pick a name' })
   ).data!;
-  const asker: Member = { api, userId: owner.userId };
+  const asker: Member = { api, userId: owner.userId, cookie: owner.cookie };
   return { asker, issue, columns };
 }
 
@@ -32,7 +33,7 @@ async function addMember(asker: Member): Promise<Member> {
     .invites.post({ email: u.email, role: 'member' });
   const api = authedApi(u.cookie);
   await api.invites({ token: invite.data!.token }).accept.post();
-  return { api, userId: u.userId };
+  return { api, userId: u.userId, cookie: u.cookie };
 }
 
 const ask = (m: Member, issueId: number, body: Record<string, unknown>) =>
@@ -197,7 +198,22 @@ describe('decision requests', () => {
     await asker.api.projects({ projectKey: 'MKT' }).members({ userId: member.userId }).delete();
 
     const res = await member.api.decisions({ decisionId: d.id }).answer.post({ answer: 'x' });
-    expect([403, 404]).toContain(res.status);
+    expect(res.status).toBe(403);
+  });
+
+  it('refuses a non-asked caller on the MCP path', async () => {
+    const { asker, issue } = await setup();
+    const member = await addMember(asker);
+    const d = (await ask(asker, issue.id, { askedUserId: member.userId, question: 'Q' })).data!;
+    const other = await addMember(asker);
+    const mcp = authedApi(other.cookie, { 'x-mcp-loopback': '1' });
+
+    const res = await mcp.decisions({ decisionId: d.id }).answer.post({ answer: 'x' });
+    expect(res.status).toBe(403);
+    const mine = await authedApi(member.cookie, { 'x-mcp-loopback': '1' }).decisions.get({
+      query: {},
+    });
+    expect(mine.status).toBe(200);
   });
 
   it('answers once: a second answer is 409', async () => {

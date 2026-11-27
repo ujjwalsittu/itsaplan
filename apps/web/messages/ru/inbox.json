@@ -17,7 +17,8 @@
     "mentioned": "Упоминание",
     "commented": "Прокомментировано",
     "state_changed": "Статус изменён",
-    "reacted": "Реакция"
+    "reacted": "Реакция",
+    "decision": "Decision"
   },
   "actions": {
     "markRead": "Отметить прочитанным",
@@ -35,6 +36,7 @@
     "commented": "{who} оставил(а) комментарий",
     "stateChanged": "{who} изменил(а) статус с {from} на {to}",
     "stateChangedPlain": "{who} изменил(а) статус",
-    "reacted": "{who}: реакция {emoji} на ваш комментарий"
+    "reacted": "{who}: реакция {emoji} на ваш комментарий",
+    "decision": "{who} asked you for a decision"
   }
 }

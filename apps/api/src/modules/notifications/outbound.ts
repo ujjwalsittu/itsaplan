@@ -217,7 +217,7 @@ function decisionSlackPayload(
 ): DeliveryPayload {
   const subject = escapeMrkdwn(`${label} ${title}`);
   const head = `Decision needed on ${url ? `<${url}|${subject}>` : subject}\n`;
-  // Slack refuses a section over 3000 characters; the escaped question is cut to fit.
+  // Slack refuses a section over 3000 characters.
   let room = SLACK_SECTION_MAX - [...head].length;
   let shown = '';
   for (const char of question) {
