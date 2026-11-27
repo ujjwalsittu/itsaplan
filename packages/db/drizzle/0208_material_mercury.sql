@@ -1,0 +1,1 @@
+CREATE INDEX "notification_decision_idx" ON "notification" USING btree ("decision_id") WHERE "notification"."decision_id" IS NOT NULL;

@@ -3071,6 +3071,9 @@ export const notification = pgTable(
     index('notification_issue_idx')
       .on(t.issueId)
       .where(sql`${t.issueId} IS NOT NULL`),
+    index('notification_decision_idx')
+      .on(t.decisionId)
+      .where(sql`${t.decisionId} IS NOT NULL`),
     index('notification_source_activity_idx')
       .on(t.sourceActivityId)
       .where(sql`${t.sourceActivityId} IS NOT NULL`),
