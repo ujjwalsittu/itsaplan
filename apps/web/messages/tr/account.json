@@ -192,7 +192,7 @@
   "notifications": {
     "label": "Bildirimler",
     "title": "Bildirimler",
-    "description": "Gelen Kutusu tüm olayları alır. Uygulama dışına da gönderilecek olanları seçin.",
+    "description": "Hangi olayların Gelen Kutusu’na geleceğini ve hangilerinin uygulama dışına da gönderileceğini seçin.",
     "saved": "Kaydedildi",
     "defaults": "Varsayılanlar",
     "defaultsDescription": "Yeni projeler dahil, değiştirmediğiniz her proje için.",
@@ -212,6 +212,7 @@
       "digest": "Günlük özet ve kilometre taşı uyarıları"
     },
     "channels": "Kanallar",
+    "inbox": "Gelen Kutusu",
     "email": "E-posta",
     "telegram": "Telegram",
     "slack": "Slack",

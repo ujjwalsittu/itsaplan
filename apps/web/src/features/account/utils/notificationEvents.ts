@@ -17,6 +17,7 @@ export const NOTIFICATION_EVENTS: (keyof NotificationEventToggles)[] = [
 
 // The channels in the order of their columns, with the field that holds their events.
 export const CHANNEL_EVENTS = {
+  inbox: 'inboxEvents',
   email: 'emailEvents',
   telegram: 'telegramEvents',
   slack: 'slackEvents',
@@ -37,6 +38,7 @@ const NO_EVENTS: NotificationEventToggles = {
 };
 
 export const NO_NOTIFICATIONS: NotificationPreferences = {
+  inboxEvents: NO_EVENTS,
   emailEvents: NO_EVENTS,
   telegramEvents: NO_EVENTS,
   slackEvents: NO_EVENTS,

@@ -20,14 +20,16 @@ import { eq, inArray } from 'drizzle-orm';
 import { composeEmail, isAccountDeactivated, savedLocales } from '@repo/auth';
 import { DEFAULT_LOCALE, emailWords, type CoreEmailKey, type Locale } from '@repo/mailer';
 import { readRedactedSettings } from '#modules/notification-settings/service';
-import { getPreferencesForUsers } from '#modules/notification-preferences/service';
 import { getTelegramChatIds, hasUsableInstanceBot } from '#modules/telegram/service';
 import { getSlackUserIds } from '#modules/slack/service';
 import { getPushSubscriptionIds } from '#modules/push/service';
 import { escapeHtml } from '#shared/lib';
 import { commentUrl, documentUrl, issueUrl, projectUpdatesUrl, teamRef } from '#modules/teams/ref';
 import type { NotificationType, NewNotificationRow } from './service';
-import type { EventToggles } from '#modules/notification-preferences/service';
+import type {
+  EventToggles,
+  NotificationPreferenceDto,
+} from '#modules/notification-preferences/service';
 
 // Outbound notification delivery: turns the inbox notification rows produced by an
 // issue or document event into notification_delivery outbox rows. Delivery is per
@@ -53,8 +55,9 @@ interface OutboxRow {
   payload: DeliveryPayload;
 }
 
-// The rows outbound delivery is given: inserted already, so the push tag can name them.
-type InsertedNotification = NewNotificationRow & { id: number };
+// The rows outbound delivery is given, with the id of the inbox row so the push tag can
+// name it. The id is null when the member turned this event off in their inbox.
+type InsertedNotification = NewNotificationRow & { id: number | null };
 
 // The issue reference shown in messages, e.g. "IAP-42".
 function issueRef(projectKey: string, seq: number): string {
@@ -258,21 +261,22 @@ function decisionSlackPayload(
 
 // Push copy: the issue or the document as the title, what happened as the body. The tag
 // names the inbox item as the in-page desktop notification's tag does, so a second push
-// for the same item replaces the first.
+// for the same item replaces the first. Without an inbox item the tag is unique, so the
+// push replaces nothing.
 function pushPayload(
   title: string,
   action: string,
   url: string | undefined,
-  notificationId: number,
+  notificationId: number | null,
 ): DeliveryPayload {
-  return { title, text: action, url, tag: `inbox-${notificationId}` };
+  return { title, text: action, url, tag: `inbox-${notificationId ?? crypto.randomUUID()}` };
 }
 
 interface Messages {
   email: (type: NotificationType, locale: Locale) => Promise<DeliveryPayload>;
   telegram: (type: NotificationType) => DeliveryPayload;
   slack: (type: NotificationType) => DeliveryPayload;
-  push: (type: NotificationType, notificationId: number) => DeliveryPayload;
+  push: (type: NotificationType, notificationId: number | null) => DeliveryPayload;
 }
 
 // The copy of one event, about the issue or the document its rows point at. Null when
@@ -428,14 +432,16 @@ async function composeMessages(
   };
 }
 
-// Enqueues outbound delivery rows for the inbox notifications just created for one
-// event. All rows in `notifications` share the same issue or document and actor (every
-// call site operates on one of them). No-op when no channel is enabled or no member
-// wants any of the event types present.
+// Enqueues outbound delivery rows for the notifications of one event, whether or not
+// their inbox row was created. All rows in `notifications` share the same issue or
+// document and actor (every call site operates on one of them). `prefsByUser` has an
+// entry for every recipient. No-op when no channel is enabled or no member wants any of
+// the event types present.
 export async function enqueueOutbound(
   notifications: InsertedNotification[],
   actorName: string | null,
   commentId: number | null,
+  prefsByUser: Map<string, NotificationPreferenceDto>,
 ): Promise<void> {
   if (notifications.length === 0) return;
   const projectId = notifications[0].projectId;
@@ -480,22 +486,20 @@ export async function enqueueOutbound(
   if (!messages) return;
 
   const userIds = [...new Set(notifications.map((n) => n.userId))];
-  const [users, prefsByUser, chatIdByUser, slackIdByUser, localeByUser, pushByUser] =
-    await Promise.all([
-      db
-        .select({ id: user.id, email: user.email, active: user.active })
-        .from(user)
-        .where(inArray(user.id, userIds)),
-      getPreferencesForUsers(projectId, userIds),
-      telegramEnabled ? getTelegramChatIds(userIds) : Promise.resolve(new Map<string, string>()),
-      slackApp
-        ? getSlackUserIds(userIds, slackApp.slackTeamId)
-        : Promise.resolve(new Map<string, string>()),
-      savedLocales(userIds),
-      vapid
-        ? getPushSubscriptionIds(userIds, vapid.publicKey)
-        : Promise.resolve(new Map<string, number[]>()),
-    ]);
+  const [users, chatIdByUser, slackIdByUser, localeByUser, pushByUser] = await Promise.all([
+    db
+      .select({ id: user.id, email: user.email, active: user.active })
+      .from(user)
+      .where(inArray(user.id, userIds)),
+    telegramEnabled ? getTelegramChatIds(userIds) : Promise.resolve(new Map<string, string>()),
+    slackApp
+      ? getSlackUserIds(userIds, slackApp.slackTeamId)
+      : Promise.resolve(new Map<string, string>()),
+    savedLocales(userIds),
+    vapid
+      ? getPushSubscriptionIds(userIds, vapid.publicKey)
+      : Promise.resolve(new Map<string, number[]>()),
+  ]);
   // A deactivated account keeps its projects, but nothing from them reaches it.
   const emailById = new Map(
     users.filter((u) => !isAccountDeactivated(u)).map((u) => [u.id, u.email]),
@@ -512,7 +516,6 @@ export async function enqueueOutbound(
 
   const out: OutboxRow[] = [];
   for (const n of notifications) {
-    // getPreferencesForUsers has an entry for every user it was given.
     const prefs = prefsByUser.get(n.userId)!;
     const email = emailById.get(n.userId);
     if (!email) continue; // deactivated

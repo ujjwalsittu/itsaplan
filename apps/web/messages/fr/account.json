@@ -192,7 +192,7 @@
   "notifications": {
     "label": "Notifications",
     "title": "Notifications",
-    "description": "Votre boîte de réception reçoit tous les événements. Choisissez ceux à envoyer aussi hors de l'app.",
+    "description": "Choisissez les événements qui arrivent dans votre boîte de réception et ceux à envoyer aussi hors de l'app.",
     "saved": "Enregistré",
     "defaults": "Par défaut",
     "defaultsDescription": "Pour chaque projet que vous n'avez pas modifié, y compris les nouveaux.",
@@ -212,6 +212,7 @@
       "digest": "Brief quotidien et alertes de jalons"
     },
     "channels": "Canaux",
+    "inbox": "Boîte de réception",
     "email": "E-mail",
     "telegram": "Telegram",
     "slack": "Slack",

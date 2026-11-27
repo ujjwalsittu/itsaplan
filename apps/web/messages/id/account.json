@@ -192,7 +192,7 @@
   "notifications": {
     "label": "Notifikasi",
     "title": "Notifikasi",
-    "description": "Kotak masuk menerima setiap peristiwa. Pilih mana yang juga dikirim ke luar aplikasi.",
+    "description": "Pilih peristiwa mana yang masuk ke kotak masuk dan mana yang juga dikirim ke luar aplikasi.",
     "saved": "Tersimpan",
     "defaults": "Bawaan",
     "defaultsDescription": "Untuk setiap proyek yang belum Anda ubah, termasuk yang baru.",
@@ -212,6 +212,7 @@
       "digest": "Ringkasan harian dan peringatan milestone"
     },
     "channels": "Saluran",
+    "inbox": "Kotak masuk",
     "email": "Email",
     "telegram": "Telegram",
     "slack": "Slack",

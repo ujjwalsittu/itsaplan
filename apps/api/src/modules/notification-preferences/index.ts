@@ -17,8 +17,8 @@ import {
   updateAccountPreferences,
 } from './service';
 
-// A user's own notification preferences: which issue events they want by email, Telegram,
-// Slack and/or Web Push, as defaults for all their projects and per project. Every route
+// A user's own notification preferences: which issue events they want in the inbox, by
+// email, Telegram, Slack and/or Web Push, as defaults for all their projects and per project. Every route
 // is self-scoped to the session user, so bare project membership is enough (no admin
 // gate). The project's provider credentials are a separate, owner-only concern
 // (notification-settings), and where the member is reached comes from their linked
@@ -39,7 +39,7 @@ export const notificationPreferenceRoutes = new Elysia({
       detail: {
         summary: 'Get notification preferences of all projects',
         description:
-          "The current user's default notification preferences, and those of every project they are a member of.",
+          "The current user's default notification preferences, and those of every project they are a member of. Each set lists, per channel (inbox, email, Telegram, Slack, push), the events it receives.",
       },
     },
   )
@@ -56,7 +56,7 @@ export const notificationPreferenceRoutes = new Elysia({
       detail: {
         summary: 'Update notification preferences of several projects',
         description:
-          "Replaces the current user's default notification preferences and those of the listed projects. What is left out keeps its value.",
+          "Replaces the current user's default notification preferences and those of the listed projects. inboxEvents decides which events create an inbox notification. What is left out keeps its value.",
       },
     },
   )
@@ -70,7 +70,7 @@ export const notificationPreferenceRoutes = new Elysia({
       detail: {
         summary: 'Get notification preferences',
         description:
-          "Get the current user's notification preferences for a project: its own, or the defaults it follows.",
+          "Get the current user's notification preferences for a project, per channel (inbox, email, Telegram, Slack, push): its own, or the defaults it follows.",
       },
     },
   )
@@ -85,7 +85,7 @@ export const notificationPreferenceRoutes = new Elysia({
       detail: {
         summary: 'Update notification preferences',
         description:
-          "Update the current user's notification preferences for a project, which then stops following the defaults.",
+          "Update the current user's notification preferences for a project, which then stops following the defaults. inboxEvents decides which events create an inbox notification; a channel left out keeps its value.",
       },
     },
   );

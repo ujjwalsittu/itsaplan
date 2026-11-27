@@ -42,6 +42,7 @@ const off = {
   digest: false,
 };
 const none: NotificationPreferences = {
+  inboxEvents: off,
   emailEvents: off,
   telegramEvents: off,
   slackEvents: off,
@@ -248,6 +249,25 @@ describe('AccountNotificationsPage', () => {
     assert.ok(box(labels.defaults, labels.events.assigned, labels.email));
     for (const channel of [labels.telegram, labels.slack, labels.push])
       assert.equal(box(labels.defaults, labels.events.assigned, channel), null);
+  });
+
+  it('has an Inbox column first, always, and saves a change to it', async () => {
+    await render();
+    await click(button(labels.defaults));
+
+    // The first spans with these names are the column headings; the channel list follows.
+    const headings = [...document.querySelectorAll('span')]
+      .map((el) => el.textContent)
+      .filter((name) => name === labels.inbox || name === labels.email);
+    assert.deepEqual(headings.slice(0, 2), [labels.inbox, labels.email]);
+    assert.equal(
+      box(labels.defaults, labels.events.assigned, labels.inbox)!.getAttribute('aria-checked'),
+      'false',
+    );
+    await click(box(labels.defaults, labels.events.assigned, labels.inbox));
+
+    assert.deepEqual(stored.defaults.inboxEvents, { ...off, assigned: true });
+    assert.equal(box(labels.defaults, labels.events.digest, labels.inbox), null);
   });
 
   it('keeps Telegram for a connected account while the instance has no bot', async () => {

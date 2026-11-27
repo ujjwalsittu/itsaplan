@@ -10,10 +10,11 @@ import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { HttpError } from '#shared/lib';
 import { slackAppsByWorkspace } from '#modules/slack/service';
 
-// A user's own notification preferences: for each event type, whether they want it by
-// email, Telegram, Slack and/or Web Push. A project they set has a row of its own; every
-// other project follows their defaults. Without either they receive only what is on by
-// default: decisions by email and Slack, and the daily digest by Slack.
+// A user's own notification preferences: for each event type, whether they want it in the
+// inbox, by email, Telegram, Slack and/or Web Push. A project they set has a row of its own;
+// every other project follows their defaults. Without either they receive only what is on
+// by default: every event in the inbox, decisions by email and Slack, and the daily digest
+// by Slack.
 
 // The events a member can subscribe to: the inbox notification types, and `digest`, the
 // daily Slack brief and milestone alert. The digest covers every project, so only the
@@ -29,10 +30,20 @@ export type EventKey =
   | 'digest';
 export type EventToggles = Record<EventKey, boolean>;
 
-type Channel = 'emailEvents' | 'telegramEvents' | 'slackEvents' | 'pushEvents';
+type Channel = 'inboxEvents' | 'emailEvents' | 'telegramEvents' | 'slackEvents' | 'pushEvents';
 
-// Decisions reached Slack before they were a preference, so they stay on there by default.
+// Every event reached the inbox before it was a preference, and decisions reached Slack, so
+// they stay on there by default. The digest is not an inbox notification.
 const ON_BY_DEFAULT: Record<Channel, EventKey[]> = {
+  inboxEvents: [
+    'assigned',
+    'mentioned',
+    'commented',
+    'state_changed',
+    'reacted',
+    'decision',
+    'project_update',
+  ],
   emailEvents: ['decision'],
   telegramEvents: [],
   slackEvents: ['decision', 'digest'],
@@ -40,6 +51,7 @@ const ON_BY_DEFAULT: Record<Channel, EventKey[]> = {
 };
 
 export interface NotificationPreferenceDto {
+  inboxEvents: EventToggles;
   emailEvents: EventToggles;
   telegramEvents: EventToggles;
   slackEvents: EventToggles;
@@ -60,7 +72,10 @@ export interface AccountNotificationPreferencesDto {
   projects: ProjectPreferenceDto[];
 }
 
-type PreferencesInput = Record<Channel, EventTogglesInput>;
+// Left out, inboxEvents keeps what is stored.
+type PreferencesInput = Record<Exclude<Channel, 'inboxEvents'>, EventTogglesInput> & {
+  inboxEvents?: EventTogglesInput;
+};
 
 export interface AccountNotificationPreferencesInput {
   defaults?: PreferencesInput;
@@ -73,9 +88,10 @@ type EventTogglesInput = Partial<EventToggles> &
   Omit<EventToggles, 'reacted' | 'decision' | 'project_update' | 'digest'>;
 
 export interface ProjectPreferenceInput {
+  inboxEvents?: EventTogglesInput;
   emailEvents: EventTogglesInput;
   telegramEvents: EventTogglesInput;
-  // Left out, what the project sends there now is kept.
+  // Left out, these keep what the project sends there now.
   slackEvents?: EventTogglesInput;
   pushEvents?: EventTogglesInput;
 }
@@ -98,12 +114,14 @@ function toToggles(value: unknown, channel: Channel): EventToggles {
 }
 
 function toDto(row?: {
+  inboxEvents?: unknown;
   emailEvents: unknown;
   telegramEvents: unknown;
   slackEvents: unknown;
   pushEvents: unknown;
 }): NotificationPreferenceDto {
   return {
+    inboxEvents: toToggles(row?.inboxEvents, 'inboxEvents'),
     emailEvents: toToggles(row?.emailEvents, 'emailEvents'),
     telegramEvents: toToggles(row?.telegramEvents, 'telegramEvents'),
     slackEvents: toToggles(row?.slackEvents, 'slackEvents'),
@@ -112,6 +130,7 @@ function toDto(row?: {
 }
 
 const eventColumns = {
+  inboxEvents: userNotificationPreference.inboxEvents,
   emailEvents: userNotificationPreference.emailEvents,
   telegramEvents: userNotificationPreference.telegramEvents,
   slackEvents: userNotificationPreference.slackEvents,
@@ -119,6 +138,7 @@ const eventColumns = {
 };
 
 const defaultColumns = {
+  inboxEvents: userNotificationDefault.inboxEvents,
   emailEvents: userNotificationDefault.emailEvents,
   telegramEvents: userNotificationDefault.telegramEvents,
   slackEvents: userNotificationDefault.slackEvents,
@@ -178,9 +198,6 @@ export async function updateAccountPreferences(
   const byProject = new Map(projects.map((p) => [p.projectId, p.preferences]));
   const projectIds = [...byProject.keys()];
   const following = projectIds.filter((id) => byProject.get(id) === null);
-  const own = [...byProject].flatMap(([projectId, preferences]) =>
-    preferences ? [{ userId, projectId, ...toDto(preferences) }] : [],
-  );
   await db.transaction(async (tx) => {
     if (projectIds.length > 0) {
       const memberships = await tx
@@ -201,8 +218,46 @@ export async function updateAccountPreferences(
         );
       }
     }
+    // A set without inboxEvents keeps the stored one: a project's own, else the defaults.
+    const [stored] = await tx
+      .select(defaultColumns)
+      .from(userNotificationDefault)
+      .where(eq(userNotificationDefault.userId, userId));
+    const defaultInbox = defaults?.inboxEvents ?? stored?.inboxEvents;
+    const projectInbox = new Map(
+      projectIds.length === 0 || resetProjects
+        ? []
+        : (
+            await tx
+              .select({
+                projectId: userNotificationPreference.projectId,
+                inboxEvents: userNotificationPreference.inboxEvents,
+              })
+              .from(userNotificationPreference)
+              .where(
+                and(
+                  eq(userNotificationPreference.userId, userId),
+                  inArray(userNotificationPreference.projectId, projectIds),
+                ),
+              )
+          ).map((r) => [r.projectId, r.inboxEvents]),
+    );
+    const own = [...byProject].flatMap(([projectId, preferences]) =>
+      preferences
+        ? [
+            {
+              userId,
+              projectId,
+              ...toDto({
+                inboxEvents: projectInbox.get(projectId) ?? defaultInbox,
+                ...preferences,
+              }),
+            },
+          ]
+        : [],
+    );
     if (defaults) {
-      const values = toDto(defaults);
+      const values = toDto({ inboxEvents: stored?.inboxEvents, ...defaults });
       await tx
         .insert(userNotificationDefault)
         .values({ userId, ...values })
@@ -233,6 +288,7 @@ export async function updateAccountPreferences(
         .onConflictDoUpdate({
           target: [userNotificationPreference.userId, userNotificationPreference.projectId],
           set: {
+            inboxEvents: sql`excluded.inbox_events`,
             emailEvents: sql`excluded.email_events`,
             telegramEvents: sql`excluded.telegram_events`,
             slackEvents: sql`excluded.slack_events`,

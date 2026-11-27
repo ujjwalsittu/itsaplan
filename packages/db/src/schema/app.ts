@@ -1192,10 +1192,10 @@ export const teamNotificationSetting = pgTable('team_notification_setting', {
 });
 
 // A member's own notification preferences for one project: for each issue event
-// type, whether they want it by email, Telegram, Slack and/or Web Push. One row per
-// (user, project); absent means the member follows their user_notification_default.
-// email_events/telegram_events/slack_events/push_events are EventToggles jsonb keyed by
-// the inbox notification types. Email is sent to the member's account address; Telegram
+// type, whether they want it in the inbox, by email, Telegram, Slack and/or Web Push. One
+// row per (user, project); absent means the member follows their user_notification_default.
+// inbox_events/email_events/telegram_events/slack_events/push_events are EventToggles jsonb
+// keyed by the inbox notification types. Email is sent to the member's account address; Telegram
 // to the chat of the account they linked in user_telegram_account; Slack to the account
 // they connected in user_slack_account; push to every browser in push_subscription. The
 // Telegram link and the browsers are instance-wide rather than per project.
@@ -1213,6 +1213,7 @@ export const userNotificationPreference = pgTable(
     telegramEvents: jsonb('telegram_events').notNull().default({}),
     slackEvents: jsonb('slack_events').notNull().default({}),
     pushEvents: jsonb('push_events').notNull().default({}),
+    inboxEvents: jsonb('inbox_events').notNull().default({}),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
@@ -1229,6 +1230,7 @@ export const userNotificationDefault = pgTable('user_notification_default', {
   telegramEvents: jsonb('telegram_events').notNull().default({}),
   slackEvents: jsonb('slack_events').notNull().default({}),
   pushEvents: jsonb('push_events').notNull().default({}),
+  inboxEvents: jsonb('inbox_events').notNull().default({}),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 });

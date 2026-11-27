@@ -192,7 +192,7 @@
   "notifications": {
     "label": "Notificações",
     "title": "Notificações",
-    "description": "Sua caixa de entrada recebe todos os eventos. Escolha quais também são enviados para fora do app.",
+    "description": "Escolha quais eventos chegam à sua caixa de entrada e quais também são enviados para fora do app.",
     "saved": "Salvo",
     "defaults": "Padrão",
     "defaultsDescription": "Para cada projeto que você não alterou, inclusive os novos.",
@@ -212,6 +212,7 @@
       "digest": "Resumo diário e alertas de marcos"
     },
     "channels": "Canais",
+    "inbox": "Caixa de entrada",
     "email": "E-mail",
     "telegram": "Telegram",
     "slack": "Slack",

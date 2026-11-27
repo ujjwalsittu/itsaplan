@@ -18,6 +18,7 @@ import { autoWatchIssue, isEligibleIssueWatcher, watcherUserIds } from '#modules
 import { mentionReach } from '#modules/mentions/service';
 import { iso } from '#shared/lib';
 import { enqueueOutbound } from './outbound';
+import { getPreferencesForUsers } from '#modules/notification-preferences/service';
 import { documentVisibleTo } from '#modules/documents/access';
 
 // Inbox notifications. A notification is one (recipient, event) row: a user is told
@@ -78,24 +79,35 @@ async function actorName(id: string | null): Promise<string | null> {
 }
 
 // commentId names the comment the event is about, which its email and Telegram link to.
+// A member who turned an event off in their inbox gets no inbox row for it, but the other
+// channels still follow their own preferences. The rows of one call share a project.
 async function insertNotifications(
   rows: NewNotificationRow[],
   commentId: number | null = null,
 ): Promise<void> {
   if (rows.length === 0) return;
-  const name = await actorName(rows[0].actorUserId);
+  const [name, prefsByUser] = await Promise.all([
+    actorName(rows[0].actorUserId),
+    getPreferencesForUsers(rows[0].projectId, [...new Set(rows.map((r) => r.userId))]),
+  ]);
+  const toInbox = rows.filter((r) => prefsByUser.get(r.userId)!.inboxEvents[r.type]);
   // Postgres returns the rows of a multi-row VALUES insert in the order of its VALUES.
-  const inserted = await db
-    .insert(notification)
-    .values(rows.map((r) => ({ ...r, actorName: name })))
-    .returning({ id: notification.id });
-  // Fan out to the project's enabled delivery channels (email, Telegram, push).
+  const inserted =
+    toInbox.length === 0
+      ? []
+      : await db
+          .insert(notification)
+          .values(toInbox.map((r) => ({ ...r, actorName: name })))
+          .returning({ id: notification.id });
+  const idOf = new Map(toInbox.map((r, i) => [r, inserted[i]!.id]));
+  // Fan out to the project's enabled delivery channels (email, Telegram, Slack, push).
   // Best-effort: a delivery failure must not break the inbox insert or the domain mutation.
   try {
     await enqueueOutbound(
-      rows.map((r, i) => ({ ...r, id: inserted[i]!.id })),
+      rows.map((r) => ({ ...r, id: idOf.get(r) ?? null })),
       name,
       commentId,
+      prefsByUser,
     );
   } catch (err) {
     console.error('[notifications] outbound enqueue failed:', err);

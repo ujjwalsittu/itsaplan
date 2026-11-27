@@ -192,7 +192,7 @@
   "notifications": {
     "label": "알림",
     "title": "알림",
-    "description": "받은 편지함에는 모든 이벤트가 옵니다. 앱 밖으로도 보낼 이벤트를 고르세요.",
+    "description": "받은 편지함에 올 이벤트와 앱 밖으로도 보낼 이벤트를 고르세요.",
     "saved": "저장됨",
     "defaults": "기본값",
     "defaultsDescription": "새 프로젝트를 포함해 따로 바꾸지 않은 모든 프로젝트에 적용됩니다.",
@@ -212,6 +212,7 @@
       "digest": "일일 브리핑과 마일스톤 알림"
     },
     "channels": "채널",
+    "inbox": "받은 편지함",
     "email": "이메일",
     "telegram": "Telegram",
     "slack": "Slack",

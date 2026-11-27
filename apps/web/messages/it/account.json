@@ -192,7 +192,7 @@
   "notifications": {
     "label": "Notifiche",
     "title": "Notifiche",
-    "description": "La tua Inbox riceve ogni evento. Scegli quali inviare anche fuori dall'app.",
+    "description": "Scegli quali eventi arrivano nella tua Inbox e quali inviare anche fuori dall'app.",
     "saved": "Salvato",
     "defaults": "Predefinite",
     "defaultsDescription": "Per ogni progetto che non hai modificato, inclusi quelli nuovi.",
@@ -212,6 +212,7 @@
       "digest": "Brief giornaliero e avvisi sulle milestone"
     },
     "channels": "Canali",
+    "inbox": "Inbox",
     "email": "Email",
     "telegram": "Telegram",
     "slack": "Slack",

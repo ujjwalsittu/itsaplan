@@ -13,10 +13,12 @@ export interface NotificationEventToggles {
   digest: boolean;
 }
 
-// Which issue events go to each channel. Email is sent to the account address, Telegram to
+// Which issue events go to each channel. The inbox is in the app; `digest` does not apply
+// to it. Email is sent to the account address, Telegram to
 // the linked account, Slack to the account connected in the Slack workspace the project
 // sends to, push to every browser the user turned it on in.
 export interface NotificationPreferences {
+  inboxEvents: NotificationEventToggles;
   emailEvents: NotificationEventToggles;
   telegramEvents: NotificationEventToggles;
   slackEvents: NotificationEventToggles;

@@ -1,0 +1,2 @@
+ALTER TABLE "user_notification_default" ADD COLUMN "inbox_events" jsonb DEFAULT '{}'::jsonb NOT NULL;--> statement-breakpoint
+ALTER TABLE "user_notification_preference" ADD COLUMN "inbox_events" jsonb DEFAULT '{}'::jsonb NOT NULL;

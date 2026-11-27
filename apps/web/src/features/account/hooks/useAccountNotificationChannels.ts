@@ -6,7 +6,7 @@ import { useSlackAccountsQuery } from '../services/slack.service';
 import { useTelegramAccountQuery } from '../services/telegram.service';
 import type { NotificationChannel } from '../utils/notificationEvents';
 
-// The channels that reach the user: email always, the rest while they are connected. Slack
+// The channels that reach the user: the inbox and email always, the rest while they are connected. Slack
 // reaches a project only in the Slack workspace the project sends to.
 export function useAccountNotificationChannels() {
   const telegram = useTelegramAccountQuery();
@@ -18,7 +18,7 @@ export function useAccountNotificationChannels() {
   const slackTeamIds = (slack.data ?? []).flatMap((account) =>
     account.link && account.available ? [account.slackTeamId] : [],
   );
-  const channels: NotificationChannel[] = ['email'];
+  const channels: NotificationChannel[] = ['inbox', 'email'];
   if (telegram.data?.link) channels.push('telegram');
   if (slackTeamIds.length > 0) channels.push('slack');
   if (pushOn && devices.data && devices.data.length > 0) channels.push('push');

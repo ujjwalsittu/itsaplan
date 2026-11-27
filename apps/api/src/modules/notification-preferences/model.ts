@@ -13,12 +13,14 @@ const EventToggles = t.Object({
   decision: t.Boolean(),
   project_update: t.Boolean(),
   digest: t.Boolean({
-    description: 'The daily brief and milestone alert. Read only from slackEvents of the defaults.',
+    description:
+      'The daily brief and milestone alert. Read only from slackEvents of the defaults; never applies to inboxEvents.',
   }),
 });
 
 // A key added later and left out reads as its default, so a client that predates it still
-// saves: off, except decision by email and Slack and digest by Slack.
+// saves: on in the inbox; elsewhere off, except decision by email and Slack and digest by
+// Slack.
 const EventTogglesBody = t.Object({
   ...baseEventFields,
   reacted: t.Optional(t.Boolean()),
@@ -27,23 +29,30 @@ const EventTogglesBody = t.Object({
   digest: t.Optional(t.Boolean()),
 });
 
+// inboxEvents decides which events create an inbox notification. Every event is on there
+// by default. Turning one off leaves the other channels as they are.
 export const NotificationPreferences = t.Object({
+  inboxEvents: EventToggles,
   emailEvents: EventToggles,
   telegramEvents: EventToggles,
   slackEvents: EventToggles,
   pushEvents: EventToggles,
 });
 
+// Left out, inboxEvents keeps what is stored, so a client that predates it does not
+// change the inbox.
 const NotificationPreferencesBody = t.Object({
+  inboxEvents: t.Optional(EventTogglesBody),
   emailEvents: EventTogglesBody,
   telegramEvents: EventTogglesBody,
   slackEvents: EventTogglesBody,
   pushEvents: EventTogglesBody,
 });
 
-// A PUT without slackEvents or pushEvents keeps what the project sends there now, so a
-// client that predates a channel does not turn it off.
+// A PUT without inboxEvents, slackEvents or pushEvents keeps what the project sends there
+// now, so a client that predates a channel does not turn it off.
 export const ProjectNotificationPreferenceBody = t.Object({
+  inboxEvents: t.Optional(EventTogglesBody),
   emailEvents: EventTogglesBody,
   telegramEvents: EventTogglesBody,
   slackEvents: t.Optional(EventTogglesBody),

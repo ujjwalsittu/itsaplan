@@ -644,12 +644,31 @@ describe('push notifications', () => {
 
     const res = await prefs.put({ emailEvents: { ...none, assigned: true }, telegramEvents: none });
 
-    expect(res.data).toEqual({
+    expect(res.data).toMatchObject({
       emailEvents: { ...none, assigned: true },
       telegramEvents: none,
       slackEvents: { ...none, commented: true },
       pushEvents: { ...none, mentioned: true },
     });
+  });
+
+  it('queues a push with a tag of its own for an event the member turned off in the inbox', async () => {
+    const { owner, columnId } = await setup();
+    const member = await addMember(owner);
+    await subscribeBrowser(member);
+    await member.api.projects({ projectKey: 'MKT' })['notification-preferences'].put({
+      inboxEvents: { ...none, mentioned: true },
+      emailEvents: none,
+      telegramEvents: none,
+      pushEvents: { ...none, assigned: true },
+    });
+
+    await createIssue(owner.api, columnId, { assigneeUserId: member.userId });
+
+    const pushes = await queuedPushes();
+    expect(pushes).toHaveLength(1);
+    expect(pushes[0]!.payload.tag).toMatch(/^inbox-[0-9a-f-]{36}$/);
+    expect((await member.api.notifications.get({ query: {} })).data!.items).toEqual([]);
   });
 });
 
@@ -823,6 +842,27 @@ describe('slack notifications', () => {
       text: `📣 Marketing\n\n${actor} posted an update on Marketing: at risk`,
       url,
     });
+  });
+
+  it('queues the email of a project update the member turned off in the inbox', async () => {
+    const { owner, project } = await setup();
+    const member = await addMember(owner);
+    await useSmtp(owner, project.teamId);
+    const inboxEvents = (
+      await member.api.projects({ projectKey: 'MKT' })['notification-preferences'].get()
+    ).data!.inboxEvents;
+    await member.api.projects({ projectKey: 'MKT' })['notification-preferences'].put({
+      inboxEvents: { ...inboxEvents, project_update: false },
+      emailEvents: { ...none, project_update: true },
+      telegramEvents: none,
+    });
+
+    await owner.api
+      .projects({ projectKey: 'MKT' })
+      .updates.post({ health: 'at_risk', body: 'Late' });
+
+    expect((await member.api.notifications.get({ query: {} })).data!.items).toEqual([]);
+    expect((await queuedChannels()).map((row) => row.channel)).toEqual(['email']);
   });
 
   it('queues a decision by email and Slack to a member who set nothing', async () => {

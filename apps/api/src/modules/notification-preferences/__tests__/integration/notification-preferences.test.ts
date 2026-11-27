@@ -17,10 +17,28 @@ const none = {
   project_update: false,
   digest: false,
 };
-const off = { emailEvents: none, telegramEvents: none, slackEvents: none, pushEvents: none };
-// What a user who saved nothing gets: decisions by email and Slack, the digest by Slack.
+const off = {
+  inboxEvents: none,
+  emailEvents: none,
+  telegramEvents: none,
+  slackEvents: none,
+  pushEvents: none,
+};
+const inboxAll = {
+  ...none,
+  assigned: true,
+  mentioned: true,
+  commented: true,
+  state_changed: true,
+  reacted: true,
+  decision: true,
+  project_update: true,
+};
+// What a user who saved nothing gets: every event in the inbox, decisions by email and
+// Slack, the digest by Slack.
 const fresh = {
   ...off,
+  inboxEvents: inboxAll,
   emailEvents: { ...none, decision: true },
   slackEvents: { ...none, decision: true, digest: true },
 };
@@ -61,7 +79,7 @@ async function own(api: Api) {
 beforeEach(resetDb);
 
 describe('account notification preferences', () => {
-  it('start with only decisions and the digest on, and every project on the defaults', async () => {
+  it('start with the inbox, decisions and the digest on, and every project on the defaults', async () => {
     const { api, marketingId } = await setup();
 
     const res = await account(api).get();
@@ -99,6 +117,25 @@ describe('account notification preferences', () => {
 
     expect(res.status).toBe(204);
     expect((await account(api).get()).data!.defaults).toEqual(fresh);
+  });
+
+  it('keep an inbox event off once turned off, and the inbox when a set leaves it out', async () => {
+    const { api, marketingId } = await setup();
+    const quiet = { ...fresh, inboxEvents: { ...inboxAll, project_update: false } };
+
+    const res = await account(api).patch({
+      defaults: quiet,
+      projects: [{ projectId: marketingId, preferences: quiet }],
+    });
+    const { inboxEvents: _i, ...older } = fresh;
+    await account(api).patch({
+      defaults: older,
+      projects: [{ projectId: marketingId, preferences: older }],
+    });
+
+    expect(res.status).toBe(204);
+    expect((await account(api).get()).data!.defaults).toEqual(quiet);
+    expect(await own(api)).toEqual({ Marketing: quiet, Website: null });
   });
 
   it('list a hidden project, and leave out an archived one and those of other people', async () => {

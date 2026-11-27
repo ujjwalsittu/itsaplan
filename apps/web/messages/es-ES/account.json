@@ -192,7 +192,7 @@
   "notifications": {
     "label": "Notificaciones",
     "title": "Notificaciones",
-    "description": "Tu bandeja de entrada recibe todos los eventos. Elige cuáles se envían también fuera de la app.",
+    "description": "Elige qué eventos llegan a tu bandeja de entrada y cuáles se envían también fuera de la app.",
     "saved": "Guardado",
     "defaults": "Por defecto",
     "defaultsDescription": "Para cada proyecto que no hayas cambiado, incluidos los nuevos.",
@@ -212,6 +212,7 @@
       "digest": "Resumen diario y avisos de hitos"
     },
     "channels": "Canales",
+    "inbox": "Bandeja de entrada",
     "email": "Correo",
     "telegram": "Telegram",
     "slack": "Slack",
