@@ -16,13 +16,3 @@ export function linkifyIdentifiers(text: string, itemIds: string[]): SummarySegm
   if (last < text.length) segments.push({ text: text.slice(last) });
   return segments;
 }
-
-// `today` is a "YYYY-MM-DD" date in the viewer's zone.
-export function dueLabel(
-  due: string | null,
-  today: string,
-): { kind: 'overdue' | 'today' | 'upcoming'; date: string } | null {
-  if (!due) return null;
-  const day = due.slice(0, 10);
-  return { kind: day < today ? 'overdue' : day === today ? 'today' : 'upcoming', date: due };
-}

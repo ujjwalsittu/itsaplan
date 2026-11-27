@@ -8,6 +8,7 @@ export const TEAM_SLUG_PATTERN = '^[a-z][a-z0-9-]{0,38}[a-z0-9]$';
 const RESERVED_SLUGS = new Set([
   'account',
   'api',
+  'brief',
   'docs',
   'forgot-password',
   'god',
@@ -16,12 +17,14 @@ const RESERVED_SLUGS = new Set([
   'login',
   'media',
   'oauth',
+  'p',
   'project',
   'protected-media',
   'register',
   'reset-password',
   'settings',
   'share',
+  'slack',
   'workspaces',
 ]);
 

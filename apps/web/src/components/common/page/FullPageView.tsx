@@ -16,6 +16,7 @@ export default function FullPageView({
   actions,
   nav,
   wide,
+  backHref = '/',
   children,
 }: {
   label: string;
@@ -27,17 +28,21 @@ export default function FullPageView({
   // widens to make room for it.
   nav?: ReactNode;
   wide?: boolean;
+  // Where the back arrow goes; null hides it.
+  backHref?: string | null;
   children: ReactNode;
 }) {
   const t = useTranslations('common');
   return (
     <div className="min-h-svh bg-background">
       <header className="sticky top-0 z-20 flex h-12 items-center gap-2 border-b bg-background px-4">
-        <Button asChild variant="ghost" size="icon" className="size-8" title={t('back')}>
-          <Link href="/">
-            <ArrowLeft />
-          </Link>
-        </Button>
+        {backHref != null && (
+          <Button asChild variant="ghost" size="icon" className="size-8" title={t('back')}>
+            <Link href={backHref}>
+              <ArrowLeft />
+            </Link>
+          </Button>
+        )}
         <span className="text-sm font-medium">{label}</span>
       </header>
       <div

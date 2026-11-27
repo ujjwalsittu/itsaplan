@@ -12,7 +12,10 @@ export default function BriefBlockedRow({ row }: { row: BlockedRow }) {
       <BriefIssueLink issue={row.issue} />
       <ul className="mt-1.5 space-y-1">
         {row.reasons.map((reason) => (
-          <li key={`${reason.kind}-${reason.detail}`} className="text-xs text-muted-foreground">
+          <li
+            key={`${reason.kind}-${reason.since}-${reason.detail}`}
+            className="text-xs text-muted-foreground"
+          >
             <span className="font-medium text-foreground">{t(`blockedKind.${reason.kind}`)}</span>{' '}
             <span dir="auto">{reason.hidden ? t('privateIssue') : reason.detail}</span>
             {' · '}

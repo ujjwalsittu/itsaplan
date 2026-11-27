@@ -21,7 +21,7 @@ export default function BriefNeedsMeRow({
         <Badge variant={row.why === 'decision' ? 'default' : 'secondary'}>
           {t(`why.${row.why}`)}
         </Badge>
-        <BriefDueBadge due={row.due} />
+        <BriefDueBadge due={row.due} overdue={row.overdue} />
       </div>
       {decision?.status === 'open' && (
         <div className="mt-2">

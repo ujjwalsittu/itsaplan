@@ -137,7 +137,7 @@ export default function SidebarWorkNav({
             href={briefPath()}
             icon={Newspaper}
             label={t('brief')}
-            active={pathname === briefPath()}
+            active={false}
             disabled={false}
           />
           <SidebarNavItem

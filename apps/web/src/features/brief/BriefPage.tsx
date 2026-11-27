@@ -3,6 +3,9 @@
 import { useTranslations } from 'next-intl';
 import FullPageView from '@/components/common/page/FullPageView';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
+import { useProjectsQuery } from '@/services/projects.service';
+import { useAccountPreferencesQuery } from '@/services/preferences.service';
+import { projectPath } from '@/utils/paths';
 import { useBriefQuery } from '@/services/supervision.service';
 import BriefBlocked from './components/BriefBlocked';
 import BriefDone from './components/BriefDone';
@@ -18,10 +21,19 @@ export default function BriefPage() {
   const t = useTranslations('brief');
   useDocumentTitle(t('title'));
   const { data: brief, isPending, isError } = useBriefQuery();
+  const { data: prefs } = useAccountPreferencesQuery();
+  const { data: projects } = useProjectsQuery();
+
+  // The root redirects here when the Brief is the start page, so the arrow goes to the
+  // last project instead, and is hidden when there is none.
+  const visible = projects?.filter((project) => !project.isHidden) ?? [];
+  const project = visible.find((p) => p.id === prefs?.lastProjectId) ?? visible[0];
+  const backHref = project ? projectPath(project.ref) : prefs?.startPage === 'brief' ? null : '/';
 
   return (
     <FullPageView
       wide
+      backHref={backHref}
       label={t('title')}
       title={t('title')}
       description={t('description')}
