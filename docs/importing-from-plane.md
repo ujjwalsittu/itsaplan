@@ -43,7 +43,7 @@ of them affect data you may not notice is missing until later.
 - **Labels, workflow states, and cycles** — created if they do not already exist by that
   name.
 - **Milestones, modules, and work item types** — created if they do not already exist by that
-  name. A module keeps its status, dates, issues and, when a project member has the lead's
+  name, and importing either turns that section on in the project. A module keeps its status, dates, issues and, when a project member has the lead's
   email, its lead. A work item type marked as an epic becomes an epic type.
 - **Custom fields and their values** — text, number, true/false, date, URL, email (as text),
   single choice, multiple choice and person fields. A person field that holds several people

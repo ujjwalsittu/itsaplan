@@ -98,9 +98,11 @@ or on the request body is checked in the handler or the service.
 ## Planning objects
 
 - **Milestones and modules** use the `cycles` permission resource and their own project feature
-  toggles, so a project with the section off refuses them.
+  toggles, so a project with the section off refuses them. The option lists that fill the milestone and
+  module pickers on an issue use `work_items` read.
 - **Project updates** use `work_items` edit. The author or a project admin may edit or delete one.
-- **Decisions:** anyone with `work_items` edit asks one. Only the asked active member answers it.
+- **Decisions:** anyone with `work_items` edit asks one. The asked person must be a human, active project member. Only that
+  member answers it.
 
 ## Workspaces and teams
 

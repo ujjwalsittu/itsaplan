@@ -1,7 +1,7 @@
 # Supervision
 
 Supervision shows what is stuck, what waits on you and where each project is heading. It covers the
-Brief, waiting-on, the blocked list, decision requests, project updates, the priority inbox and the
+Brief, waiting-on, the blocked list, decision requests, project updates, the Needs action inbox and the
 Slack app.
 
 ## The Brief
@@ -47,6 +47,8 @@ An open issue is listed when any of these hold:
 
 Each row shows all of its reasons. Archived, completed and canceled issues are never listed.
 
+The issue list has a Waiting filter for issues with an open wait, and the board marks such cards.
+
 ## Decisions
 
 A decision asks one project member a question about an issue. With options, the answer must be one
@@ -65,8 +67,8 @@ When an issue moves to another project, its decisions move with it. An open deci
 someone who is not a member of the target project is withdrawn. A wait on such a person is
 cleared.
 
-The asked member is notified on the channels they turned on for decisions in their notification
-settings. Email and Slack are on by default. The Slack message has one button per option. A click
+The asked member is notified on the channels they turned on for the Decision event in their
+notification settings. Email and Slack are on by default. The Slack message has one button per option. A click
 answers the decision as the linked It's a Plan account.
 
 ## Project updates
@@ -76,8 +78,9 @@ edit work items post them from the project's Updates page. The newest update set
 health.
 
 The author, or an owner of the project or its team, can edit or delete an update. A new update
-goes to the project's other members as an inbox notification of type `project_update`. The inbox
-notification is always on; email, Telegram, Slack and push are off by default. An edit
+goes to the project's other members as an inbox notification of type `project_update`. The Project update
+event in the notification settings sets the channels; the inbox is always on and email,
+Telegram, Slack and push are off by default. An edit
 notifies nobody. Webhooks get `project_update.created`, `.updated` and `.deleted`, with ids and
 health only.
 
@@ -92,7 +95,7 @@ milestones that still have open issues; without one the project is `on_track`. A
 `health` too, measured from its creation to its target date, or none when it has no issues or no
 target date.
 
-## Priority inbox
+## Needs action
 
 The inbox button Needs action is a preset of the inbox filters: types mentioned, assigned and decision,
 with read and snoozed notifications hidden. It is active while the filters match the preset, and Mark
@@ -124,8 +127,8 @@ Each linked person gets at most one direct message a day with the Brief, and one
 milestones due by tomorrow, from 09:00 in the timezone set in their preferences. The timezone is
 UTC when none is set. The api checks every 5 minutes and queues the messages on the first check
 after 09:00. The worker sends them and retries a send that failed for a temporary reason. A message that would list nothing is
-not sent. The row "Daily brief and milestone alerts" in the notification defaults turns both off.
-It is on by default.
+not sent. The Digest event in the notification settings turns both off for the account, and its
+Slack channel is on by default.
 
 A person gets the direct messages from one app: the instance app first, then the workspace app with
 the lowest workspace id. The messages cover only the projects that app serves.
