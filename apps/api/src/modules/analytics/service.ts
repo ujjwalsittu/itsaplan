@@ -19,6 +19,7 @@ import {
 import { and, desc, eq, gte, inArray, isNull, isNotNull, lt, sql, type SQL } from 'drizzle-orm';
 import { HttpError, iso } from '#shared/lib';
 import type { AgentRunTrigger } from '#modules/agents/model';
+import { getProjectById } from '#modules/projects/service';
 
 // Read-only project metrics for the dashboards feature. Every figure is derived
 // from the existing issue / project_column / issue_activity / issue_status tables —
@@ -81,9 +82,13 @@ function scopeCondition(scope?: IssueScope) {
 }
 
 // A milestone or module of another project is a 404, so a wrong id does not read as
-// one with no issues. Returns the milestone's target date, which the burnup draws.
+// one with no issues, and so is one of a section the project has turned off. Returns the
+// milestone's target date, which the burnup draws.
 async function assertScopeInProject(projectId: number, scope: IssueScope): Promise<string | null> {
+  if (scope.moduleId == null && scope.milestoneId == null) return null;
+  const current = (await getProjectById(projectId))!;
   if (scope.moduleId != null) {
+    if (!current.modulesEnabled) throw new HttpError(404, 'Module not found');
     const [row] = await db
       .select({ id: projectModule.id })
       .from(projectModule)
@@ -92,6 +97,7 @@ async function assertScopeInProject(projectId: number, scope: IssueScope): Promi
     if (!row) throw new HttpError(404, 'Module not found');
   }
   if (scope.milestoneId == null) return null;
+  if (!current.milestonesEnabled) throw new HttpError(404, 'Milestone not found');
   const [row] = await db
     .select({ targetDate: milestone.targetDate })
     .from(milestone)

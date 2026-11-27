@@ -231,6 +231,21 @@ describe('analytics', () => {
       }
     });
 
+    it('refuses a milestone or module of a section the project has turned off', async () => {
+      const { asOwner } = await setupProject();
+      const project = asOwner.projects({ projectKey: 'MKT' });
+      const milestoneId = (await project.milestones.post({ title: 'Beta' })).data!.id;
+      const moduleId = (await project.modules.post({ name: 'Auth' })).data!.id;
+      await project.settings.patch({ features: { milestones: false, modules: false } });
+
+      const by = 'status' as const;
+      expect((await project.analytics.breakdown.get({ query: { by, milestoneId } })).status).toBe(
+        404,
+      );
+      expect((await project.analytics.breakdown.get({ query: { by, moduleId } })).status).toBe(404);
+      expect((await project.analytics.breakdown.get({ query: { by } })).status).toBe(200);
+    });
+
     it('groups by status returning every column in work-items order, empty ones included', async () => {
       const { asOwner, col } = await setupProject();
       await createIssue(asOwner, col.backlog);
