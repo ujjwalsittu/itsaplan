@@ -21,6 +21,8 @@ The worker resolves the app with `slackAppForWorkspace` and fails the row for go
 fingerprint differs, so a brief about one tenant's projects never goes out through an app another
 tenant installed later.
 
+Deploy the worker together with or before the api: an older worker fails these project-less rows.
+
 ## One app per user per day
 
 `slackTargets` ranks the apps: the instance app first, then workspace apps by workspace id. A
