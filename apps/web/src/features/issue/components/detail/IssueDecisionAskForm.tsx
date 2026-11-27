@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Plus, X } from 'lucide-react';
+import { toast } from 'sonner';
 import { useTranslations } from 'next-intl';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import AssigneeSelect from '@/components/common/fields/AssigneeSelect';
@@ -24,12 +25,13 @@ export default function IssueDecisionAskForm({
   const tCommon = useTranslations('common');
   const [askedUserId, setAskedUserId] = useState<string | null>(null);
   const [question, setQuestion] = useState('');
-  const [options, setOptions] = useState<string[]>([]);
+  const [options, setOptions] = useState<{ id: number; text: string }[]>([]);
+  const nextId = useRef(0);
   const ask = useAskDecision(issueId);
   const valid = askedUserId != null && question.trim() !== '';
 
   const setOption = (index: number, value: string) =>
-    setOptions(options.map((o, i) => (i === index ? value : o)));
+    setOptions(options.map((o, i) => (i === index ? { ...o, text: value } : o)));
 
   return (
     <form
@@ -38,8 +40,17 @@ export default function IssueDecisionAskForm({
         e.preventDefault();
         if (!askedUserId) return;
         ask.mutate(
-          { askedUserId, question: question.trim(), options: cleanOptions(options) },
-          { onSuccess: onClose },
+          {
+            askedUserId,
+            question: question.trim(),
+            options: cleanOptions(options.map((o) => o.text)),
+          },
+          {
+            onSuccess: () => {
+              toast.success(t('asked'));
+              onClose();
+            },
+          },
         );
       }}
     >
@@ -59,9 +70,9 @@ export default function IssueDecisionAskForm({
         onChange={(e) => setQuestion(e.target.value)}
       />
       {options.map((option, index) => (
-        <div key={index} className="flex items-center gap-1.5">
+        <div key={option.id} className="flex items-center gap-1.5">
           <Input
-            value={option}
+            value={option.text}
             maxLength={255}
             dir="auto"
             placeholder={t('optionPlaceholder')}
@@ -85,7 +96,7 @@ export default function IssueDecisionAskForm({
           variant="ghost"
           size="sm"
           disabled={options.length >= DECISION_MAX_OPTIONS}
-          onClick={() => setOptions([...options, ''])}
+          onClick={() => setOptions([...options, { id: nextId.current++, text: '' }])}
         >
           <Plus className="size-4" /> {t('addOption')}
         </Button>

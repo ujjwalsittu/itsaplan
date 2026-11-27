@@ -9,7 +9,9 @@
     "textPlaceholder": "Or someone or something else",
     "note": "Note",
     "notePlaceholder": "Note (optional)",
-    "clear": "Clear"
+    "clear": "Clear",
+    "saved": "Waiting on saved",
+    "cleared": "Waiting on cleared"
   },
   "decisions": {
     "title": "Decisions",
@@ -34,6 +36,9 @@
       "answered": "Answered",
       "withdrawn": "Withdrawn"
     },
-    "answered": "Decision answered"
+    "answered": "Decision answered",
+    "asked": "Decision asked",
+    "withdrawn": "Decision withdrawn",
+    "answeredBy": "Answered by {name} {duration} ago"
   }
 }

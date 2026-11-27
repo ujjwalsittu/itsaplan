@@ -1,13 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import type { Decision } from '@/lib/api/endpoints/supervision';
-import {
-  canAnswerDecision,
-  canWithdrawDecision,
-  cleanOptions,
-  decisionAnswerMode,
-  sortDecisions,
-} from './decisions';
+import { canAnswerDecision, canWithdrawDecision, cleanOptions, sortDecisions } from './decisions';
 
 const decision = (patch: Partial<Decision>): Decision => ({
   id: 1,
@@ -23,13 +17,6 @@ const decision = (patch: Partial<Decision>): Decision => ({
   answeredAt: null,
   createdAt: '2026-01-01T00:00:00Z',
   ...patch,
-});
-
-describe('decisionAnswerMode', () => {
-  it('uses buttons when there are options and a text box otherwise', () => {
-    assert.equal(decisionAnswerMode(['Yes', 'No']), 'options');
-    assert.equal(decisionAnswerMode([]), 'text');
-  });
 });
 
 describe('canAnswerDecision', () => {

@@ -2,11 +2,6 @@ import type { Decision } from '@/lib/api/endpoints/supervision';
 
 export const DECISION_MAX_OPTIONS = 10;
 
-// Options are answered with a button, no options with a text box.
-export function decisionAnswerMode(options: string[]): 'options' | 'text' {
-  return options.length > 0 ? 'options' : 'text';
-}
-
 export function canAnswerDecision(decision: Decision, userId: string | null): boolean {
   return decision.status === 'open' && userId != null && decision.askedUserId === userId;
 }

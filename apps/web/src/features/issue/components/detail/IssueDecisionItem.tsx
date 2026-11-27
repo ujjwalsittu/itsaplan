@@ -1,10 +1,12 @@
+import { toast } from 'sonner';
 import { useTranslations } from 'next-intl';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import type { Decision } from '@/lib/api/endpoints/supervision';
 import { Button } from '@/components/ui/button';
 import { useWithdrawDecision } from '@/services/supervision.service';
 import { canAnswerDecision, canWithdrawDecision } from '../../utils/decisions';
-import IssueDecisionAnswer from './IssueDecisionAnswer';
+import DecisionAnswer from '@/components/common/decisions/DecisionAnswer';
+import { formatDurationShort } from '@/utils/dates';
 
 // One decision: the question, who was asked, its state and the answer. The asked
 // person answers an open one; the asker or the asked person can withdraw it.
@@ -41,10 +43,18 @@ export default function IssueDecisionItem({
         <p className="mt-2 text-sm" dir="auto">
           <span className="text-muted-foreground">{t('answer')}: </span>
           {decision.answer}
+          {decision.answeredAt && (
+            <span className="block text-xs text-muted-foreground">
+              {t('answeredBy', {
+                name: nameOf(decision.answeredByUserId),
+                duration: formatDurationShort(decision.answeredAt),
+              })}
+            </span>
+          )}
         </p>
       )}
       {canAnswerDecision(decision, userId) && (
-        <IssueDecisionAnswer issueId={issueId} decision={decision} />
+        <DecisionAnswer issueId={issueId} decision={decision} />
       )}
       {canWithdrawDecision(decision, userId) && (
         <Button
@@ -52,7 +62,9 @@ export default function IssueDecisionItem({
           size="sm"
           className="mt-2 h-7"
           disabled={withdraw.isPending}
-          onClick={() => withdraw.mutate(decision.id)}
+          onClick={() =>
+            withdraw.mutate(decision.id, { onSuccess: () => toast.success(t('withdrawn')) })
+          }
         >
           {t('withdraw')}
         </Button>

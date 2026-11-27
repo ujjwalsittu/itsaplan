@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { toast } from 'sonner';
 import { useTranslations } from 'next-intl';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import type { Waiting } from '@/lib/api/endpoints/supervision';
@@ -37,7 +38,12 @@ export default function IssueWaitingForm({
         e.preventDefault();
         set.mutate(
           { waitingOnUserId: userId, waitingOnText: userId ? '' : text.trim(), note: note.trim() },
-          { onSuccess: onDone },
+          {
+            onSuccess: () => {
+              toast.success(t('saved'));
+              onDone();
+            },
+          },
         );
       }}
     >
@@ -80,7 +86,14 @@ export default function IssueWaitingForm({
             variant="ghost"
             size="sm"
             disabled={clear.isPending}
-            onClick={() => clear.mutate(undefined, { onSuccess: onDone })}
+            onClick={() =>
+              clear.mutate(undefined, {
+                onSuccess: () => {
+                  toast.success(t('cleared'));
+                  onDone();
+                },
+              })
+            }
           >
             {t('clear')}
           </Button>
