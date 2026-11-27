@@ -179,6 +179,15 @@ export const createProjectUpdate = (projectKey: string, input: ProjectUpdateInpu
     body: JSON.stringify(input),
   });
 
+export const updateProjectUpdate = (id: number, input: Partial<ProjectUpdateInput>) =>
+  request<ProjectUpdate>(`/project-updates/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify(input),
+  });
+
+export const deleteProjectUpdate = (id: number) =>
+  request<void>(`/project-updates/${id}`, { method: 'DELETE' });
+
 export const getProjectHealth = (projectKey: string) =>
   request<ProjectHealthRow>(`/projects/${encodeURIComponent(projectKey)}/health`);
 

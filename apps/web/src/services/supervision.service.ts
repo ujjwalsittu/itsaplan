@@ -7,6 +7,8 @@ import {
   askDecision,
   clearWaiting,
   createProjectUpdate,
+  deleteProjectUpdate,
+  updateProjectUpdate,
   getBrief,
   getBriefSummary,
   getProjectHealth,
@@ -100,8 +102,9 @@ export function useBlockedQuery() {
   return useQuery({ queryKey: qk.blocked, queryFn: listBlocked });
 }
 
-// The Brief spans every project the user reads, and no revision scope covers that, so it
-// refetches on window focus and every five minutes instead of through useLiveRefresh.
+// The Brief spans every project the user reads. BriefPage refetches it when a project's board
+// scope moves; decisions and mentions have no scope, so it also refetches on window focus and
+// every five minutes.
 export function useBriefQuery() {
   return useQuery({
     queryKey: qk.brief,
@@ -139,14 +142,33 @@ export function useProjectHealthQuery(projectKey: string | null) {
   });
 }
 
-export function useCreateProjectUpdate(projectKey: string) {
+function useRefreshProjectUpdates(projectKey: string) {
   const qc = useQueryClient();
+  return () => {
+    void qc.invalidateQueries({ queryKey: qk.projectUpdates(projectKey) });
+    void qc.invalidateQueries({ queryKey: qk.projectHealth(projectKey) });
+    void qc.invalidateQueries({ queryKey: qk.brief });
+  };
+}
+
+export function useCreateProjectUpdate(projectKey: string) {
   return useMutation({
     mutationFn: (input: ProjectUpdateInput) => createProjectUpdate(projectKey, input),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: qk.projectUpdates(projectKey) });
-      void qc.invalidateQueries({ queryKey: qk.projectHealth(projectKey) });
-      void qc.invalidateQueries({ queryKey: qk.brief });
-    },
+    onSuccess: useRefreshProjectUpdates(projectKey),
+  });
+}
+
+export function useEditProjectUpdate(projectKey: string) {
+  return useMutation({
+    mutationFn: ({ id, ...input }: Partial<ProjectUpdateInput> & { id: number }) =>
+      updateProjectUpdate(id, input),
+    onSuccess: useRefreshProjectUpdates(projectKey),
+  });
+}
+
+export function useDeleteProjectUpdate(projectKey: string) {
+  return useMutation({
+    mutationFn: deleteProjectUpdate,
+    onSuccess: useRefreshProjectUpdates(projectKey),
   });
 }

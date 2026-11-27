@@ -14,5 +14,14 @@
   "emptyTitle": "No updates yet",
   "emptyDescription": "Post an update to tell the team how the project is going.",
   "loadFailed": "The updates could not be loaded.",
-  "unknownAuthor": "Someone"
+  "unknownAuthor": "Someone",
+  "edit": "Edit update",
+  "save": "Save",
+  "saving": "Saving…",
+  "cancel": "Cancel",
+  "saved": "Update saved",
+  "delete": "Delete update",
+  "deleteTitle": "Delete this update?",
+  "deleteConfirmation": "The update is permanently deleted.",
+  "deleted": "Update deleted"
 }

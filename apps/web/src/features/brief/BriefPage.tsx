@@ -7,6 +7,7 @@ import { useProjectsQuery } from '@/services/projects.service';
 import { useAccountPreferencesQuery } from '@/services/preferences.service';
 import { projectPath } from '@/utils/paths';
 import { useBriefQuery } from '@/services/supervision.service';
+import BriefLiveRefresh from './components/BriefLiveRefresh';
 import BriefBlocked from './components/BriefBlocked';
 import BriefDone from './components/BriefDone';
 import BriefMarkSeenButton from './components/BriefMarkSeenButton';
@@ -43,6 +44,9 @@ export default function BriefPage() {
       {isError && <p className="text-sm text-muted-foreground">{t('loadFailed')}</p>}
       {brief && (
         <>
+          {brief.projects.map((row) => (
+            <BriefLiveRefresh key={row.projectId} projectId={row.projectId} />
+          ))}
           <BriefSummary brief={brief} />
           <BriefMilestones rows={brief.milestonesDue} />
           <div className="grid gap-6 lg:grid-cols-3">
