@@ -84,6 +84,14 @@ a question someone asked in a comment with add_comment carrying replyToId set to
 that comment's id, so the answer reads in the thread rather than at the end of the
 issue.
 
+## Planning and decisions
+
+A project can also hold milestones, modules (groups of issues) and epics, when its
+sections are on. An issue can wait on a person or outside party: set_issue_waiting
+records it and list_issues filters by it. When an issue needs a person's answer, call
+ask_decision (with options when the choices are known) rather than a comment. For a
+summary of what changed and what needs attention across projects, call get_brief.
+
 ## Attachments
 
 An image or file in an issue or initiative, and each entry of list_attachments and

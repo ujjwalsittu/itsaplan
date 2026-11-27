@@ -85,8 +85,8 @@ export function framePrompt(run: RunForPrompt): string {
 function frameDelegation(run: RunForPrompt, titled: string): string {
   return [
     `Issue ${titled} of your project has been delegated to you. Carry it out.`,
-    'Read the issue for context, then do the work it needs with your tools. Add a',
-    'question comment only when you genuinely cannot proceed without a human answer.',
+    'Read the issue for context, then do the work it needs with your tools.',
+    ...humanHelpLines(),
     ...assigneeLines(run),
     '',
     'When you are done, add a comment to the issue with the add_comment tool',
@@ -103,13 +103,23 @@ function frameIssueTask(run: RunForPrompt): string {
   return [
     run.prompt,
     '',
-    'Read the issue for context, then carry out the task above with your tools. Add a',
-    'question comment only when you genuinely cannot proceed without a human answer.',
+    'Read the issue for context, then carry out the task above with your tools.',
+    ...humanHelpLines(),
     ...assigneeLines(run),
     '',
     'When you are done, add a comment to the issue with the add_comment tool',
     `(issueId ${run.issueId}) describing what you did. Do not mention yourself.`,
   ].join('\n');
+}
+
+// The tools are optional per agent, so the comment stays as the fallback.
+function humanHelpLines(): string[] {
+  return [
+    'When you need a human decision, call ask_decision (with options when the choices are',
+    'known). When you are blocked on a person or an outside party, call set_issue_waiting.',
+    'If you do not have those tools, add a question comment instead. Do this only when you',
+    'genuinely cannot proceed without a human.',
+  ];
 }
 
 function assigneeLines(run: RunForPrompt): string[] {

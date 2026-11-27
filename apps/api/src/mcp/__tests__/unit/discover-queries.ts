@@ -25,6 +25,7 @@ export const DISCOVER_QUERIES: [query: string, tool: string][] = [
   ['start next sprint', 'start_next_cycle'],
   ['create epic', 'create_initiative'],
   ['list epics', 'list_initiatives'],
+  ['list milestones', 'list_milestones'],
   ['add status', 'create_column'],
   ['reorder board columns', 'reorder_columns'],
   ['create tag', 'create_label'],

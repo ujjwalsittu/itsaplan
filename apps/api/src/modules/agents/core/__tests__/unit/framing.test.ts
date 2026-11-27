@@ -97,4 +97,12 @@ describe('framePrompt', () => {
     expect(text.startsWith(prompt)).toBe(true);
     expect(text).toContain('carry out the task above');
   });
+
+  it('points an issue run at ask_decision and set_issue_waiting, with a comment as the fallback', () => {
+    for (const text of [framePrompt({ ...run, trigger: 'delegation' }), framePrompt(run)]) {
+      expect(text).toContain('ask_decision');
+      expect(text).toContain('set_issue_waiting');
+      expect(text).toContain('question comment');
+    }
+  });
 });
