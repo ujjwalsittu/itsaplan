@@ -10,14 +10,27 @@ import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { HttpError } from '#shared/lib';
 import { slackAppsByWorkspace } from '#modules/slack/service';
 
-// A user's own notification preferences: for each issue event type, whether they want it
-// by email, Telegram, Slack and/or Web Push. A project they set has a row of its own;
-// every other project follows their defaults. Without either they receive nothing
-// (opt-in).
+// A user's own notification preferences: for each event type, whether they want it by
+// email, Telegram, Slack and/or Web Push. A project they set has a row of its own; every
+// other project follows their defaults. Without either they receive only what is on by
+// default: decisions by email and Slack, and the daily digest by Slack.
 
-// The issue events a member can subscribe to, matching the inbox notification types.
-export type EventKey = 'assigned' | 'mentioned' | 'commented' | 'state_changed' | 'reacted';
+// The events a member can subscribe to: the inbox notification types, and `digest`, the
+// daily Slack brief and milestone alert. The digest covers every project, so only the
+// defaults' `slackEvents.digest` is read for it.
+export type EventKey =
+  'assigned' | 'mentioned' | 'commented' | 'state_changed' | 'reacted' | 'decision' | 'digest';
 export type EventToggles = Record<EventKey, boolean>;
+
+type Channel = 'emailEvents' | 'telegramEvents' | 'slackEvents' | 'pushEvents';
+
+// Decisions reached Slack before they were a preference, so they stay on there by default.
+const ON_BY_DEFAULT: Record<Channel, EventKey[]> = {
+  emailEvents: ['decision'],
+  telegramEvents: [],
+  slackEvents: ['decision', 'digest'],
+  pushEvents: [],
+};
 
 export interface NotificationPreferenceDto {
   emailEvents: EventToggles;
@@ -40,14 +53,17 @@ export interface AccountNotificationPreferencesDto {
   projects: ProjectPreferenceDto[];
 }
 
+type PreferencesInput = Record<Channel, EventTogglesInput>;
+
 export interface AccountNotificationPreferencesInput {
-  defaults?: NotificationPreferenceDto;
+  defaults?: PreferencesInput;
   resetProjects?: boolean;
-  projects?: { projectId: number; preferences: NotificationPreferenceDto | null }[];
+  projects?: { projectId: number; preferences: PreferencesInput | null }[];
 }
 
-// The body's shape: `reacted` is optional.
-type EventTogglesInput = Omit<EventToggles, 'reacted'> & { reacted?: boolean };
+// The body's shape: the keys added after the first four are optional.
+type EventTogglesInput = Partial<EventToggles> &
+  Omit<EventToggles, 'reacted' | 'decision' | 'digest'>;
 
 export interface ProjectPreferenceInput {
   emailEvents: EventTogglesInput;
@@ -58,15 +74,18 @@ export interface ProjectPreferenceInput {
 }
 
 // Fills a set that may lack keys (stored jsonb, or a body from a client that predates
-// a key) into a full EventToggles. A missing key reads as off.
-function toToggles(value: unknown): EventToggles {
+// a key) into a full EventToggles. A missing key reads as its default.
+function toToggles(value: unknown, channel: Channel): EventToggles {
   const o = (value ?? {}) as Partial<Record<EventKey, boolean>>;
+  const read = (key: EventKey) => o[key] ?? ON_BY_DEFAULT[channel].includes(key);
   return {
-    assigned: Boolean(o.assigned),
-    mentioned: Boolean(o.mentioned),
-    commented: Boolean(o.commented),
-    state_changed: Boolean(o.state_changed),
-    reacted: Boolean(o.reacted),
+    assigned: read('assigned'),
+    mentioned: read('mentioned'),
+    commented: read('commented'),
+    state_changed: read('state_changed'),
+    reacted: read('reacted'),
+    decision: read('decision'),
+    digest: read('digest'),
   };
 }
 
@@ -77,10 +96,10 @@ function toDto(row?: {
   pushEvents: unknown;
 }): NotificationPreferenceDto {
   return {
-    emailEvents: toToggles(row?.emailEvents),
-    telegramEvents: toToggles(row?.telegramEvents),
-    slackEvents: toToggles(row?.slackEvents),
-    pushEvents: toToggles(row?.pushEvents),
+    emailEvents: toToggles(row?.emailEvents, 'emailEvents'),
+    telegramEvents: toToggles(row?.telegramEvents, 'telegramEvents'),
+    slackEvents: toToggles(row?.slackEvents, 'slackEvents'),
+    pushEvents: toToggles(row?.pushEvents, 'pushEvents'),
   };
 }
 
@@ -244,10 +263,9 @@ export async function setProjectPreferences(
   return values;
 }
 
-// What each of a set of members gets from one project, keyed by user id. Members with
-// neither settings of the project nor defaults are omitted; the caller treats them as
-// opted out. Used by the outbound enqueue path to decide, per inbox row, which channels
-// that member wants.
+// What each of a set of members gets from one project, keyed by user id. A member with
+// neither settings of the project nor defaults gets what is on by default. Used by the
+// outbound enqueue path to decide, per inbox row, which channels that member wants.
 export async function getPreferencesForUsers(
   projectId: number,
   userIds: string[],
@@ -268,5 +286,19 @@ export async function getPreferencesForUsers(
         ),
       ),
   ]);
-  return new Map([...defaults, ...own].map((r) => [r.userId, toDto(r)]));
+  return new Map([
+    ...userIds.map((id) => [id, toDto()] as const),
+    ...[...defaults, ...own].map((r) => [r.userId, toDto(r)] as const),
+  ]);
+}
+
+// The users of a set who want the daily Slack digest, by their defaults.
+export async function usersWantingDigest(userIds: string[]): Promise<Set<string>> {
+  if (userIds.length === 0) return new Set();
+  const rows = await db
+    .select({ userId: userNotificationDefault.userId, slackEvents: defaultColumns.slackEvents })
+    .from(userNotificationDefault)
+    .where(inArray(userNotificationDefault.userId, userIds));
+  const saved = new Map(rows.map((r) => [r.userId, toToggles(r.slackEvents, 'slackEvents')]));
+  return new Set(userIds.filter((id) => saved.get(id)?.digest ?? toDto().slackEvents.digest));
 }

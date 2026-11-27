@@ -541,6 +541,9 @@
       "documentCommentMentioned": {
         "name": "문서 댓글에서 멘션"
       },
+      "decision": {
+        "name": "결정 요청"
+      },
       "test": {
         "name": "테스트 이메일",
         "hint": "이메일 서비스 공급자 페이지의 테스트 버튼으로 보냅니다."
@@ -566,7 +569,9 @@
       "inviter": "초대한 사람",
       "project": "프로젝트 이름",
       "team": "팀 이름",
-      "role": "참여 후 역할"
+      "role": "참여 후 역할",
+      "question": "결정 질문",
+      "options": "답변 선택지"
     }
   },
   "authProvider": {

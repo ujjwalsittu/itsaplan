@@ -73,6 +73,11 @@ export const uk: EmailLocaleTexts = {
       body: '{actor}: вас згадали в коментарі до цього документа.\n\n{document}',
       button: 'Відкрити документ',
     },
+    decision: {
+      subject: '{actor} просить вас ухвалити рішення щодо {ref}',
+      body: '{actor} просить вас ухвалити рішення щодо цієї задачі.\n\n{ref}: {title}\n\n{question}\n\n{options}',
+      button: 'Відповісти',
+    },
     test: {
       subject: "Перевірка пошти It's a Plan",
       body: "Якщо ви це читаєте, пошта з It's a Plan працює.",

@@ -541,6 +541,9 @@
       "documentCommentMentioned": {
         "name": "Disebut di komentar dokumen"
       },
+      "decision": {
+        "name": "Keputusan diminta"
+      },
       "test": {
         "name": "Email tes",
         "hint": "Dikirim oleh tombol tes di halaman penyedia email."
@@ -566,7 +569,9 @@
       "inviter": "Pengirim undangan",
       "project": "Nama proyek",
       "team": "Nama tim",
-      "role": "Peran setelah bergabung"
+      "role": "Peran setelah bergabung",
+      "question": "Pertanyaan keputusan",
+      "options": "Pilihan jawaban"
     }
   },
   "authProvider": {

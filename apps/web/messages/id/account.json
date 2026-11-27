@@ -206,7 +206,9 @@
       "mentioned": "Sebutan",
       "commented": "Komentar pada issue yang Anda pantau",
       "state_changed": "Perubahan status pada issue yang Anda pantau",
-      "reacted": "Reaksi pada komentar Anda"
+      "reacted": "Reaksi pada komentar Anda",
+      "decision": "Keputusan yang diminta dari Anda",
+      "digest": "Ringkasan harian dan peringatan milestone"
     },
     "channels": "Saluran",
     "email": "Email",

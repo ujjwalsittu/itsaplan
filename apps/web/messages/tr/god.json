@@ -541,6 +541,9 @@
       "documentCommentMentioned": {
         "name": "Belge yorumunda bahsedildi"
       },
+      "decision": {
+        "name": "Karar istendi"
+      },
       "test": {
         "name": "Test e-postası",
         "hint": "E-posta Sağlayıcısı sayfasındaki test düğmesiyle gönderilir."
@@ -566,7 +569,9 @@
       "inviter": "Daveti gönderen",
       "project": "Proje adı",
       "team": "Ekip adı",
-      "role": "Katılım sonrası rol"
+      "role": "Katılım sonrası rol",
+      "question": "Karar sorusu",
+      "options": "Yanıt seçenekleri"
     }
   },
   "authProvider": {

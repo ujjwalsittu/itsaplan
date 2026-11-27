@@ -206,7 +206,9 @@
       "mentioned": "Menzioni",
       "commented": "Commenti sulle issue che segui",
       "state_changed": "Cambi di stato delle issue che segui",
-      "reacted": "Reazioni ai tuoi commenti"
+      "reacted": "Reazioni ai tuoi commenti",
+      "decision": "Decisioni richieste a te",
+      "digest": "Brief giornaliero e avvisi sulle milestone"
     },
     "channels": "Canali",
     "email": "Email",

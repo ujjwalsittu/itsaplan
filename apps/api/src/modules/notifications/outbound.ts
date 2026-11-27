@@ -76,15 +76,13 @@ async function readStateChange(activityId: number): Promise<StateChange | null> 
   return { from, to };
 }
 
-// A decision request has no email, Telegram or push copy: it goes to the inbox and Slack.
-type EmailedType = Exclude<NotificationType, 'decision'>;
-
-const EMAIL_TEMPLATE: Record<EmailedType, CoreEmailKey> = {
+const EMAIL_TEMPLATE: Record<NotificationType, CoreEmailKey> = {
   assigned: 'assigned',
   mentioned: 'mentioned',
   commented: 'commented',
   state_changed: 'stateChanged',
   reacted: 'reacted',
+  decision: 'decision',
 };
 
 // What happened, as the Telegram and Slack messages and the push notification say it.
@@ -258,7 +256,7 @@ function pushPayload(
 }
 
 interface Messages {
-  email: (type: EmailedType, locale: Locale) => Promise<DeliveryPayload>;
+  email: (type: NotificationType, locale: Locale) => Promise<DeliveryPayload>;
   telegram: (type: NotificationType) => DeliveryPayload;
   slack: (type: NotificationType) => DeliveryPayload;
   push: (type: NotificationType, notificationId: number) => DeliveryPayload;
@@ -348,6 +346,8 @@ async function composeMessages(
         from: stateChange?.from ?? '—',
         to: stateChange?.to ?? '—',
         emoji,
+        question: decisionRow?.question ?? '',
+        options: (decisionRow?.options ?? []).map((option) => `• ${option}`).join('\n'),
       };
       return { ...(await composeEmail(EMAIL_TEMPLATE[type], locale, vars, url)), url };
     },
@@ -462,7 +462,7 @@ export async function enqueueOutbound(
 
   // Everyone told the same thing in one language gets the same email, composed once.
   const emails = new Map<string, Promise<DeliveryPayload>>();
-  const emailFor = (type: EmailedType, locale: Locale) => {
+  const emailFor = (type: NotificationType, locale: Locale) => {
     const key = `${type}:${locale}`;
     const email = emails.get(key) ?? messages.email(type, locale);
     emails.set(key, email);
@@ -473,20 +473,18 @@ export async function enqueueOutbound(
   for (const n of notifications) {
     const prefs = prefsByUser.get(n.userId);
     const email = emailById.get(n.userId);
-    // A decision is not a preference key: Slack always gets it, the other channels never.
-    const type = n.type === 'decision' ? null : n.type;
-    if ((!prefs && type) || !email) continue; // not opted in, or deactivated
-    const wants = (events: EventToggles | undefined) => Boolean(type && events?.[type]);
+    if (!prefs || !email) continue; // deactivated
+    const wants = (events: EventToggles) => events[n.type];
 
-    if (emailEnabled && type && wants(prefs?.emailEvents)) {
+    if (emailEnabled && wants(prefs.emailEvents)) {
       out.push({
         projectId,
         channel: 'email',
         recipient: email,
-        payload: await emailFor(type, localeByUser.get(n.userId) ?? DEFAULT_LOCALE),
+        payload: await emailFor(n.type, localeByUser.get(n.userId) ?? DEFAULT_LOCALE),
       });
     }
-    if (telegramEnabled && wants(prefs?.telegramEvents)) {
+    if (telegramEnabled && wants(prefs.telegramEvents)) {
       // No linked Telegram account means nowhere to send; the member sees the prompt
       // to link one in their notification settings.
       const chatId = chatIdByUser.get(n.userId);
@@ -499,7 +497,7 @@ export async function enqueueOutbound(
         });
       }
     }
-    if (slackApp && (!type || wants(prefs?.slackEvents))) {
+    if (slackApp && wants(prefs.slackEvents)) {
       // No connected account in that Slack workspace means nowhere to send; the member
       // sees the prompt to connect one in their notification settings.
       const slackUserId = slackIdByUser.get(n.userId);
@@ -512,7 +510,7 @@ export async function enqueueOutbound(
         });
       }
     }
-    if (vapid && wants(prefs?.pushEvents)) {
+    if (vapid && wants(prefs.pushEvents)) {
       // One row per browser, so a retry or a failure stays with that browser.
       for (const subscriptionId of pushByUser.get(n.userId) ?? []) {
         out.push({

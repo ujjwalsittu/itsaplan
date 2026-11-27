@@ -17,6 +17,7 @@ export type CoreEmailKey =
   | 'reacted'
   | 'documentMentioned'
   | 'documentCommentMentioned'
+  | 'decision'
   | 'test';
 
 // Words a message fills in by itself: a role name, or a value that has no name of its own.

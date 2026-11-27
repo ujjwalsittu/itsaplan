@@ -520,6 +520,8 @@ describe('push notifications', () => {
     commented: false,
     state_changed: false,
     reacted: false,
+    decision: false,
+    digest: false,
   };
   let saved: (string | undefined)[];
 
@@ -770,7 +772,81 @@ describe('slack notifications', () => {
     expect(long!.payload.mrkdwn).toEndWith(`\n>${'a'.repeat(300)}…`);
   });
 
-  it('queues a decision as Block Kit with a button per option, whatever the member set', async () => {
+  async function useSmtp(owner: Member, teamId: number) {
+    await owner.api.teams({ teamId })['notification-settings'].put({
+      smtp: {
+        enabled: true,
+        host: 'smtp.example.com',
+        port: 587,
+        encryption: 'none',
+        username: 'mailer@example.com',
+        password: 'secret',
+        timeout: null,
+      },
+    });
+  }
+
+  function queuedChannels() {
+    return db
+      .select({ channel: notificationDelivery.channel, payload: notificationDelivery.payload })
+      .from(notificationDelivery)
+      .orderBy(notificationDelivery.id);
+  }
+
+  it('queues a decision by email and Slack to a member who set nothing', async () => {
+    const { owner, project, columnId } = await setup();
+    const member = await addMember(owner);
+    await connect(owner, member, 'U-MEMBER');
+    await useSmtp(owner, project.teamId);
+    const issue = (await createIssue(owner.api, columnId, { title: 'Name it' })).data!;
+
+    await owner.api.issues({ issueId: issue.id }).decisions.post({
+      askedUserId: member.userId,
+      question: 'Which name?',
+      options: ['Alpha', 'Beta'],
+    });
+
+    const queued = await queuedChannels();
+    expect(queued.map((row) => row.channel).sort()).toEqual(['email', 'slack']);
+    const email = queued.find((row) => row.channel === 'email')!.payload;
+    const actor = (await member.api.notifications.get({ query: {} })).data!.items[0]!.actorName;
+    expect(email.subject).toBe(`${actor} asked you for a decision on ${issue.identifier}`);
+    expect(email.text).toContain('Which name?');
+    expect(email.text).toContain('Alpha');
+    expect(email.text).toContain('Beta');
+    expect(email.url).toBe(`${process.env.APP_URL}/${project.teamRef}/issue/${issue.identifier}`);
+  });
+
+  it('follows the member’s settings for a decision on every channel', async () => {
+    const { owner, project, columnId } = await setup();
+    const member = await addMember(owner);
+    await connect(owner, member, 'U-MEMBER');
+    await useSmtp(owner, project.teamId);
+    const prefs = member.api.projects({ projectKey: 'MKT' })['notification-preferences'];
+    await prefs.put({
+      emailEvents: { ...none, decision: false },
+      telegramEvents: none,
+      slackEvents: { ...none, decision: false },
+    });
+    const issue = (await createIssue(owner.api, columnId)).data!;
+    const ask = () =>
+      owner.api
+        .issues({ issueId: issue.id })
+        .decisions.post({ askedUserId: member.userId, question: 'Ship?' });
+
+    await ask();
+    expect(await queuedChannels()).toEqual([]);
+
+    await prefs.put({
+      emailEvents: { ...none, decision: true },
+      telegramEvents: none,
+      slackEvents: { ...none, decision: false },
+    });
+    await ask();
+    expect((await queuedChannels()).map((row) => row.channel)).toEqual(['email']);
+  });
+
+  it('queues a decision as Block Kit with a button per option', async () => {
     const { owner, project, columnId } = await setup();
     const member = await addMember(owner);
     await connect(owner, member, 'U-MEMBER');

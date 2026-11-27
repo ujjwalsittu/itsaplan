@@ -541,6 +541,9 @@
       "documentCommentMentioned": {
         "name": "在文档评论中被提及"
       },
+      "decision": {
+        "name": "请求决定"
+      },
       "test": {
         "name": "测试邮件",
         "hint": "由邮件服务商页面的测试按钮发送。"
@@ -566,7 +569,9 @@
       "inviter": "发送邀请的人",
       "project": "项目名称",
       "team": "团队名称",
-      "role": "加入后的角色"
+      "role": "加入后的角色",
+      "question": "决定问题",
+      "options": "回答选项"
     }
   },
   "authProvider": {

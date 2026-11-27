@@ -206,7 +206,9 @@
       "mentioned": "Mentions",
       "commented": "Commentaires sur les tickets que vous suivez",
       "state_changed": "Changements d'état des tickets que vous suivez",
-      "reacted": "Réactions à vos commentaires"
+      "reacted": "Réactions à vos commentaires",
+      "decision": "Décisions qui vous sont demandées",
+      "digest": "Brief quotidien et alertes de jalons"
     },
     "channels": "Canaux",
     "email": "E-mail",

@@ -541,6 +541,9 @@
       "documentCommentMentioned": {
         "name": "Mention dans un commentaire de document"
       },
+      "decision": {
+        "name": "Décision demandée"
+      },
       "test": {
         "name": "E-mail de test",
         "hint": "Envoyé par le bouton de test de la page du fournisseur d'e-mail."
@@ -566,7 +569,9 @@
       "inviter": "Auteur de l'invitation",
       "project": "Nom du projet",
       "team": "Nom de l'équipe",
-      "role": "Rôle après l'arrivée"
+      "role": "Rôle après l'arrivée",
+      "question": "Question de la décision",
+      "options": "Options de réponse"
     }
   },
   "authProvider": {

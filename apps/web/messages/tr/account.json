@@ -206,7 +206,9 @@
       "mentioned": "Bahsetmeler",
       "commented": "Takip ettiğiniz işlerdeki yorumlar",
       "state_changed": "Takip ettiğiniz işlerdeki durum değişiklikleri",
-      "reacted": "Yorumlarınıza verilen tepkiler"
+      "reacted": "Yorumlarınıza verilen tepkiler",
+      "decision": "Sizden istenen kararlar",
+      "digest": "Günlük özet ve kilometre taşı uyarıları"
     },
     "channels": "Kanallar",
     "email": "E-posta",

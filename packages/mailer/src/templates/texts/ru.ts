@@ -73,6 +73,11 @@ export const ru: EmailLocaleTexts = {
       body: '{actor}: вас упомянули в комментарии к этому документу.\n\n{document}',
       button: 'Открыть документ',
     },
+    decision: {
+      subject: '{actor} просит вас принять решение по {ref}',
+      body: '{actor} просит вас принять решение по этой задаче.\n\n{ref}: {title}\n\n{question}\n\n{options}',
+      button: 'Ответить',
+    },
     test: {
       subject: "Проверка почты It's a Plan",
       body: "Если вы это читаете, почта из It's a Plan работает.",

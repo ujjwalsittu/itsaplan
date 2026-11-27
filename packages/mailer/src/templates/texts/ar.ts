@@ -73,6 +73,11 @@ export const ar: EmailLocaleTexts = {
       body: '{actor} أشار إليك في تعليق على المستند ده.\n\n{document}',
       button: 'افتح المستند',
     },
+    decision: {
+      subject: '{actor} طلب منك قرار في {ref}',
+      body: '{actor} طلب منك تقرر في المهمة دي.\n\n{ref}: {title}\n\n{question}\n\n{options}',
+      button: 'رد على القرار',
+    },
     test: {
       subject: "اختبار بريد It's a Plan",
       body: "لو قريت الرسالة دي، يبقى البريد من It's a Plan شغّال.",

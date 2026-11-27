@@ -73,6 +73,11 @@ export const fa: EmailLocaleTexts = {
       body: '{actor} در دیدگاهی روی این سند از شما نام برد.\n\n{document}',
       button: 'باز کردن سند',
     },
+    decision: {
+      subject: '{actor} از شما درباره {ref} تصمیم خواست',
+      body: '{actor} از شما خواست درباره این مسئله تصمیم بگیرید.\n\n{ref}: {title}\n\n{question}\n\n{options}',
+      button: 'پاسخ به تصمیم',
+    },
     test: {
       subject: "آزمایش ایمیل It's a Plan",
       body: "اگر این را می‌خوانید، ایمیل It's a Plan کار می‌کند.",

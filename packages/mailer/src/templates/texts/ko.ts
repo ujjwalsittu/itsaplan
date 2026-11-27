@@ -73,6 +73,11 @@ export const ko: EmailLocaleTexts = {
       body: '{actor}님이 이 문서의 댓글에서 나를 멘션했습니다.\n\n{document}',
       button: '문서 열기',
     },
+    decision: {
+      subject: '{actor}님이 {ref}에 대한 결정을 요청했습니다',
+      body: '{actor}님이 이 이슈에 대한 결정을 요청했습니다.\n\n{ref}: {title}\n\n{question}\n\n{options}',
+      button: '결정에 답하기',
+    },
     test: {
       subject: "It's a Plan 이메일 테스트",
       body: "이 메일이 보인다면 It's a Plan의 이메일 발송이 정상입니다.",

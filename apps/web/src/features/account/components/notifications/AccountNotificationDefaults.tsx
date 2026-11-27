@@ -35,6 +35,7 @@ export default function AccountNotificationDefaults({
           name={t('defaults')}
           value={defaults}
           channels={channels}
+          withDigest
           onChange={onChange}
         />
         {ownCount > 0 && (

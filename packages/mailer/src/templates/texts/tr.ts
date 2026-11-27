@@ -73,6 +73,11 @@ export const tr: EmailLocaleTexts = {
       body: '{actor} bu belgedeki bir yorumda sizden bahsetti.\n\n{document}',
       button: 'Belgeyi aç',
     },
+    decision: {
+      subject: '{actor} {ref} için sizden bir karar istedi',
+      body: '{actor} bu konuda karar vermenizi istedi.\n\n{ref}: {title}\n\n{question}\n\n{options}',
+      button: 'Kararı yanıtla',
+    },
     test: {
       subject: "It's a Plan e-posta testi",
       body: "Bunu okuyabiliyorsanız It's a Plan e-postaları çalışıyor.",

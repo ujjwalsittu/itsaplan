@@ -541,6 +541,9 @@
       "documentCommentMentioned": {
         "name": "Menzionato in un commento a un documento"
       },
+      "decision": {
+        "name": "Decisione richiesta"
+      },
       "test": {
         "name": "Email di test",
         "hint": "Inviata dal pulsante di test nella pagina Provider email."
@@ -566,7 +569,9 @@
       "inviter": "Chi ha inviato l'invito",
       "project": "Nome progetto",
       "team": "Nome squadra",
-      "role": "Ruolo dopo l'ingresso"
+      "role": "Ruolo dopo l'ingresso",
+      "question": "Domanda della decisione",
+      "options": "Opzioni di risposta"
     }
   },
   "authProvider": {

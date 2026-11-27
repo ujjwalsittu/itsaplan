@@ -72,6 +72,11 @@ export const zhCN: EmailLocaleTexts = {
       body: '{actor} 在此文档的评论中提及了你。\n\n{document}',
       button: '打开文档',
     },
+    decision: {
+      subject: '{actor} 请你就 {ref} 做出决定',
+      body: '{actor} 请你就此事项做出决定。\n\n{ref}: {title}\n\n{question}\n\n{options}',
+      button: '回复决定',
+    },
     test: {
       subject: "It's a Plan 邮件测试",
       body: "如果你能看到这封邮件，说明 It's a Plan 的邮件功能正常。",

@@ -1,12 +1,15 @@
 import { request } from '@/lib/api/core/client';
 
-// The issue events match the inbox notification types.
+// The issue events match the inbox notification types. `digest` is the daily Slack brief
+// and milestone alert; only slackEvents of the defaults is read for it.
 export interface NotificationEventToggles {
   assigned: boolean;
   mentioned: boolean;
   commented: boolean;
   state_changed: boolean;
   reacted: boolean;
+  decision: boolean;
+  digest: boolean;
 }
 
 // Which issue events go to each channel. Email is sent to the account address, Telegram to

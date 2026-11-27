@@ -541,6 +541,9 @@
       "documentCommentMentioned": {
         "name": "在文件留言中被提及"
       },
+      "decision": {
+        "name": "請求決定"
+      },
       "test": {
         "name": "測試電子郵件",
         "hint": "由郵件服務供應商頁面的測試按鈕傳送。"
@@ -566,7 +569,9 @@
       "inviter": "傳送邀請的人",
       "project": "專案名稱",
       "team": "團隊名稱",
-      "role": "加入後的角色"
+      "role": "加入後的角色",
+      "question": "決定問題",
+      "options": "回答選項"
     }
   },
   "authProvider": {

@@ -206,7 +206,9 @@
       "mentioned": "Menções",
       "commented": "Comentários em issues que você acompanha",
       "state_changed": "Mudanças de estado em issues que você acompanha",
-      "reacted": "Reações aos seus comentários"
+      "reacted": "Reações aos seus comentários",
+      "decision": "Decisões pedidas a você",
+      "digest": "Resumo diário e alertas de marcos"
     },
     "channels": "Canais",
     "email": "E-mail",

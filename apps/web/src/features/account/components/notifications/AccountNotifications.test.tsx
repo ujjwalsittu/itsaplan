@@ -37,6 +37,8 @@ const off = {
   commented: false,
   state_changed: false,
   reacted: false,
+  decision: false,
+  digest: false,
 };
 const none: NotificationPreferences = {
   emailEvents: off,
@@ -274,6 +276,33 @@ describe('AccountNotificationsPage', () => {
     assert.ok(text().includes('Ann, Acme'));
     assert.ok(box('Billing', labels.events.assigned, labels.slack));
     assert.equal(box('Mobile', labels.events.assigned, labels.slack), null);
+  });
+
+  it('offers decisions on every channel, and the digest only by Slack in the defaults', async () => {
+    slack = [slackTeam({ name: 'Ann', linkedAt: '2026-11-24T00:00:00.000Z' })];
+    stored.projects = [project(1, 'Billing', null, 'T1')];
+    await render();
+    await click(button(labels.defaults));
+    await click(button('Billing'));
+
+    for (const channel of [labels.email, labels.slack]) {
+      assert.ok(box(labels.defaults, labels.events.decision, channel));
+      assert.ok(box('Billing', labels.events.decision, channel));
+    }
+    assert.ok(box(labels.defaults, labels.events.digest, labels.slack));
+    assert.equal(box(labels.defaults, labels.events.digest, labels.email), null);
+    assert.equal(box('Billing', labels.events.digest, labels.slack), null);
+
+    await click(box(labels.defaults, labels.events.digest, labels.slack));
+
+    assert.equal(stored.defaults.slackEvents.digest, true);
+  });
+
+  it('has no digest row while no Slack account is connected', async () => {
+    await render();
+    await click(button(labels.defaults));
+
+    assert.ok(!text().includes(labels.events.digest));
   });
 
   it('offers to connect a Slack workspace, without a column until then', async () => {

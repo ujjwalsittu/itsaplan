@@ -65,8 +65,9 @@ When an issue moves to another project, its decisions move with it. An open deci
 someone who is not a member of the target project is withdrawn. A wait on such a person is
 cleared.
 
-When the instance Slack app is set up, the asked member also gets a Slack message. With options it
-has one button per option. A click answers the decision as the linked It's a Plan account.
+The asked member is notified on the channels they turned on for decisions in their notification
+settings. Email and Slack are on by default. The Slack message has one button per option. A click
+answers the decision as the linked It's a Plan account.
 
 ## Project updates
 

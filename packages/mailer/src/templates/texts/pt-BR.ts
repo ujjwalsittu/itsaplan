@@ -73,6 +73,11 @@ export const ptBR: EmailLocaleTexts = {
       body: '{actor} mencionou você em um comentário neste documento.\n\n{document}',
       button: 'Abrir o documento',
     },
+    decision: {
+      subject: '{actor} pediu uma decisão sua sobre {ref}',
+      body: '{actor} pediu que você decida sobre esta issue.\n\n{ref}: {title}\n\n{question}\n\n{options}',
+      button: 'Responder à decisão',
+    },
     test: {
       subject: "Teste de e-mail do It's a Plan",
       body: "Se você consegue ler isto, o e-mail do It's a Plan está funcionando.",

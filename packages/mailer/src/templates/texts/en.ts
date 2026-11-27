@@ -73,6 +73,11 @@ export const en: EmailLocaleTexts = {
       body: '{actor} mentioned you in a comment on this document.\n\n{document}',
       button: 'Open the document',
     },
+    decision: {
+      subject: '{actor} asked you for a decision on {ref}',
+      body: '{actor} asked you to decide on this issue.\n\n{ref}: {title}\n\n{question}\n\n{options}',
+      button: 'Answer the decision',
+    },
     test: {
       subject: "It's a Plan email test",
       body: "If you can read this, email from It's a Plan works.",

@@ -72,6 +72,11 @@ export const zhTW: EmailLocaleTexts = {
       body: '{actor} 在此文件的留言中提及了你。\n\n{document}',
       button: '開啟文件',
     },
+    decision: {
+      subject: '{actor} 請你就 {ref} 做出決定',
+      body: '{actor} 請你就此議題做出決定。\n\n{ref}: {title}\n\n{question}\n\n{options}',
+      button: '回覆決定',
+    },
     test: {
       subject: "It's a Plan 電子郵件測試",
       body: "如果你看得到這封信，表示 It's a Plan 的電子郵件功能正常。",

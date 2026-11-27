@@ -206,7 +206,9 @@
       "mentioned": "Menciones",
       "commented": "Comentarios en tickets que sigues",
       "state_changed": "Cambios de estado en tickets que sigues",
-      "reacted": "Reacciones a tus comentarios"
+      "reacted": "Reacciones a tus comentarios",
+      "decision": "Decisiones que te piden",
+      "digest": "Resumen diario y avisos de hitos"
     },
     "channels": "Canales",
     "email": "Correo",

@@ -206,7 +206,9 @@
       "mentioned": "提及",
       "commented": "关注的工作项的评论",
       "state_changed": "关注的工作项的状态变化",
-      "reacted": "对你评论的回应"
+      "reacted": "对你评论的回应",
+      "decision": "请你做的决定",
+      "digest": "每日简报和里程碑提醒"
     },
     "channels": "渠道",
     "email": "邮件",

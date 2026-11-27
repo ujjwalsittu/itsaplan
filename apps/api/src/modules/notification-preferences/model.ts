@@ -7,16 +7,36 @@ const baseEventFields = {
   state_changed: t.Boolean(),
 };
 
-const EventToggles = t.Object({ ...baseEventFields, reacted: t.Boolean() });
+const EventToggles = t.Object({
+  ...baseEventFields,
+  reacted: t.Boolean(),
+  decision: t.Boolean(),
+  digest: t.Boolean({
+    description: 'The daily brief and milestone alert. Read only from slackEvents of the defaults.',
+  }),
+});
 
-// `reacted` left out reads as off, so a client that predates it still saves.
-const EventTogglesBody = t.Object({ ...baseEventFields, reacted: t.Optional(t.Boolean()) });
+// A key added later and left out reads as its default, so a client that predates it still
+// saves: off, except decision by email and Slack and digest by Slack.
+const EventTogglesBody = t.Object({
+  ...baseEventFields,
+  reacted: t.Optional(t.Boolean()),
+  decision: t.Optional(t.Boolean()),
+  digest: t.Optional(t.Boolean()),
+});
 
 export const NotificationPreferences = t.Object({
   emailEvents: EventToggles,
   telegramEvents: EventToggles,
   slackEvents: EventToggles,
   pushEvents: EventToggles,
+});
+
+const NotificationPreferencesBody = t.Object({
+  emailEvents: EventTogglesBody,
+  telegramEvents: EventTogglesBody,
+  slackEvents: EventTogglesBody,
+  pushEvents: EventTogglesBody,
 });
 
 // A PUT without slackEvents or pushEvents keeps what the project sends there now, so a
@@ -48,7 +68,7 @@ export const AccountNotificationPreferencesResponse = t.Object({
 });
 
 export const AccountNotificationPreferencesPatch = t.Object({
-  defaults: t.Optional(NotificationPreferences),
+  defaults: t.Optional(NotificationPreferencesBody),
   resetProjects: t.Optional(
     t.Boolean({
       description:
@@ -59,7 +79,7 @@ export const AccountNotificationPreferencesPatch = t.Object({
     t.Array(
       t.Object({
         projectId: t.Integer(),
-        preferences: t.Nullable(NotificationPreferences, {
+        preferences: t.Nullable(NotificationPreferencesBody, {
           description: 'Null returns the project to the defaults.',
         }),
       }),
