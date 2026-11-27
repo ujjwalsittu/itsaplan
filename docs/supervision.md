@@ -78,11 +78,12 @@ Predicted finish is the projected date of the burn-up forecast over the last 90 
 4-week window, the same date the dashboard Burnup widget shows by default. With nothing closed in
 the window or nothing left to do there is no prediction.
 
-Without an update, health is computed like an initiative's: the share of finished issues against the
-share of time from the project's creation to the target date. The target date is the latest target
-date among milestones that still have open issues; without one the project is `on_track`. A
-milestone has the same `health`, measured from its creation to its target date, or none when it has
-no issues or no target date.
+Without an update, health compares the share of finished issues in the project against the time
+from the project's creation to the target date, like an initiative's health. A finish predicted after
+the target turns an on-track result into `at_risk`. The target date is the latest target date among
+milestones that still have open issues; without one the project is `on_track`. A milestone has a
+`health` too, measured from its creation to its target date, or none when it has no issues or no
+target date.
 
 ## Priority inbox
 

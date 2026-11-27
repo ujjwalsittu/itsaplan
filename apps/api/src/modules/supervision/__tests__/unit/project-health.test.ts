@@ -51,6 +51,27 @@ describe('projectHealth', () => {
     ).toBe('off_track');
   });
 
+  it('is at_risk when the progress is on track but the predicted finish is after the target', () => {
+    const input = {
+      ...base,
+      target: '2026-11-29',
+      progress: { completed: 5, canceled: 0, total: 10 },
+    };
+    expect(projectHealth({ ...input, predictedFinish: '2026-12-10' })).toBe('at_risk');
+    expect(projectHealth({ ...input, predictedFinish: '2026-11-29' })).toBe('on_track');
+  });
+
+  it('keeps off_track when the predicted finish is also late', () => {
+    expect(
+      projectHealth({
+        ...base,
+        target: '2026-11-29',
+        predictedFinish: '2026-12-10',
+        progress: { completed: 1, canceled: 0, total: 10 },
+      }),
+    ).toBe('off_track');
+  });
+
   it('falls back to the predicted finish when there is no work to measure', () => {
     const input = { ...base, target: '2026-12-01' };
     expect(projectHealth({ ...input, predictedFinish: '2026-12-02' })).toBe('at_risk');

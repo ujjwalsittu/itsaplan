@@ -2,8 +2,8 @@ import { computeHealth, type Health } from '#modules/initiatives/health';
 import type { Progress } from '#shared/progress';
 
 // The latest update wins. Without one, a project with a milestone target is judged like an
-// initiative: its progress against the time from its creation to that target. When that gives no
-// answer, a finish past the target reads as at risk. Without a target it is on track.
+// initiative: its progress against the time from its creation to that target. A finish predicted
+// past the target downgrades an on-track result to at risk. Without a target it is on track.
 export function projectHealth(input: {
   latestUpdateHealth: Health | null;
   predictedFinish: string | null;
@@ -21,7 +21,7 @@ export function projectHealth(input: {
     createdAt: input.createdAt,
     now: input.now,
   });
-  if (measured) return measured;
+  if (measured && measured !== 'on_track') return measured;
   return input.predictedFinish && input.predictedFinish > input.target ? 'at_risk' : 'on_track';
 }
 
