@@ -125,6 +125,7 @@ describe('normalizeToolKeys', () => {
       'set_issue_waiting',
       'clear_issue_waiting',
       'create_project_update',
+      'update_project_update',
     ];
     expect(normalizeToolKeys(writes)).toEqual(writes);
     expect(ALWAYS_ON_ACTIONS.map((tool) => tool.key)).toEqual(

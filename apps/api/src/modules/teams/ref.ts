@@ -44,3 +44,9 @@ export function documentUrl(teamRef: string, key: string, documentId: number): s
   const base = process.env.APP_URL;
   return base ? `${base}/${teamRef}/${key}/docs/${documentId}` : undefined;
 }
+
+// The full URL of a project's updates page, or undefined as for issueUrl.
+export function projectUpdatesUrl(teamRef: string, key: string): string | undefined {
+  const base = process.env.APP_URL;
+  return base ? `${base}/${teamRef}/${key}/updates` : undefined;
+}

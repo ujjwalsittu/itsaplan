@@ -9,6 +9,7 @@ import {
   team,
   projectColumn,
   projectDocument,
+  projectUpdate,
   type ActivityPayload,
 } from '@repo/db';
 import { and, desc, eq, inArray, isNotNull, lt, or, sql, isNull } from 'drizzle-orm';
@@ -36,6 +37,7 @@ export const NOTIFICATION_TYPES = [
   'state_changed',
   'reacted',
   'decision',
+  'project_update',
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 
@@ -51,6 +53,8 @@ export interface NewNotificationRow {
   actorUserId: string | null;
   // The decision_request of a 'decision' row.
   decisionId?: number;
+  // The project_update of a 'project_update' row.
+  projectUpdateId?: number;
   // The emoji of a 'reacted' row.
   reactionEmoji?: string;
 }
@@ -203,6 +207,32 @@ export async function notifyDecision(decision: {
       actorUserId: decision.askedByUserId,
     },
   ]);
+}
+
+// Tells the members of the project, except the author, about a new project update. An
+// edit tells nobody.
+export async function notifyProjectUpdate(update: {
+  id: number;
+  projectId: number;
+  authorUserId: string;
+}): Promise<void> {
+  const members = await db
+    .select({ userId: projectMember.userId })
+    .from(projectMember)
+    .where(eq(projectMember.projectId, update.projectId));
+  await insertNotifications(
+    members
+      .filter((m) => m.userId !== update.authorUserId)
+      .map((m) => ({
+        userId: m.userId,
+        projectId: update.projectId,
+        issueId: null,
+        sourceActivityId: null,
+        projectUpdateId: update.id,
+        type: 'project_update' as const,
+        actorUserId: update.authorUserId,
+      })),
+  );
 }
 
 // Fan out the mentions an edit newly added to a comment. The handles the comment
@@ -382,6 +412,9 @@ export interface NotificationRow {
   toState: string | null;
   // Only a 'reacted' event has it.
   reactionEmoji: string | null;
+  // Only a 'project_update' event has them: the update and its health now.
+  projectUpdateId: number | null;
+  projectUpdateHealth: string | null;
 }
 
 export interface NotificationCursor {
@@ -450,6 +483,8 @@ function mapRow(r: {
   projectName: string;
   payload: ActivityPayload | null;
   reactionEmoji: string | null;
+  projectUpdateId: number | null;
+  projectUpdateHealth: string | null;
 }): NotificationRow {
   const stateChange = r.type === 'state_changed';
   return {
@@ -475,6 +510,8 @@ function mapRow(r: {
     fromState: stateChange ? (r.payload?.from?.value ?? null) : null,
     toState: stateChange ? (r.payload?.to?.value ?? null) : null,
     reactionEmoji: r.reactionEmoji,
+    projectUpdateId: r.projectUpdateId,
+    projectUpdateHealth: r.projectUpdateHealth,
   };
 }
 
@@ -486,7 +523,11 @@ function visibleDocument(userId: string) {
 }
 
 // A notification whose issue or document the user can still see.
-const hasTarget = or(isNotNull(notification.issueId), isNotNull(projectDocument.id));
+const hasTarget = or(
+  isNotNull(notification.issueId),
+  isNotNull(projectDocument.id),
+  isNotNull(notification.projectUpdateId),
+);
 
 // One page of a user's inbox, newest first, keyset-paged on (created_at, id).
 // Only projects the user is still a member of: the row carries the issue title, its
@@ -532,6 +573,8 @@ export async function listNotifications(
       projectName: project.name,
       payload: issueActivity.payload,
       reactionEmoji: notification.reactionEmoji,
+      projectUpdateId: notification.projectUpdateId,
+      projectUpdateHealth: projectUpdate.health,
     })
     .from(notification)
     .innerJoin(
@@ -543,6 +586,7 @@ export async function listNotifications(
     .leftJoin(projectColumn, eq(projectColumn.id, issue.columnId))
     .leftJoin(projectDocument, visibleDocument(userId))
     .leftJoin(issueActivity, eq(issueActivity.id, notification.sourceActivityId))
+    .leftJoin(projectUpdate, eq(projectUpdate.id, notification.projectUpdateId))
     .where(and(...conds, hasTarget))
     .orderBy(desc(notification.createdAt), desc(notification.id))
     .limit(limit + 1);

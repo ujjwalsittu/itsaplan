@@ -40,8 +40,11 @@ export const WEBHOOK_EVENT_TYPES = [
   'decision.created',
   'decision.answered',
   'decision.withdrawn',
-  // A project update was posted. The payload names the update and its health, never the body.
+  // A project update was posted, edited or deleted. The payload names the update and its
+  // health, never the body.
   'project_update.created',
+  'project_update.updated',
+  'project_update.deleted',
 ] as const;
 export type WebhookEventType = (typeof WEBHOOK_EVENT_TYPES)[number];
 

@@ -7,6 +7,7 @@ import {
   documentComment,
   project,
   projectDocument,
+  projectUpdate,
   team,
   user,
   emailSource,
@@ -24,7 +25,7 @@ import { getTelegramChatIds, hasUsableInstanceBot } from '#modules/telegram/serv
 import { getSlackUserIds } from '#modules/slack/service';
 import { getPushSubscriptionIds } from '#modules/push/service';
 import { escapeHtml } from '#shared/lib';
-import { commentUrl, documentUrl, issueUrl, teamRef } from '#modules/teams/ref';
+import { commentUrl, documentUrl, issueUrl, projectUpdatesUrl, teamRef } from '#modules/teams/ref';
 import type { NotificationType, NewNotificationRow } from './service';
 import type { EventToggles } from '#modules/notification-preferences/service';
 
@@ -83,6 +84,7 @@ const EMAIL_TEMPLATE: Record<NotificationType, CoreEmailKey> = {
   state_changed: 'stateChanged',
   reacted: 'reacted',
   decision: 'decision',
+  project_update: 'projectUpdate',
 };
 
 // What happened, as the Telegram and Slack messages and the push notification say it.
@@ -109,6 +111,8 @@ function eventAction(
       return `${actor} reacted to your comment with ${emoji}`;
     case 'decision':
       return `Decision requested by ${actor}`;
+    case 'project_update':
+      return `Project update by ${actor}`;
   }
 }
 
@@ -119,7 +123,15 @@ const EVENT_EMOJI: Record<NotificationType, string> = {
   state_changed: '🔄',
   reacted: '🙂',
   decision: '🗳️',
+  project_update: '📣',
 };
+
+const HEALTH_WORDS = { on_track: 'on track', at_risk: 'at risk', off_track: 'off track' } as const;
+const HEALTH_EMAIL_WORD = {
+  on_track: 'onTrack',
+  at_risk: 'atRisk',
+  off_track: 'offTrack',
+} as const;
 
 // Telegram copy. Rendered as HTML (parse_mode HTML) with the issue reference as a
 // clickable link, plus a plain-text fallback.
@@ -143,19 +155,20 @@ function telegramPayload(
   return { text, html, url };
 }
 
-// A document only sends 'mentioned'. The title is the link in Telegram, as the issue
-// reference is.
+// A document, and a project update, have no issue reference: the title or the project name
+// is the link in Telegram, as the issue reference is.
 function documentTelegramPayload(
   title: string,
   action: string,
   url: string | undefined,
+  emoji = '💬',
 ): DeliveryPayload {
   const titleLink = url
     ? `<a href="${escapeHtml(url)}"><b>${escapeHtml(title)}</b></a>`
     : `<b>${escapeHtml(title)}</b>`;
   return {
-    text: `💬 ${title}\n\n${action}`,
-    html: `💬 ${titleLink}\n\n<i>${escapeHtml(action)}</i>`,
+    text: `${emoji} ${title}\n\n${action}`,
+    html: `${emoji} ${titleLink}\n\n<i>${escapeHtml(action)}</i>`,
     url,
   };
 }
@@ -266,7 +279,7 @@ interface Messages {
 // that is gone. A comment's event links to the comment.
 async function composeMessages(
   notifications: InsertedNotification[],
-  projectRow: { key: string; teamId: number; teamSlug: string | null },
+  projectRow: { key: string; name: string; teamId: number; teamSlug: string | null },
   actorName: string | null,
   commentId: number | null,
 ): Promise<Messages | null> {
@@ -303,6 +316,31 @@ async function composeMessages(
         slackPayload('💬', title || 'Untitled', '', action, url, commentRow?.body ?? null),
       push: (_type, notificationId) =>
         pushPayload(title || 'Untitled', action, url, notificationId),
+    };
+  }
+  if (first.projectUpdateId != null) {
+    const [updateRow] = await db
+      .select({ health: projectUpdate.health })
+      .from(projectUpdate)
+      .where(eq(projectUpdate.id, first.projectUpdateId));
+    if (!updateRow) return null;
+    const url = projectUpdatesUrl(ref, projectRow.key);
+    const health = updateRow.health as keyof typeof HEALTH_WORDS;
+    const action = `${actor} posted an update on ${projectRow.name}: ${HEALTH_WORDS[health]}`;
+    return {
+      email: async (_type, locale) => {
+        const words = emailWords(locale);
+        const vars = {
+          actor: actorName ?? words.someone,
+          project: projectRow.name,
+          health: words[HEALTH_EMAIL_WORD[health]],
+        };
+        return { ...(await composeEmail('projectUpdate', locale, vars, url)), url };
+      },
+      telegram: () =>
+        documentTelegramPayload(projectRow.name, action, url, EVENT_EMOJI.project_update),
+      slack: () => slackPayload(EVENT_EMOJI.project_update, projectRow.name, '', action, url, null),
+      push: (_type, notificationId) => pushPayload(projectRow.name, action, url, notificationId),
     };
   }
   if (first.issueId == null) return null;

@@ -1,6 +1,9 @@
 import { db, issue, milestone, project, projectColumn, projectUpdate, user } from '@repo/db';
 import { and, desc, eq, inArray, sql } from 'drizzle-orm';
-import { iso } from '#shared/lib';
+import { HttpError, iso } from '#shared/lib';
+import { assertProjectAdmin, requireUser, type AuthUser } from '#shared/access';
+import { getProjectById } from '#modules/projects/service';
+import { notifyProjectUpdate } from '#modules/notifications/service';
 import { emitWebhookEvents } from '#modules/webhooks/emit';
 import type { Health } from '#modules/initiatives/health';
 import { projectedFinishes } from '#modules/analytics/service';
@@ -95,7 +98,80 @@ export async function createProjectUpdate(
     async () => [{ projectUpdate: { id: row!.id, projectId, health: input.health } }],
     authorUserId,
   );
+  // Best-effort: a failed notification must not fail the post.
+  try {
+    await notifyProjectUpdate({ id: row!.id, projectId, authorUserId });
+  } catch (err) {
+    console.error('[project-updates] notify failed:', err);
+  }
   return toDto(created!);
+}
+
+export async function getProjectUpdateProjectId(updateId: number): Promise<number | null> {
+  const [row] = await db
+    .select({ projectId: projectUpdate.projectId })
+    .from(projectUpdate)
+    .where(eq(projectUpdate.id, updateId));
+  return row?.projectId ?? null;
+}
+
+// The author, or an owner of the project or its team, may change or remove an update.
+async function loadEditable(
+  updateId: number,
+  projectId: number,
+  actor: AuthUser | null | undefined,
+) {
+  const current = requireUser(actor);
+  const [row] = await db
+    .select({ health: projectUpdate.health, authorUserId: projectUpdate.authorUserId })
+    .from(projectUpdate)
+    .where(eq(projectUpdate.id, updateId));
+  if (!row) throw new HttpError(404, 'Project update not found');
+  if (row.authorUserId !== current.id) {
+    await assertProjectAdmin((await getProjectById(projectId))!, current);
+  }
+  return row;
+}
+
+export async function editProjectUpdate(
+  updateId: number,
+  projectId: number,
+  actor: AuthUser | null | undefined,
+  input: { health?: Health; body?: string },
+): Promise<ProjectUpdateResponse> {
+  const before = await loadEditable(updateId, projectId, actor);
+  const [row] = await db
+    .update(projectUpdate)
+    .set({ health: input.health ?? before.health, ...(input.body != null && { body: input.body }) })
+    .where(eq(projectUpdate.id, updateId))
+    .returning({ health: projectUpdate.health });
+  await emitWebhookEvents(
+    projectId,
+    'project_update.updated',
+    async () => [{ projectUpdate: { id: updateId, projectId, health: row!.health } }],
+    requireUser(actor).id,
+  );
+  const [updated] = await db
+    .select(updateSelect)
+    .from(projectUpdate)
+    .leftJoin(user, eq(user.id, projectUpdate.authorUserId))
+    .where(eq(projectUpdate.id, updateId));
+  return toDto(updated!);
+}
+
+export async function deleteProjectUpdate(
+  updateId: number,
+  projectId: number,
+  actor: AuthUser | null | undefined,
+): Promise<void> {
+  const before = await loadEditable(updateId, projectId, actor);
+  await db.delete(projectUpdate).where(eq(projectUpdate.id, updateId));
+  await emitWebhookEvents(
+    projectId,
+    'project_update.deleted',
+    async () => [{ projectUpdate: { id: updateId, projectId, health: before.health } }],
+    requireUser(actor).id,
+  );
 }
 
 // Health, predicted finish and latest update of each project, in a constant number of queries.

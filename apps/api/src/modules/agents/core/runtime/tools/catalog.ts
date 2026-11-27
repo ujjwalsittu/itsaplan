@@ -305,6 +305,13 @@ export const AGENT_ACTIONS: ToolMeta[] = [
     always: false,
   },
   {
+    key: 'update_project_update',
+    group: 'project',
+    label: 'Edit project updates',
+    description: 'Change the health or the note of a status update the agent may edit.',
+    always: false,
+  },
+  {
     key: 'list_documents',
     group: 'documents',
     label: 'List documents',

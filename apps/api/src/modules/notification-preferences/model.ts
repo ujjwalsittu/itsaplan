@@ -11,6 +11,7 @@ const EventToggles = t.Object({
   ...baseEventFields,
   reacted: t.Boolean(),
   decision: t.Boolean(),
+  project_update: t.Boolean(),
   digest: t.Boolean({
     description: 'The daily brief and milestone alert. Read only from slackEvents of the defaults.',
   }),
@@ -22,6 +23,7 @@ const EventTogglesBody = t.Object({
   ...baseEventFields,
   reacted: t.Optional(t.Boolean()),
   decision: t.Optional(t.Boolean()),
+  project_update: t.Optional(t.Boolean()),
   digest: t.Optional(t.Boolean()),
 });
 

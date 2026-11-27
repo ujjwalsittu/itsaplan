@@ -521,6 +521,7 @@ describe('push notifications', () => {
     state_changed: false,
     reacted: false,
     decision: false,
+    project_update: false,
     digest: false,
   };
   let saved: (string | undefined)[];
@@ -792,6 +793,37 @@ describe('slack notifications', () => {
       .from(notificationDelivery)
       .orderBy(notificationDelivery.id);
   }
+
+  it('queues a project update only on the channels the member turned on', async () => {
+    const { owner, project } = await setup();
+    const member = await addMember(owner);
+    await connect(owner, member, 'U-MEMBER');
+    await useSmtp(owner, project.teamId);
+    const post = () =>
+      owner.api.projects({ projectKey: 'MKT' }).updates.post({ health: 'at_risk', body: 'Late' });
+
+    await post();
+    expect(await queuedChannels()).toEqual([]);
+
+    await member.api.projects({ projectKey: 'MKT' })['notification-preferences'].put({
+      emailEvents: { ...none, project_update: true },
+      telegramEvents: none,
+      slackEvents: { ...none, project_update: true },
+    });
+    await post();
+    const queued = await queuedChannels();
+    expect(queued.map((row) => row.channel).sort()).toEqual(['email', 'slack']);
+    const actor = (await member.api.notifications.get({ query: {} })).data!.items[0]!.actorName;
+    const url = `${process.env.APP_URL}/${project.teamRef}/MKT/updates`;
+    expect(queued.find((row) => row.channel === 'email')!.payload).toMatchObject({
+      subject: `${actor} posted an update on Marketing: at risk`,
+      url,
+    });
+    expect(queued.find((row) => row.channel === 'slack')!.payload).toMatchObject({
+      text: `📣 Marketing\n\n${actor} posted an update on Marketing: at risk`,
+      url,
+    });
+  });
 
   it('queues a decision by email and Slack to a member who set nothing', async () => {
     const { owner, project, columnId } = await setup();

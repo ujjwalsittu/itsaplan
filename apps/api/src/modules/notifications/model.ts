@@ -25,6 +25,8 @@ const NotificationResponse = t.Object({
   fromState: t.Nullable(t.String()),
   toState: t.Nullable(t.String()),
   reactionEmoji: t.Nullable(t.String()),
+  projectUpdateId: t.Nullable(t.Number()),
+  projectUpdateHealth: t.Nullable(t.String()),
 });
 
 export const NotificationPageResponse = t.Object({
@@ -63,6 +65,7 @@ export const markAllReadBody = t.Optional(
           t.Literal('state_changed'),
           t.Literal('reacted'),
           t.Literal('decision'),
+          t.Literal('project_update'),
         ]),
         { minItems: 1 },
       ),

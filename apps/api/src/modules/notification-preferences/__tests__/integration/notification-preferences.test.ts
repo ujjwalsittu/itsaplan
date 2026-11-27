@@ -14,6 +14,7 @@ const none = {
   state_changed: false,
   reacted: false,
   decision: false,
+  project_update: false,
   digest: false,
 };
 const off = { emailEvents: none, telegramEvents: none, slackEvents: none, pushEvents: none };
@@ -86,7 +87,7 @@ describe('account notification preferences', () => {
 
   it('read decisions and the digest left out of a set as their defaults', async () => {
     const { api } = await setup();
-    const { decision: _d, digest: _g, ...older } = none;
+    const { decision: _d, project_update: _p, digest: _g, ...older } = none;
     const set = {
       emailEvents: older,
       telegramEvents: older,

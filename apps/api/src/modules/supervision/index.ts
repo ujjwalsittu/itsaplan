@@ -18,6 +18,8 @@ import {
   answerDecisionBody,
   askDecisionBody,
   createProjectUpdateBody,
+  projectUpdateIdParams,
+  updateProjectUpdateBody,
   decisionIdParams,
   decisionListQuery,
   issueIdParams,
@@ -33,7 +35,14 @@ import {
 } from './decisions';
 import { clearWaiting, getIssueProjectId, getWaiting, setWaiting } from './waiting';
 import { blockedIssues } from './blocked';
-import { createProjectUpdate, listProjectUpdates, projectHealthRows } from './project-updates';
+import {
+  createProjectUpdate,
+  deleteProjectUpdate,
+  editProjectUpdate,
+  getProjectUpdateProjectId,
+  listProjectUpdates,
+  projectHealthRows,
+} from './project-updates';
 import { briefFor, markBriefSeen } from './brief';
 import { summarize } from './brief-summary';
 
@@ -58,6 +67,9 @@ export const supervisionRoutes = new Elysia({
     ),
     decisionGuard: entityGuard('work_items', 'Decision not found', (p) =>
       getDecisionProjectId(Number(p.decisionId)),
+    ),
+    updateGuard: entityGuard('work_items', 'Project update not found', (p) =>
+      getProjectUpdateProjectId(Number(p.updateId)),
     ),
   })
 
@@ -258,6 +270,44 @@ export const supervisionRoutes = new Elysia({
         summary: 'Post a project update',
         description: 'Post a status update: the health (on_track, at_risk, off_track) and a note.',
         ...mcpTool('create_project_update'),
+      },
+    },
+  )
+
+  .patch(
+    '/project-updates/:updateId',
+    ({ params, body, user, projectId }) =>
+      editProjectUpdate(params.updateId, projectId, user, body),
+    {
+      params: projectUpdateIdParams,
+      body: updateProjectUpdateBody,
+      updateGuard: 'edit',
+      response: { 200: ProjectUpdateResponse, ...commonErrors },
+      detail: {
+        summary: 'Edit a project update',
+        description:
+          'Change the health or the note of an update. Only its author, or an owner of the ' +
+          'project or its team, can. Nobody is notified again.',
+        ...mcpTool('update_project_update'),
+      },
+    },
+  )
+
+  .delete(
+    '/project-updates/:updateId',
+    async ({ params, user, projectId }) => {
+      await deleteProjectUpdate(params.updateId, projectId, user);
+      return noContent();
+    },
+    {
+      params: projectUpdateIdParams,
+      updateGuard: 'edit',
+      response: { 204: t.Void(), ...accessErrors },
+      detail: {
+        summary: 'Delete a project update',
+        description:
+          'Remove an update. Only its author, or an owner of the project or its team, can.',
+        ...mcpTool('delete_project_update'),
       },
     },
   )

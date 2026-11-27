@@ -89,6 +89,10 @@ export const createProjectUpdateBody = t.Object({
   body: t.Optional(t.String({ maxLength: 20000, description: 'Markdown.' })),
 });
 
+export const updateProjectUpdateBody = t.Partial(createProjectUpdateBody);
+
+export const projectUpdateIdParams = t.Object({ updateId: t.Numeric() });
+
 export const ProjectUpdateResponse = t.Object({
   id: t.Number(),
   projectId: t.Number(),

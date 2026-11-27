@@ -19,7 +19,14 @@ import { slackAppsByWorkspace } from '#modules/slack/service';
 // daily Slack brief and milestone alert. The digest covers every project, so only the
 // defaults' `slackEvents.digest` is read for it.
 export type EventKey =
-  'assigned' | 'mentioned' | 'commented' | 'state_changed' | 'reacted' | 'decision' | 'digest';
+  | 'assigned'
+  | 'mentioned'
+  | 'commented'
+  | 'state_changed'
+  | 'reacted'
+  | 'decision'
+  | 'project_update'
+  | 'digest';
 export type EventToggles = Record<EventKey, boolean>;
 
 type Channel = 'emailEvents' | 'telegramEvents' | 'slackEvents' | 'pushEvents';
@@ -63,7 +70,7 @@ export interface AccountNotificationPreferencesInput {
 
 // The body's shape: the keys added after the first four are optional.
 type EventTogglesInput = Partial<EventToggles> &
-  Omit<EventToggles, 'reacted' | 'decision' | 'digest'>;
+  Omit<EventToggles, 'reacted' | 'decision' | 'project_update' | 'digest'>;
 
 export interface ProjectPreferenceInput {
   emailEvents: EventTogglesInput;
@@ -85,6 +92,7 @@ function toToggles(value: unknown, channel: Channel): EventToggles {
     state_changed: read('state_changed'),
     reacted: read('reacted'),
     decision: read('decision'),
+    project_update: read('project_update'),
     digest: read('digest'),
   };
 }

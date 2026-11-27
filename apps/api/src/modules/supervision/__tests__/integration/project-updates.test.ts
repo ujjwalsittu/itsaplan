@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
-import { db, project as projectTable, webhookDelivery } from '@repo/db';
+import { db, notification, project as projectTable, webhookDelivery } from '@repo/db';
 import { eq } from 'drizzle-orm';
 import { authedApi, type Api, createProject } from '#tests/helpers/app';
 import { signUpTestUser } from '#tests/helpers/auth';
@@ -76,6 +76,159 @@ describe('project updates', () => {
       projectUpdate: { id: update.id, projectId: update.projectId, health: 'off_track' },
     });
     expect(JSON.stringify(rows[0].payload)).not.toContain('secret text');
+  });
+});
+
+async function addMember(api: Api) {
+  const u = await signUpTestUser();
+  const invite = await project(api).invites.post({ email: u.email, role: 'member' });
+  const memberApi = authedApi(u.cookie);
+  await memberApi.invites({ token: invite.data!.token }).accept.post();
+  return { api: memberApi, userId: u.userId };
+}
+
+const board = async (api: Api) => {
+  const id = (await project(api).get()).data!.project.id;
+  return (await api.sync.rev.get({ query: { scopes: `board:${id}` } })).data!.revs[`board:${id}`];
+};
+
+describe('project update edit and delete', () => {
+  beforeEach(resetDb);
+
+  it('lets the author change the health and the body', async () => {
+    const { api } = await setup();
+    const member = await addMember(api);
+    const update = (await post(member.api, { health: 'on_track', body: 'Fine' })).data!;
+    const res = await member.api['project-updates']({ updateId: update.id }).patch({
+      health: 'at_risk',
+    });
+    expect(res.status).toBe(200);
+    expect(res.data).toMatchObject({ id: update.id, health: 'at_risk', body: 'Fine' });
+    await member.api['project-updates']({ updateId: update.id }).patch({ body: 'Slipping' });
+    expect((await project(api).updates.get()).data![0]).toMatchObject({
+      health: 'at_risk',
+      body: 'Slipping',
+    });
+  });
+
+  it('refuses a body over 20000 characters and an unknown health', async () => {
+    const { api } = await setup();
+    const update = (await post(api, { health: 'on_track' })).data!;
+    const edit = (body: Record<string, unknown>) =>
+      api['project-updates']({ updateId: update.id }).patch(body as never);
+    expect((await edit({ body: 'a'.repeat(20001) })).status).toBe(400);
+    expect((await edit({ health: 'fine' })).status).toBe(400);
+  });
+
+  it('lets a project owner edit and delete another member’s update, but not a member', async () => {
+    const { api } = await setup();
+    const author = await addMember(api);
+    const other = await addMember(api);
+    const update = (await post(author.api, { health: 'on_track', body: 'Mine' })).data!;
+
+    expect(
+      (await other.api['project-updates']({ updateId: update.id }).patch({ body: 'x' })).status,
+    ).toBe(403);
+    expect((await other.api['project-updates']({ updateId: update.id }).delete()).status).toBe(403);
+    expect(
+      (await api['project-updates']({ updateId: update.id }).patch({ health: 'off_track' })).status,
+    ).toBe(200);
+    expect((await api['project-updates']({ updateId: update.id }).delete()).status).toBe(204);
+    expect((await project(api).updates.get()).data).toEqual([]);
+  });
+
+  it('lets the author delete, answers 404 for an unknown update, refuses a stranger', async () => {
+    const { api } = await setup();
+    const author = await addMember(api);
+    const update = (await post(author.api, { health: 'on_track' })).data!;
+    const stranger = authedApi((await signUpTestUser()).cookie);
+    expect((await stranger['project-updates']({ updateId: update.id }).delete()).status).toBe(403);
+    expect((await author.api['project-updates']({ updateId: update.id }).delete()).status).toBe(
+      204,
+    );
+    expect((await author.api['project-updates']({ updateId: update.id }).delete()).status).toBe(
+      404,
+    );
+    expect((await api['project-updates']({ updateId: 999999 }).patch({ body: 'x' })).status).toBe(
+      404,
+    );
+  });
+
+  it('moves the board revision on post, edit and delete', async () => {
+    const { api } = await setup();
+    const empty = await board(api);
+    const update = (await post(api, { health: 'on_track' })).data!;
+    const posted = await board(api);
+    expect(posted).not.toBe(empty);
+    await api['project-updates']({ updateId: update.id }).patch({ body: 'More' });
+    const edited = await board(api);
+    expect(edited).not.toBe(posted);
+    await api['project-updates']({ updateId: update.id }).delete();
+    expect(await board(api)).not.toBe(edited);
+  });
+
+  it('delivers project_update.updated and .deleted with ids and health only', async () => {
+    const { api } = await setup();
+    await project(api).webhooks.post({
+      url: 'https://example.com/hook',
+      events: ['project_update.updated', 'project_update.deleted'],
+    } as never);
+    const update = (await post(api, { health: 'on_track', body: 'secret text' })).data!;
+    await api['project-updates']({ updateId: update.id }).patch({
+      health: 'at_risk',
+      body: 'secret 2',
+    });
+    await api['project-updates']({ updateId: update.id }).delete();
+    const rows = await db.select().from(webhookDelivery).orderBy(webhookDelivery.id);
+    expect(rows.map((r) => r.eventType)).toEqual([
+      'project_update.updated',
+      'project_update.deleted',
+    ]);
+    expect((rows[0].payload as { data: unknown }).data).toEqual({
+      projectUpdate: { id: update.id, projectId: update.projectId, health: 'at_risk' },
+    });
+    expect((rows[1].payload as { data: unknown }).data).toEqual({
+      projectUpdate: { id: update.id, projectId: update.projectId, health: 'at_risk' },
+    });
+    expect(JSON.stringify(rows)).not.toContain('secret');
+  });
+});
+
+describe('project update notifications', () => {
+  beforeEach(resetDb);
+
+  it('tells the members but not the author, and not again on an edit', async () => {
+    const { api, owner } = await setup();
+    const member = await addMember(api);
+    const update = (await post(api, { health: 'at_risk', body: 'Late' })).data!;
+
+    const inbox = (await member.api.notifications.get({ query: {} })).data!.items;
+    expect(inbox).toHaveLength(1);
+    expect(inbox[0]).toMatchObject({
+      type: 'project_update',
+      projectUpdateId: update.id,
+      projectUpdateHealth: 'at_risk',
+      actorUserId: owner.userId,
+      projectKey: 'MKT',
+      issueId: null,
+      documentId: null,
+    });
+    expect((await api.notifications.get({ query: {} })).data!.items).toEqual([]);
+
+    await api['project-updates']({ updateId: update.id }).patch({ health: 'off_track' });
+    expect((await member.api.notifications.get({ query: {} })).data!.items).toHaveLength(1);
+  });
+
+  it('shows the new health and drops the notification when the update is deleted', async () => {
+    const { api } = await setup();
+    const member = await addMember(api);
+    const update = (await post(api, { health: 'at_risk' })).data!;
+    await api['project-updates']({ updateId: update.id }).patch({ health: 'off_track' });
+    expect(
+      (await member.api.notifications.get({ query: {} })).data!.items[0]!.projectUpdateHealth,
+    ).toBe('off_track');
+    await api['project-updates']({ updateId: update.id }).delete();
+    expect(await db.select().from(notification)).toEqual([]);
   });
 });
 

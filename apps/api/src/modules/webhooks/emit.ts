@@ -31,6 +31,8 @@ const EVENT_SHAPE: Record<WebhookEventType, EventShape> = {
   'decision.answered': { action: 'update', type: 'Decision' },
   'decision.withdrawn': { action: 'update', type: 'Decision' },
   'project_update.created': { action: 'create', type: 'ProjectUpdate' },
+  'project_update.updated': { action: 'update', type: 'ProjectUpdate' },
+  'project_update.deleted': { action: 'remove', type: 'ProjectUpdate' },
 };
 
 // Who caused the event. An agent acts through its own bot user, so a user id is an

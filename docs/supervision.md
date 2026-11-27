@@ -139,6 +139,8 @@ the lowest workspace id. The messages cover only the projects that app serves.
 | `list_my_decisions`     | decisions asked of you                      |
 | `list_project_updates`  | a project's updates                         |
 | `create_project_update` | post an update                              |
+| `update_project_update` | edit an update (author or project owner)    |
+| `delete_project_update` | delete an update (author or project owner)  |
 | `get_project_health`    | health and predicted finish of a project    |
 | `get_brief`             | the Brief                                   |
 
@@ -146,5 +148,6 @@ In an agent run, the list tools cover only the run's project.
 
 Internal agents read waits, decisions, the blocked list, project updates and project health
 without being granted anything. They can be granted `ask_decision`, `withdraw_decision`,
-`set_issue_waiting`, `clear_issue_waiting` and `create_project_update`. Answering is for people
+`set_issue_waiting`, `clear_issue_waiting`, `create_project_update` and `update_project_update`.
+Answering is for people
 only: no internal agent gets `answer_decision` or `list_my_decisions`.
