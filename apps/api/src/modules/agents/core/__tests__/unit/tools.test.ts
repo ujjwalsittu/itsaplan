@@ -118,6 +118,32 @@ describe('normalizeToolKeys', () => {
     expect(normalizeToolKeys(keys)).toEqual(keys);
   });
 
+  it('registers the supervision writes as grantable and the reads as always on', () => {
+    const writes = [
+      'ask_decision',
+      'withdraw_decision',
+      'set_issue_waiting',
+      'clear_issue_waiting',
+      'create_project_update',
+    ];
+    expect(normalizeToolKeys(writes)).toEqual(writes);
+    expect(ALWAYS_ON_ACTIONS.map((tool) => tool.key)).toEqual(
+      expect.arrayContaining([
+        'get_issue_waiting',
+        'list_issue_decisions',
+        'list_blocked_issues',
+        'get_project_health',
+        'list_project_updates',
+      ]),
+    );
+  });
+
+  // An agent is never the person a decision is asked of.
+  it('never gives an internal agent the tools of the asked person', () => {
+    const keys = allActions().map((tool) => tool.key);
+    for (const key of ['answer_decision', 'list_my_decisions']) expect(keys).not.toContain(key);
+  });
+
   // Agent-management tools are exposed over MCP (for an external MCP client to manage
   // agents) but must never be reachable by an internal agent: they are not in the
   // catalog, so normalizeToolKeys drops them and they are not always-on. This locks

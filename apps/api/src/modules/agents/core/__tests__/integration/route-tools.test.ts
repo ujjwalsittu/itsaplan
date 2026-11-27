@@ -235,6 +235,28 @@ describe('internal agent route tools', () => {
     );
   });
 
+  it('asks a person for a decision and reads it back, but never answers one', async () => {
+    const { owner, asOwner } = await setup();
+    const view = await asOwner.projects({ projectKey: 'MKT' }).get();
+    const issue = (
+      await asOwner
+        .projects({ projectKey: 'MKT' })
+        .issues.post({ columnId: view.data!.columns[0].id, title: 'Pick a name' })
+    ).data!;
+    const tools = await toolsFor(asOwner, ['ask_decision']);
+
+    const asked = await run(tools, 'ask_decision', {
+      issueId: issue.id,
+      askedUserId: owner.userId,
+      question: 'Alpha or Beta?',
+    });
+    expect(asked).toMatchObject({ askedUserId: owner.userId, status: 'open' });
+    const listed = await run(tools, 'list_issue_decisions', { issueId: issue.id });
+    expect(listed).toMatchObject([{ question: 'Alpha or Beta?' }]);
+    expect(tools.answer_decision).toBeUndefined();
+    expect(tools.list_my_decisions).toBeUndefined();
+  });
+
   it('binds projectKey: it is not asked of the model and cannot be redirected', async () => {
     const { asOwner } = await setup();
     await createProject(asOwner, { key: 'OPS', name: 'Operations' });
