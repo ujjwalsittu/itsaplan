@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { useShell } from '@/context/shellContext';
+import { titlePath, useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { useLiveRefresh } from '@/hooks/useLiveRefresh';
 import { EmptyState } from '@/components/common/page/EmptyState';
 import ListSkeleton from '@/components/common/skeleton/ListSkeleton';
@@ -19,6 +20,7 @@ export default function EpicsPage() {
   const { project } = useShell();
 
   const projectKey = project?.project.ref ?? null;
+  useDocumentTitle(titlePath(project?.project.name, t('title')));
   const query = useEpicsQuery(projectKey);
   const milestones = useMilestoneOptionsQuery(projectKey);
   useLiveRefresh({

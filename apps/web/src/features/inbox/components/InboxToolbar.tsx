@@ -3,7 +3,11 @@
 import { useState } from 'react';
 import { CheckCheck, ListFilter, MoreHorizontal, SlidersHorizontal, Trash2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import type { NotificationFilters, NotificationType } from '@/lib/api/endpoints/notifications';
+import {
+  ACTION_TYPES,
+  type NotificationFilters,
+  type NotificationType,
+} from '@/lib/api/endpoints/notifications';
 import { Button } from '@/components/ui/button';
 import InboxDeleteCompletedDialog from './InboxDeleteCompletedDialog';
 import {
@@ -46,6 +50,7 @@ export default function InboxToolbar({
   const tCommon = useTranslations('common');
   const [confirmingDeleteCompleted, setConfirmingDeleteCompleted] = useState(false);
   const selectedTypes = filters.types ?? [];
+  const actionView = filters.priority === 'action';
 
   const toggleType = (type: NotificationType) => {
     const next = selectedTypes.includes(type)
@@ -83,7 +88,7 @@ export default function InboxToolbar({
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
             <DropdownMenuLabel>{t('notificationType')}</DropdownMenuLabel>
-            {TYPES.map((type) => (
+            {(actionView ? ACTION_TYPES : TYPES).map((type) => (
               <DropdownMenuCheckboxItem
                 key={type}
                 checked={selectedTypes.includes(type)}
@@ -96,29 +101,31 @@ export default function InboxToolbar({
           </DropdownMenuContent>
         </DropdownMenu>
 
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon" className="size-7" title={t('display')}>
-              <SlidersHorizontal />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuCheckboxItem
-              checked={filters.includeRead !== false}
-              onCheckedChange={(v) => onFiltersChange({ ...filters, includeRead: v })}
-              onSelect={(e) => e.preventDefault()}
-            >
-              {t('showRead')}
-            </DropdownMenuCheckboxItem>
-            <DropdownMenuCheckboxItem
-              checked={filters.includeSnoozed === true}
-              onCheckedChange={(v) => onFiltersChange({ ...filters, includeSnoozed: v })}
-              onSelect={(e) => e.preventDefault()}
-            >
-              {t('showSnoozed')}
-            </DropdownMenuCheckboxItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        {!actionView && (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="icon" className="size-7" title={t('display')}>
+                <SlidersHorizontal />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuCheckboxItem
+                checked={filters.includeRead !== false}
+                onCheckedChange={(v) => onFiltersChange({ ...filters, includeRead: v })}
+                onSelect={(e) => e.preventDefault()}
+              >
+                {t('showRead')}
+              </DropdownMenuCheckboxItem>
+              <DropdownMenuCheckboxItem
+                checked={filters.includeSnoozed === true}
+                onCheckedChange={(v) => onFiltersChange({ ...filters, includeSnoozed: v })}
+                onSelect={(e) => e.preventDefault()}
+              >
+                {t('showSnoozed')}
+              </DropdownMenuCheckboxItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
 
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -131,7 +138,7 @@ export default function InboxToolbar({
               <CheckCheck />
               {t('markAllRead')}
             </DropdownMenuItem>
-            {filters.priority !== 'action' && (
+            {!actionView && (
               <>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onSelect={onDeleteRead}>

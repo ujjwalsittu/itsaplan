@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { useShell } from '@/context/shellContext';
+import { titlePath, useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { usePermissions } from '@/hooks/usePermissions';
 import { useProjectUpdatesQuery } from '@/services/supervision.service';
 import ListSkeleton from '@/components/common/skeleton/ListSkeleton';
@@ -17,6 +18,7 @@ export default function ProjectUpdatesPage() {
   const { project } = useShell();
   const { can } = usePermissions();
   const projectKey = project?.project.ref ?? null;
+  useDocumentTitle(titlePath(project?.project.name, t('title')));
   const query = useProjectUpdatesQuery(projectKey);
 
   if (!project || !projectKey) return null;

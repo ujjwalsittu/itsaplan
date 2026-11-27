@@ -47,6 +47,9 @@ export interface NotificationPage {
   nextCursor: NotificationCursor | null;
 }
 
+// The types the 'action' priority keeps: each asks the reader to act.
+export const ACTION_TYPES: NotificationType[] = ['mentioned', 'assigned', 'decision'];
+
 export interface NotificationFilters {
   types?: NotificationType[];
   from?: string;
