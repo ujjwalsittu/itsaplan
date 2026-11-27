@@ -81,6 +81,14 @@
     "agent_workload": {
       "label": "Завантаження агентів",
       "description": "По агентах: відкриті делеговані задачі й успішні запуски"
+    },
+    "project_health": {
+      "label": "Стан проєкту",
+      "description": "Стан, прогноз завершення й останнє оновлення"
+    },
+    "milestone_progress": {
+      "label": "Прогрес віх",
+      "description": "Кожна віха з прогресом і станом"
     }
   },
   "breakdown": {
@@ -186,7 +194,9 @@
     "targetLabel": "Ціль",
     "today": "Сьогодні",
     "wholeProject": "Увесь проєкт",
-    "forecastWeeks": "Швидкість за {weeks, plural, one {# тиждень} few {# тижні} many {# тижнів} other {# тижні}}"
+    "forecastWeeks": "Швидкість за {weeks, plural, one {# тиждень} few {# тижні} many {# тижнів} other {# тижні}}",
+    "anyMilestone": "Будь-яка віха",
+    "anyModule": "Будь-який модуль"
   },
   "agentRuns": {
     "empty": "Запусків агентів ще немає.",
@@ -243,5 +253,11 @@
     "inProgress": "В роботі",
     "backlog": "Беклог",
     "unassigned": "Без виконавця"
+  },
+  "projectHealth": {
+    "noUpdate": "Оновлень статусу ще немає."
+  },
+  "milestoneProgress": {
+    "empty": "Віх ще немає."
   }
 }

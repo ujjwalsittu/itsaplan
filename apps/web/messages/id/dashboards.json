@@ -81,6 +81,14 @@
     "agent_workload": {
       "label": "Beban kerja agen",
       "description": "Per agen: issue terbuka yang didelegasikan dan eksekusi yang berhasil"
+    },
+    "project_health": {
+      "label": "Kesehatan proyek",
+      "description": "Kesehatan, perkiraan selesai, dan pembaruan terbaru"
+    },
+    "milestone_progress": {
+      "label": "Kemajuan milestone",
+      "description": "Setiap milestone dengan kemajuan dan kesehatannya"
     }
   },
   "breakdown": {
@@ -186,7 +194,9 @@
     "targetLabel": "Target",
     "today": "Hari ini",
     "wholeProject": "Seluruh proyek",
-    "forecastWeeks": "Laju selama {weeks, plural, other {# minggu}}"
+    "forecastWeeks": "Laju selama {weeks, plural, other {# minggu}}",
+    "anyMilestone": "Milestone apa pun",
+    "anyModule": "Modul apa pun"
   },
   "agentRuns": {
     "empty": "Belum ada eksekusi agen.",
@@ -243,5 +253,11 @@
     "inProgress": "Sedang dikerjakan",
     "backlog": "Backlog",
     "unassigned": "Belum ditugaskan"
+  },
+  "projectHealth": {
+    "noUpdate": "Belum ada pembaruan status."
+  },
+  "milestoneProgress": {
+    "empty": "Belum ada milestone."
   }
 }

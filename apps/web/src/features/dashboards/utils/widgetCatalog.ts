@@ -8,7 +8,17 @@ export type WidgetGroupKey = 'issues' | 'agents';
 export const WIDGET_GROUPS: { key: WidgetGroupKey; types: WidgetType[] }[] = [
   {
     key: 'issues',
-    types: ['stat', 'breakdown', 'throughput', 'burnup', 'pulse', 'recent_issues', 'activity_feed'],
+    types: [
+      'stat',
+      'breakdown',
+      'throughput',
+      'burnup',
+      'pulse',
+      'recent_issues',
+      'activity_feed',
+      'project_health',
+      'milestone_progress',
+    ],
   },
   {
     key: 'agents',

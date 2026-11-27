@@ -81,6 +81,14 @@
     "agent_workload": {
       "label": "Charge des agents",
       "description": "Par agent : tickets délégués ouverts et exécutions réussies"
+    },
+    "project_health": {
+      "label": "Santé du projet",
+      "description": "Santé, fin prévue et dernière mise à jour"
+    },
+    "milestone_progress": {
+      "label": "Avancement des jalons",
+      "description": "Chaque jalon avec son avancement et sa santé"
     }
   },
   "breakdown": {
@@ -186,7 +194,9 @@
     "targetLabel": "Objectif",
     "today": "Aujourd'hui",
     "wholeProject": "Projet entier",
-    "forecastWeeks": "Rythme sur {weeks, plural, one {# semaine} other {# semaines}}"
+    "forecastWeeks": "Rythme sur {weeks, plural, one {# semaine} other {# semaines}}",
+    "anyMilestone": "Tout jalon",
+    "anyModule": "Tout module"
   },
   "agentRuns": {
     "empty": "Aucune exécution d'agent pour l'instant.",
@@ -243,5 +253,11 @@
     "inProgress": "En cours",
     "backlog": "Backlog",
     "unassigned": "Non assignés"
+  },
+  "projectHealth": {
+    "noUpdate": "Aucune mise à jour d'état pour l'instant."
+  },
+  "milestoneProgress": {
+    "empty": "Aucun jalon pour l'instant."
   }
 }

@@ -81,6 +81,14 @@
     "agent_workload": {
       "label": "عبء عمل الوكلاء",
       "description": "لكل وكيل: المهام المفتوحة المفوَّضة له والتشغيلات الناجحة"
+    },
+    "project_health": {
+      "label": "صحة المشروع",
+      "description": "الصحة وتاريخ الانتهاء المتوقع وآخر تحديث"
+    },
+    "milestone_progress": {
+      "label": "تقدم المعالم",
+      "description": "كل معلم مع تقدمه وصحته"
     }
   },
   "breakdown": {
@@ -186,7 +194,9 @@
     "targetLabel": "الهدف",
     "today": "اليوم",
     "wholeProject": "المشروع بأكمله",
-    "forecastWeeks": "المعدل خلال {weeks, plural, one {أسبوع واحد} two {أسبوعين} few {# أسابيع} many {# أسبوعًا} other {# أسبوع}}"
+    "forecastWeeks": "المعدل خلال {weeks, plural, one {أسبوع واحد} two {أسبوعين} few {# أسابيع} many {# أسبوعًا} other {# أسبوع}}",
+    "anyMilestone": "أي معلم",
+    "anyModule": "أي وحدة"
   },
   "agentRuns": {
     "empty": "لا توجد تشغيلات وكلاء بعد.",
@@ -243,5 +253,11 @@
     "inProgress": "قيد التنفيذ",
     "backlog": "قائمة الانتظار",
     "unassigned": "غير مُسندة"
+  },
+  "projectHealth": {
+    "noUpdate": "لا يوجد تحديث للحالة بعد."
+  },
+  "milestoneProgress": {
+    "empty": "لا توجد معالم بعد."
   }
 }

@@ -156,6 +156,20 @@ const PREVIEW: Record<WidgetType, ReactNode> = {
       {bar(74, y - 1.5, 14)}
     </g>
   )),
+  project_health: (
+    <>
+      <rect x={8} y={10} width={28} height={9} rx={4.5} fill={GREEN} />
+      {bar(8, 25, 70, TEXT)}
+      {bar(8, 32, 50)}
+    </>
+  ),
+  milestone_progress: [10, 20, 30].map((y, i) => (
+    <g key={y}>
+      {bar(8, y - 1.5, 22, TEXT)}
+      <rect x={38} y={y - 1.5} width={50} height={3} rx={1.5} className="fill-muted" />
+      <rect x={38} y={y - 1.5} width={[40, 24, 10][i]} height={3} rx={1.5} fill={GREEN} />
+    </g>
+  )),
 };
 
 // A small drawing of what a widget shows, for the widget picker. It is not the

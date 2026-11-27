@@ -81,6 +81,14 @@
     "agent_workload": {
       "label": "بار کاری ایجنت",
       "description": "برای هر ایجنت: تسک‌های باز واگذارشده و اجراهای موفق"
+    },
+    "project_health": {
+      "label": "سلامت پروژه",
+      "description": "سلامت، پایان پیش‌بینی‌شده و آخرین به‌روزرسانی"
+    },
+    "milestone_progress": {
+      "label": "پیشرفت نقاط عطف",
+      "description": "هر نقطه عطف با پیشرفت و سلامت آن"
     }
   },
   "breakdown": {
@@ -186,7 +194,9 @@
     "targetLabel": "هدف",
     "today": "امروز",
     "wholeProject": "کل پروژه",
-    "forecastWeeks": "نرخ در {weeks, plural, one {# هفته} other {# هفته}}"
+    "forecastWeeks": "نرخ در {weeks, plural, one {# هفته} other {# هفته}}",
+    "anyMilestone": "هر نقطه عطف",
+    "anyModule": "هر ماژول"
   },
   "agentRuns": {
     "empty": "هنوز اجرای ایجنتی وجود ندارد.",
@@ -243,5 +253,11 @@
     "inProgress": "در حال انجام",
     "backlog": "بک‌لاگ",
     "unassigned": "بدون مسئول"
+  },
+  "projectHealth": {
+    "noUpdate": "هنوز به‌روزرسانی وضعیتی ثبت نشده است."
+  },
+  "milestoneProgress": {
+    "empty": "هنوز نقطه عطفی وجود ندارد."
   }
 }

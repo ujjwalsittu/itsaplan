@@ -80,7 +80,7 @@ describe('AddWidgetPanel', () => {
     assert.ok(document.body.textContent?.includes('Nothing added yet'));
     assert.equal(document.body.textContent?.includes(dashboards.addPanel.undo), false);
     const rows = document.querySelectorAll('[draggable="true"]');
-    assert.equal(rows.length, 11);
+    assert.equal(rows.length, 13);
 
     render(['burnup', 'pulse', 'burnup']);
     const burnup = [...rows].find((r) => r.textContent?.includes(dashboards.widgets.burnup.label));

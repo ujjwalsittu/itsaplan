@@ -81,6 +81,14 @@
     "agent_workload": {
       "label": "Agent workload",
       "description": "For each agent: open delegated issues and successful runs"
+    },
+    "project_health": {
+      "label": "Project health",
+      "description": "Health, predicted finish and the latest update"
+    },
+    "milestone_progress": {
+      "label": "Milestone progress",
+      "description": "Each milestone with its progress and health"
     }
   },
   "breakdown": {
@@ -186,7 +194,9 @@
     "targetLabel": "Target",
     "today": "Today",
     "wholeProject": "Whole project",
-    "forecastWeeks": "Rate over {weeks, plural, one {# week} other {# weeks}}"
+    "forecastWeeks": "Rate over {weeks, plural, one {# week} other {# weeks}}",
+    "anyMilestone": "Any milestone",
+    "anyModule": "Any module"
   },
   "agentRuns": {
     "empty": "No agent runs yet.",
@@ -243,5 +253,11 @@
     "inProgress": "In progress",
     "backlog": "Backlog",
     "unassigned": "Unassigned"
+  },
+  "projectHealth": {
+    "noUpdate": "No status update yet."
+  },
+  "milestoneProgress": {
+    "empty": "No milestones yet."
   }
 }

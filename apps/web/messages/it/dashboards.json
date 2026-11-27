@@ -81,6 +81,14 @@
     "agent_workload": {
       "label": "Carico degli agenti",
       "description": "Per ogni agente: issue delegate aperte ed esecuzioni riuscite"
+    },
+    "project_health": {
+      "label": "Salute del progetto",
+      "description": "Salute, fine prevista e ultimo aggiornamento"
+    },
+    "milestone_progress": {
+      "label": "Avanzamento dei traguardi",
+      "description": "Ogni traguardo con avanzamento e salute"
     }
   },
   "breakdown": {
@@ -186,7 +194,9 @@
     "targetLabel": "Obiettivo",
     "today": "Oggi",
     "wholeProject": "Progetto intero",
-    "forecastWeeks": "Velocità su {weeks, plural, one {# settimana} other {# settimane}}"
+    "forecastWeeks": "Velocità su {weeks, plural, one {# settimana} other {# settimane}}",
+    "anyMilestone": "Qualsiasi traguardo",
+    "anyModule": "Qualsiasi modulo"
   },
   "agentRuns": {
     "empty": "Nessuna esecuzione degli agenti.",
@@ -243,5 +253,11 @@
     "inProgress": "In corso",
     "backlog": "Backlog",
     "unassigned": "Non assegnate"
+  },
+  "projectHealth": {
+    "noUpdate": "Nessun aggiornamento di stato per ora."
+  },
+  "milestoneProgress": {
+    "empty": "Nessun traguardo per ora."
   }
 }

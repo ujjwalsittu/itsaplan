@@ -81,6 +81,14 @@
     "agent_workload": {
       "label": "AI 에이전트 작업량",
       "description": "에이전트별 위임된 열린 이슈와 성공한 실행"
+    },
+    "project_health": {
+      "label": "프로젝트 상태",
+      "description": "상태, 예상 완료일, 최근 업데이트"
+    },
+    "milestone_progress": {
+      "label": "마일스톤 진행률",
+      "description": "각 마일스톤의 진행률과 상태"
     }
   },
   "breakdown": {
@@ -186,7 +194,9 @@
     "targetLabel": "목표",
     "today": "오늘",
     "wholeProject": "전체 프로젝트",
-    "forecastWeeks": "최근 {weeks, plural, one {#주} other {#주}} 기준"
+    "forecastWeeks": "최근 {weeks, plural, one {#주} other {#주}} 기준",
+    "anyMilestone": "모든 마일스톤",
+    "anyModule": "모든 모듈"
   },
   "agentRuns": {
     "empty": "아직 AI 에이전트 실행 기록이 없습니다.",
@@ -243,5 +253,11 @@
     "inProgress": "진행 중",
     "backlog": "백로그",
     "unassigned": "담당자 없음"
+  },
+  "projectHealth": {
+    "noUpdate": "아직 상태 업데이트가 없습니다."
+  },
+  "milestoneProgress": {
+    "empty": "아직 마일스톤이 없습니다."
   }
 }

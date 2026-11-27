@@ -2,6 +2,8 @@ import { useTranslations } from 'next-intl';
 import { useShell } from '@/context/shellContext';
 import type { WidgetConfig } from '@/utils/dashboardWidgets';
 import { useInitiativeOptionsQuery } from '@/services/initiatives.service';
+import { useMilestoneOptionsQuery } from '@/services/milestones.service';
+import { useModuleOptionsQuery } from '@/services/modules.service';
 import {
   Select,
   SelectContent,
@@ -15,7 +17,7 @@ const FORECAST_OPTIONS = [2, 4, 8];
 const FORECAST_SHAPES = ['line', 'range'] as const;
 const WHOLE_PROJECT = 'all';
 
-// The window in days, the initiative (or the whole project), how many recent
+// The window in days, the initiative, milestone and module (or the whole project), how many recent
 // weeks the closing rate is taken from, and whether the forecast is drawn as one
 // line or as a range of about ±40% around it.
 export default function BurnupWidgetSettings({
@@ -34,6 +36,10 @@ export default function BurnupWidgetSettings({
   const { data: initiatives } = useInitiativeOptionsQuery(project?.project.key ?? null, {
     include: initiativeId ?? undefined,
   });
+  const milestoneId = config.milestoneId ?? null;
+  const moduleId = config.moduleId ?? null;
+  const { data: milestones } = useMilestoneOptionsQuery(project?.project.key ?? null);
+  const { data: modules } = useModuleOptionsQuery(project?.project.key ?? null);
   return (
     <div className="flex flex-wrap items-center gap-2">
       <Select value={String(days)} onValueChange={(v) => onConfigChange({ days: Number(v) })}>
@@ -62,6 +68,40 @@ export default function BurnupWidgetSettings({
           {(initiatives ?? []).map((i) => (
             <SelectItem key={i.id} value={String(i.id)}>
               {i.title}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+      <Select
+        value={milestoneId == null ? WHOLE_PROJECT : String(milestoneId)}
+        onValueChange={(v) =>
+          onConfigChange({ milestoneId: v === WHOLE_PROJECT ? null : Number(v) })
+        }
+      >
+        <SelectTrigger size="sm" className="w-[180px]">
+          <SelectValue placeholder={t('burnup.anyMilestone')} />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value={WHOLE_PROJECT}>{t('burnup.anyMilestone')}</SelectItem>
+          {(milestones ?? []).map((m) => (
+            <SelectItem key={m.id} value={String(m.id)}>
+              {m.title}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+      <Select
+        value={moduleId == null ? WHOLE_PROJECT : String(moduleId)}
+        onValueChange={(v) => onConfigChange({ moduleId: v === WHOLE_PROJECT ? null : Number(v) })}
+      >
+        <SelectTrigger size="sm" className="w-[180px]">
+          <SelectValue placeholder={t('burnup.anyModule')} />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value={WHOLE_PROJECT}>{t('burnup.anyModule')}</SelectItem>
+          {(modules ?? []).map((m) => (
+            <SelectItem key={m.id} value={String(m.id)}>
+              {m.name}
             </SelectItem>
           ))}
         </SelectContent>

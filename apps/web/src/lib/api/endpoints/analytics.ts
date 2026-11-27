@@ -68,6 +68,8 @@ export interface Burnup {
 export interface BurnupParams {
   days: number;
   initiativeId: number | null;
+  milestoneId?: number | null;
+  moduleId?: number | null;
   forecastWeeks: number;
 }
 
@@ -136,6 +138,8 @@ export const getBurnup = (projectKey: string, params: BurnupParams) => {
     forecastWeeks: String(params.forecastWeeks),
   });
   if (params.initiativeId != null) q.set('initiativeId', String(params.initiativeId));
+  if (params.milestoneId != null) q.set('milestoneId', String(params.milestoneId));
+  if (params.moduleId != null) q.set('moduleId', String(params.moduleId));
   return request<Burnup>(`/projects/${projectKey}/analytics/burnup?${q}`);
 };
 

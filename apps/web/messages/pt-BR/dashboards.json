@@ -81,6 +81,14 @@
     "agent_workload": {
       "label": "Carga dos agentes",
       "description": "Por agente: issues delegadas abertas e execuções bem-sucedidas"
+    },
+    "project_health": {
+      "label": "Saúde do projeto",
+      "description": "Saúde, término previsto e última atualização"
+    },
+    "milestone_progress": {
+      "label": "Progresso dos marcos",
+      "description": "Cada marco com seu progresso e saúde"
     }
   },
   "breakdown": {
@@ -186,7 +194,9 @@
     "targetLabel": "Meta",
     "today": "Hoje",
     "wholeProject": "Projeto inteiro",
-    "forecastWeeks": "Ritmo {weeks, plural, one {da última semana} other {das últimas # semanas}}"
+    "forecastWeeks": "Ritmo {weeks, plural, one {da última semana} other {das últimas # semanas}}",
+    "anyMilestone": "Qualquer marco",
+    "anyModule": "Qualquer módulo"
   },
   "agentRuns": {
     "empty": "Nenhuma execução de agente ainda.",
@@ -243,5 +253,11 @@
     "inProgress": "Em andamento",
     "backlog": "Backlog",
     "unassigned": "Não atribuídas"
+  },
+  "projectHealth": {
+    "noUpdate": "Nenhuma atualização de status ainda."
+  },
+  "milestoneProgress": {
+    "empty": "Nenhum marco ainda."
   }
 }

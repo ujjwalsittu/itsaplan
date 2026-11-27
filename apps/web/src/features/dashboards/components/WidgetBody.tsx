@@ -11,6 +11,8 @@ import AgentRunsWidget from './widgets/AgentRunsWidget';
 import AgentHealthWidget from './widgets/AgentHealthWidget';
 import WebhookHealthWidget from './widgets/WebhookHealthWidget';
 import AgentWorkloadWidget from './widgets/AgentWorkloadWidget';
+import ProjectHealthWidget from './widgets/ProjectHealthWidget';
+import MilestoneProgressWidget from './widgets/MilestoneProgressWidget';
 
 // The widget body for a given type. Each widget reads its own config and analytics
 // query and renders a static view; its config is edited through WidgetSettings.
@@ -47,6 +49,10 @@ export default function WidgetBody({
       return <WebhookHealthWidget projectKey={projectKey} config={config} />;
     case 'agent_workload':
       return <AgentWorkloadWidget projectKey={projectKey} />;
+    case 'project_health':
+      return <ProjectHealthWidget projectKey={projectKey} />;
+    case 'milestone_progress':
+      return <MilestoneProgressWidget projectKey={projectKey} />;
     default:
       return null;
   }

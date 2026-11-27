@@ -81,6 +81,14 @@
     "agent_workload": {
       "label": "Carga del agente",
       "description": "Por agente: tickets delegados abiertos y ejecuciones con éxito"
+    },
+    "project_health": {
+      "label": "Salud del proyecto",
+      "description": "Salud, fin previsto y última actualización"
+    },
+    "milestone_progress": {
+      "label": "Progreso de hitos",
+      "description": "Cada hito con su progreso y su salud"
     }
   },
   "breakdown": {
@@ -186,7 +194,9 @@
     "targetLabel": "Objetivo",
     "today": "Hoy",
     "wholeProject": "Todo el proyecto",
-    "forecastWeeks": "Ritmo de {weeks, plural, one {la última semana} other {las últimas # semanas}}"
+    "forecastWeeks": "Ritmo de {weeks, plural, one {la última semana} other {las últimas # semanas}}",
+    "anyMilestone": "Cualquier hito",
+    "anyModule": "Cualquier módulo"
   },
   "agentRuns": {
     "empty": "Todavía no hay ejecuciones del agente.",
@@ -243,5 +253,11 @@
     "inProgress": "En curso",
     "backlog": "Pila de trabajo",
     "unassigned": "Sin asignar"
+  },
+  "projectHealth": {
+    "noUpdate": "Aún no hay actualizaciones de estado."
+  },
+  "milestoneProgress": {
+    "empty": "Aún no hay hitos."
   }
 }

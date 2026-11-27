@@ -18,7 +18,7 @@ const SERIES_COLOR = {
 
 // Scope, started and completed issues at the end of each day, with a completion
 // date projected from the recent closing rate — the project graph of Linear. The
-// window, the initiative, the forecast window and the forecast shape (a line or a
+// window, the initiative, milestone or module, the forecast window and the forecast shape (a line or a
 // range) are configured settings (see BurnupWidgetSettings), not live controls.
 export default function BurnupWidget({
   projectKey,
@@ -32,8 +32,16 @@ export default function BurnupWidget({
   const days = config.days ?? 90;
   const forecastWeeks = config.forecastWeeks ?? 4;
   const initiativeId = config.initiativeId ?? null;
+  const milestoneId = config.milestoneId ?? null;
+  const moduleId = config.moduleId ?? null;
   const range = config.forecast !== 'line';
-  const { data, isLoading } = useBurnupQuery(projectKey, { days, initiativeId, forecastWeeks });
+  const { data, isLoading } = useBurnupQuery(projectKey, {
+    days,
+    initiativeId,
+    milestoneId,
+    moduleId,
+    forecastWeeks,
+  });
 
   const chartConfig: ChartConfig = {
     scope: { label: t('scope'), color: SERIES_COLOR.scope },

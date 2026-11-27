@@ -81,6 +81,14 @@
     "agent_workload": {
       "label": "代理工作量",
       "description": "每個代理：已委派的未關閉工作項目和成功的執行"
+    },
+    "project_health": {
+      "label": "專案健康度",
+      "description": "健康度、預計完成日期與最新更新"
+    },
+    "milestone_progress": {
+      "label": "里程碑進度",
+      "description": "每個里程碑及其進度與健康度"
     }
   },
   "breakdown": {
@@ -186,7 +194,9 @@
     "targetLabel": "目標",
     "today": "今天",
     "wholeProject": "整個專案",
-    "forecastWeeks": "按最近 {weeks} 週的速度"
+    "forecastWeeks": "按最近 {weeks} 週的速度",
+    "anyMilestone": "任何里程碑",
+    "anyModule": "任何模組"
   },
   "agentRuns": {
     "empty": "暫無代理執行記錄。",
@@ -243,5 +253,11 @@
     "inProgress": "進行中",
     "backlog": "待辦事項",
     "unassigned": "未指派"
+  },
+  "projectHealth": {
+    "noUpdate": "尚無狀態更新。"
+  },
+  "milestoneProgress": {
+    "empty": "尚無里程碑。"
   }
 }

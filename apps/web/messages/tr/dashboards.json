@@ -81,6 +81,14 @@
     "agent_workload": {
       "label": "Ajan iş yükü",
       "description": "Her ajan için: devredilen açık işler ve başarılı çalıştırmalar"
+    },
+    "project_health": {
+      "label": "Proje sağlığı",
+      "description": "Sağlık, tahmini bitiş ve son güncelleme"
+    },
+    "milestone_progress": {
+      "label": "Kilometre taşı ilerlemesi",
+      "description": "Her kilometre taşı, ilerlemesi ve sağlığıyla"
     }
   },
   "breakdown": {
@@ -186,7 +194,9 @@
     "targetLabel": "Hedef",
     "today": "Bugün",
     "wholeProject": "Tüm proje",
-    "forecastWeeks": "{weeks, plural, one {# haftalık} other {# haftalık}} hız oranı"
+    "forecastWeeks": "{weeks, plural, one {# haftalık} other {# haftalık}} hız oranı",
+    "anyMilestone": "Herhangi bir kilometre taşı",
+    "anyModule": "Herhangi bir modül"
   },
   "agentRuns": {
     "empty": "Henüz ajan çalıştırması yok.",
@@ -243,5 +253,11 @@
     "inProgress": "Devam ediyor",
     "backlog": "İş Havuzu",
     "unassigned": "Atanmamış"
+  },
+  "projectHealth": {
+    "noUpdate": "Henüz durum güncellemesi yok."
+  },
+  "milestoneProgress": {
+    "empty": "Henüz kilometre taşı yok."
   }
 }

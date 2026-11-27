@@ -81,6 +81,14 @@
     "agent_workload": {
       "label": "Загрузка агентов",
       "description": "По агентам: открытые делегированные задачи и успешные запуски"
+    },
+    "project_health": {
+      "label": "Состояние проекта",
+      "description": "Состояние, прогноз завершения и последнее обновление"
+    },
+    "milestone_progress": {
+      "label": "Прогресс вех",
+      "description": "Каждая веха с прогрессом и состоянием"
     }
   },
   "breakdown": {
@@ -186,7 +194,9 @@
     "targetLabel": "Цель",
     "today": "Сегодня",
     "wholeProject": "Весь проект",
-    "forecastWeeks": "Скорость за {weeks, plural, one {# неделю} few {# недели} many {# недель} other {# недели}}"
+    "forecastWeeks": "Скорость за {weeks, plural, one {# неделю} few {# недели} many {# недель} other {# недели}}",
+    "anyMilestone": "Любая веха",
+    "anyModule": "Любой модуль"
   },
   "agentRuns": {
     "empty": "Запусков агентов пока нет.",
@@ -243,5 +253,11 @@
     "inProgress": "В работе",
     "backlog": "Бэклог",
     "unassigned": "Без исполнителя"
+  },
+  "projectHealth": {
+    "noUpdate": "Обновлений статуса пока нет."
+  },
+  "milestoneProgress": {
+    "empty": "Вех пока нет."
   }
 }
