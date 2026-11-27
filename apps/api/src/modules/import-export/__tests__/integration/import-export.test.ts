@@ -331,6 +331,104 @@ describe('import jobs', () => {
       expect(res.status).toBe(400);
     });
 
+    it('exports the milestones, the modules, the issue links, the decisions and the waiting rows', async () => {
+      const { api, userId } = await setupOwnerProject();
+      const project = api.projects({ projectKey: 'MKT' });
+      const columnId = (await project.get()).data!.columns[0]!.id;
+      const askedUser = await signUpTestUser();
+      const invite = await project.invites.post({ email: askedUser.email, role: 'member' });
+      const asked = authedApi(askedUser.cookie);
+      await asked.invites({ token: invite.data!.token }).accept.post();
+      const beta = (
+        await project.milestones.post({
+          title: 'Beta',
+          description: 'Cut',
+          targetDate: '2030-01-31',
+        })
+      ).data!;
+      await project.milestones.post({ title: 'GA' });
+      const auth = (
+        await project.modules.post({
+          name: 'Auth',
+          status: 'in_progress',
+          leadUserId: userId,
+          startDate: '2030-01-01',
+        })
+      ).data!;
+      const billing = (await project.modules.post({ name: 'Billing' })).data!;
+      const linked = (
+        await project.issues.post({
+          columnId,
+          title: 'Linked',
+          milestoneId: beta.id,
+          moduleIds: [billing.id, auth.id],
+        })
+      ).data!;
+      await project.issues.post({ columnId, title: 'Plain' });
+      await api.issues({ issueId: linked.id }).waiting.put({
+        waitingOnUserId: askedUser.userId,
+        waitingOnText: 'the design',
+        note: 'Needs sign-off',
+      });
+      const resolved = (await project.issues.post({ columnId, title: 'Resolved' })).data!;
+      await api.issues({ issueId: resolved.id }).waiting.put({ waitingOnText: 'legal' });
+      await api.issues({ issueId: resolved.id }).waiting.delete();
+      await api.issues({ issueId: linked.id }).decisions.post({
+        askedUserId: askedUser.userId,
+        question: 'Which name?',
+        options: ['Alpha', 'Beta'],
+      });
+      const answered = (
+        await api.issues({ issueId: linked.id }).decisions.post({
+          askedUserId: askedUser.userId,
+          question: 'Ship it?',
+        })
+      ).data!;
+      await asked.decisions({ decisionId: answered.id }).answer.post({ answer: 'Yes' });
+
+      const res = await jobs(api).export.get();
+      expect(res.status).toBe(200);
+      expect(res.data?.milestones).toMatchObject([
+        { title: 'Beta', description: 'Cut', targetDate: new Date('2030-01-31') },
+        { title: 'GA', targetDate: null },
+      ]);
+      expect(res.data?.modules).toMatchObject([
+        {
+          name: 'Auth',
+          status: 'in_progress',
+          startDate: new Date('2030-01-01'),
+          targetDate: null,
+        },
+        { name: 'Billing', status: 'planned', leadEmail: null },
+      ]);
+      expect(res.data?.modules[0].leadEmail).toEqual(expect.stringContaining('@'));
+
+      const byTitle = (title: string) => res.data!.issues.find((i) => i.title === title)!;
+      expect(byTitle('Linked')).toMatchObject({
+        milestone: 'Beta',
+        modules: ['Auth', 'Billing'],
+        waiting: { waitingOnText: 'the design', note: 'Needs sign-off' },
+      });
+      expect(byTitle('Linked').waiting?.waitingOnEmail).toEqual(expect.stringContaining('@'));
+      expect(byTitle('Linked').decisions).toMatchObject([
+        { question: 'Which name?', options: ['Alpha', 'Beta'], status: 'open', answer: '' },
+        { question: 'Ship it?', options: [], status: 'answered', answer: 'Yes' },
+      ]);
+      expect(byTitle('Linked').decisions[1]).toMatchObject({
+        askedEmail: askedUser.email,
+        askedByEmail: expect.stringContaining('@'),
+        answeredByEmail: askedUser.email,
+      });
+      expect(byTitle('Plain')).toMatchObject({
+        milestone: null,
+        modules: [],
+        decisions: [],
+        waiting: null,
+      });
+      // A resolved waiting row is history, not something the issue still waits on.
+      expect(byTitle('Resolved').waiting).toBeNull();
+    });
+
     it('denies a member whose role lacks the import_export permission', async () => {
       const { api } = await setupOwnerProject();
       const member = await addMember(api);

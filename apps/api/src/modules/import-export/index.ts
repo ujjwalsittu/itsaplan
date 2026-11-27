@@ -158,9 +158,9 @@ export const importExportRoutes = new Elysia({
     detail: {
       summary: "Export a project's data",
       description:
-        "A self-contained snapshot of the project's states, labels, cycles, and issues " +
-        '(with their comments and relations), as portable JSON. Not a live sync to any ' +
-        'target — a download.',
+        "A self-contained snapshot of the project's states, labels, cycles, milestones, " +
+        'modules and issues (with their milestone, modules, comments, relations, decisions ' +
+        'and open waiting row), as portable JSON. Not a live sync to any target — a download.',
     },
   })
 

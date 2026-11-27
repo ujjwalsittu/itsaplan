@@ -186,6 +186,26 @@ const ExportedComment = t.Object({
 
 const ExportedRelation = t.Object({ kind: t.String(), targetIdentifier: t.String() });
 
+const ExportedDecision = t.Object({
+  question: t.String(),
+  options: t.Array(t.String()),
+  status: t.String(),
+  answer: t.String(),
+  askedEmail: t.Nullable(t.String()),
+  askedByEmail: t.Nullable(t.String()),
+  answeredByEmail: t.Nullable(t.String()),
+  createdAt: t.String(),
+  answeredAt: t.Nullable(t.String()),
+});
+
+const ExportedWaiting = t.Object({
+  waitingOnEmail: t.Nullable(t.String()),
+  waitingOnText: t.String(),
+  note: t.String(),
+  createdByEmail: t.Nullable(t.String()),
+  createdAt: t.String(),
+});
+
 const ExportedIssue = t.Object({
   identifier: t.String(),
   title: t.String(),
@@ -193,6 +213,8 @@ const ExportedIssue = t.Object({
   state: t.String(),
   labels: t.Array(t.String()),
   cycle: t.Nullable(t.String()),
+  milestone: t.Nullable(t.String()),
+  modules: t.Array(t.String()),
   priority: t.Nullable(t.String()),
   startDate: t.Nullable(t.String()),
   dueDate: t.Nullable(t.String()),
@@ -200,6 +222,8 @@ const ExportedIssue = t.Object({
   assigneeEmail: t.Nullable(t.String()),
   comments: t.Array(ExportedComment),
   relations: t.Array(ExportedRelation),
+  decisions: t.Array(ExportedDecision),
+  waiting: t.Nullable(ExportedWaiting),
 });
 
 export const ProjectExportResponse = t.Object({
@@ -209,6 +233,23 @@ export const ProjectExportResponse = t.Object({
   labels: t.Array(t.Object({ name: t.String(), color: t.String() })),
   cycles: t.Array(
     t.Object({ name: t.String(), startDate: t.String(), endDate: t.String(), goal: t.String() }),
+  ),
+  milestones: t.Array(
+    t.Object({
+      title: t.String(),
+      description: t.String(),
+      targetDate: t.Nullable(t.String()),
+    }),
+  ),
+  modules: t.Array(
+    t.Object({
+      name: t.String(),
+      description: t.String(),
+      status: t.String(),
+      leadEmail: t.Nullable(t.String()),
+      startDate: t.Nullable(t.String()),
+      targetDate: t.Nullable(t.String()),
+    }),
   ),
   issues: t.Array(ExportedIssue),
 });
