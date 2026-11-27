@@ -180,6 +180,16 @@ describe('brief', () => {
     ]);
   });
 
+  it('leaves out the milestones of a project that has the section off', async () => {
+    const { api, viewer, asViewer, make, milestone } = await setup();
+    const soon = await milestone('Soon', day(3));
+    await make('Mine', { milestoneId: soon, assigneeUserId: viewer.userId });
+    expect((await brief(asViewer)).milestonesDue).toHaveLength(1);
+
+    await api.projects({ projectKey: 'MKT' }).settings.patch({ features: { milestones: false } });
+    expect((await brief(asViewer)).milestonesDue).toEqual([]);
+  });
+
   it('lists projects with open issues or an update in the last 30 days', async () => {
     const { api, make } = await setup();
     await make('Open');

@@ -166,13 +166,13 @@ export default function CommandPalette({
         <CommandPaletteMilestones
           projectKey={currentProjectKey}
           query={debounced}
-          enabled={open && !page && searching}
+          enabled={open && !page && searching && !allProjects}
           onClose={() => onOpenChange(false)}
         />
         <CommandPaletteModules
           projectKey={currentProjectKey}
           query={debounced}
-          enabled={open && !page && searching}
+          enabled={open && !page && searching && !allProjects}
           onClose={() => onOpenChange(false)}
         />
         {!page && searching && (others.hits.length > 0 || others.fetching) && (

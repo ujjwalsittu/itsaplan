@@ -312,6 +312,7 @@ async function milestonesDueRows(
     .where(
       and(
         inArray(milestone.projectId, projectIds),
+        eq(project.milestonesEnabled, true),
         lte(milestone.targetDate, addDays(today, MILESTONE_DAYS)),
       ),
     )

@@ -61,6 +61,7 @@ import {
   createLocalInitiativeAndRecord,
   createLocalWorklogAndRecord,
   turnOnProjectTracking,
+  turnOnProjectSection,
   importedAttachmentPaths,
   getInitiativeDescription,
   updateInitiativeDescription,
@@ -367,6 +368,7 @@ async function materializeInitiatives(job: ClaimedImportJob, reader: SourceReade
 async function materializeMilestones(job: ClaimedImportJob, reader: SourceReader): Promise<void> {
   const pending = await uncreatedRecords(job.id, 'milestone');
   if (pending.length === 0 || !reader.listMilestones) return;
+  await turnOnProjectSection(job.projectId, 'milestones');
   const milestones = new Map((await reader.listMilestones()).map((m) => [m.sourceId, m]));
   for (const record of pending) {
     const item = milestones.get(record.sourceId);
@@ -377,6 +379,7 @@ async function materializeMilestones(job: ClaimedImportJob, reader: SourceReader
 async function materializeModules(job: ClaimedImportJob, reader: SourceReader): Promise<void> {
   const pending = await uncreatedRecords(job.id, 'module');
   if (pending.length === 0 || !reader.listModules) return;
+  await turnOnProjectSection(job.projectId, 'modules');
   const modules = new Map((await reader.listModules()).map((m) => [m.sourceId, m]));
   for (const record of pending) {
     const item = modules.get(record.sourceId);

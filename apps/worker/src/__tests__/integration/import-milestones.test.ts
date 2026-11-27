@@ -174,6 +174,38 @@ describe('milestones, modules and epic types in Create', () => {
     expect(byTitle.get('No milestone')).toBeNull();
   });
 
+  it('turns the milestones and modules sections on when the job imports them', async () => {
+    const job = await makeJob();
+    await db
+      .update(project)
+      .set({ milestonesEnabled: false, modulesEnabled: false })
+      .where(eq(project.id, job.projectId));
+    await insertDiscoveredIds(job.id, 'milestone', ['m-1']);
+    await insertDiscoveredIds(job.id, 'module', ['o-1']);
+    await runCreate(
+      job,
+      readerFor([], {
+        listMilestones: async () => [M1],
+        listModules: async () => [moduleOf('o-1', 'Auth')],
+      }),
+    );
+
+    const [row] = await db.select().from(project).where(eq(project.id, job.projectId));
+    expect(row).toMatchObject({ milestonesEnabled: true, modulesEnabled: true });
+  });
+
+  it('leaves a section off when the job imports none of it', async () => {
+    const job = await makeJob();
+    await db
+      .update(project)
+      .set({ milestonesEnabled: false, modulesEnabled: false })
+      .where(eq(project.id, job.projectId));
+    await runCreate(job, readerFor([]));
+
+    const [row] = await db.select().from(project).where(eq(project.id, job.projectId));
+    expect(row).toMatchObject({ milestonesEnabled: false, modulesEnabled: false });
+  });
+
   it('imports modules with membership, status and a matched lead', async () => {
     const job = await makeJob();
     const leadEmail = `lead-${job.id}@example.test`;

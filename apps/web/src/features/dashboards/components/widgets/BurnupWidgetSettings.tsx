@@ -2,6 +2,7 @@ import { useTranslations } from 'next-intl';
 import { useShell } from '@/context/shellContext';
 import type { WidgetConfig } from '@/utils/dashboardWidgets';
 import { useInitiativeOptionsQuery } from '@/services/initiatives.service';
+import { useProjectFeatures } from '@/hooks/useProjectFeatures';
 import { useMilestoneOptionsQuery } from '@/services/milestones.service';
 import { useModuleOptionsQuery } from '@/services/modules.service';
 import {
@@ -38,8 +39,13 @@ export default function BurnupWidgetSettings({
   });
   const milestoneId = config.milestoneId ?? null;
   const moduleId = config.moduleId ?? null;
-  const { data: milestones } = useMilestoneOptionsQuery(project?.project.key ?? null);
-  const { data: modules } = useModuleOptionsQuery(project?.project.key ?? null);
+  const features = useProjectFeatures();
+  const { data: milestones } = useMilestoneOptionsQuery(
+    features.milestones ? (project?.project.key ?? null) : null,
+  );
+  const { data: modules } = useModuleOptionsQuery(
+    features.modules ? (project?.project.key ?? null) : null,
+  );
   return (
     <div className="flex flex-wrap items-center gap-2">
       <Select value={String(days)} onValueChange={(v) => onConfigChange({ days: Number(v) })}>
@@ -72,40 +78,46 @@ export default function BurnupWidgetSettings({
           ))}
         </SelectContent>
       </Select>
-      <Select
-        value={milestoneId == null ? WHOLE_PROJECT : String(milestoneId)}
-        onValueChange={(v) =>
-          onConfigChange({ milestoneId: v === WHOLE_PROJECT ? null : Number(v) })
-        }
-      >
-        <SelectTrigger size="sm" className="w-[180px]">
-          <SelectValue placeholder={t('burnup.anyMilestone')} />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value={WHOLE_PROJECT}>{t('burnup.anyMilestone')}</SelectItem>
-          {(milestones ?? []).map((m) => (
-            <SelectItem key={m.id} value={String(m.id)}>
-              {m.title}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-      <Select
-        value={moduleId == null ? WHOLE_PROJECT : String(moduleId)}
-        onValueChange={(v) => onConfigChange({ moduleId: v === WHOLE_PROJECT ? null : Number(v) })}
-      >
-        <SelectTrigger size="sm" className="w-[180px]">
-          <SelectValue placeholder={t('burnup.anyModule')} />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value={WHOLE_PROJECT}>{t('burnup.anyModule')}</SelectItem>
-          {(modules ?? []).map((m) => (
-            <SelectItem key={m.id} value={String(m.id)}>
-              {m.name}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+      {features.milestones && (
+        <Select
+          value={milestoneId == null ? WHOLE_PROJECT : String(milestoneId)}
+          onValueChange={(v) =>
+            onConfigChange({ milestoneId: v === WHOLE_PROJECT ? null : Number(v) })
+          }
+        >
+          <SelectTrigger size="sm" className="w-[180px]">
+            <SelectValue placeholder={t('burnup.anyMilestone')} />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value={WHOLE_PROJECT}>{t('burnup.anyMilestone')}</SelectItem>
+            {(milestones ?? []).map((m) => (
+              <SelectItem key={m.id} value={String(m.id)}>
+                {m.title}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      )}
+      {features.modules && (
+        <Select
+          value={moduleId == null ? WHOLE_PROJECT : String(moduleId)}
+          onValueChange={(v) =>
+            onConfigChange({ moduleId: v === WHOLE_PROJECT ? null : Number(v) })
+          }
+        >
+          <SelectTrigger size="sm" className="w-[180px]">
+            <SelectValue placeholder={t('burnup.anyModule')} />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value={WHOLE_PROJECT}>{t('burnup.anyModule')}</SelectItem>
+            {(modules ?? []).map((m) => (
+              <SelectItem key={m.id} value={String(m.id)}>
+                {m.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      )}
       <Select
         value={String(forecastWeeks)}
         onValueChange={(v) => onConfigChange({ forecastWeeks: Number(v) })}

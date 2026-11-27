@@ -991,6 +991,18 @@ export async function turnOnProjectTracking(
     .where(and(eq(project.id, projectId), or(...columns.map((column) => eq(column, false)))));
 }
 
+// Turns on the milestones or modules section a job brings rows for, so they show.
+export async function turnOnProjectSection(
+  projectId: number,
+  section: 'milestones' | 'modules',
+): Promise<void> {
+  const column = section === 'milestones' ? project.milestonesEnabled : project.modulesEnabled;
+  await db
+    .update(project)
+    .set(section === 'milestones' ? { milestonesEnabled: true } : { modulesEnabled: true })
+    .where(and(eq(project.id, projectId), eq(column, false)));
+}
+
 // An entry already on the issue for the same person, day, minutes and note, not
 // mapped by this job, is reused: a second import of the same issue lands on it.
 export async function createLocalWorklogAndRecord(

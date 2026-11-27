@@ -3,6 +3,8 @@ import { ApiError } from '@/lib/api/core/client';
 import { Skeleton } from '@/components/ui/skeleton';
 import ProgressBar from '@/components/common/ProgressBar';
 import ProjectHealthBadge from '@/components/common/ProjectHealthBadge';
+import { useFeatureLabel } from '@/hooks/useFeatureLabel';
+import { useProjectFeatures } from '@/hooks/useProjectFeatures';
 import { useMilestonesQuery } from '@/services/milestones.service';
 import { formatShortDate } from '@/utils/dates';
 
@@ -11,7 +13,18 @@ import { formatShortDate } from '@/utils/dates';
 export default function MilestoneProgressWidget({ projectKey }: { projectKey: string }) {
   const t = useTranslations('dashboards.milestoneProgress');
   const tMilestones = useTranslations('milestones');
-  const { data, isLoading, error } = useMilestonesQuery(projectKey);
+  const tCommon = useTranslations('common');
+  const featureLabel = useFeatureLabel();
+  const features = useProjectFeatures();
+  const { data, isLoading, error } = useMilestonesQuery(features.milestones ? projectKey : null);
+
+  if (!features.milestones) {
+    return (
+      <p className="py-6 text-center text-sm text-muted-foreground">
+        {tCommon('featureOffTitle', { feature: featureLabel('milestones') })}
+      </p>
+    );
+  }
 
   if (isLoading) {
     return (

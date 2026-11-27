@@ -337,6 +337,7 @@ describe('CommandPalette milestone and module search', () => {
     milestoneHits = [{ id: 3, title: 'Launch beta' }];
     moduleHits = [{ id: 4, name: 'Launch tooling' }];
     await render({ key: 'eng.MKT', id: 1 }, { milestones: true, modules: true });
+    await act(async () => tabs()[0]!.click());
     await type('launch');
 
     assert.deepEqual(
@@ -359,6 +360,7 @@ describe('CommandPalette milestone and module search', () => {
     milestoneHits = [{ id: 3, title: 'Launch beta' }];
     moduleHits = [{ id: 4, name: 'Launch tooling' }];
     await render({ key: 'eng.MKT', id: 1 }, { milestones: false, modules: true });
+    await act(async () => tabs()[0]!.click());
     await type('launch');
 
     assert.deepEqual(
@@ -367,5 +369,14 @@ describe('CommandPalette milestone and module search', () => {
     );
     assert.ok(!headings().includes('Milestones'));
     assert.ok(headings().includes('Modules'));
+  });
+
+  it('leaves both groups out while the search covers every project', async () => {
+    milestoneHits = [{ id: 3, title: 'Launch beta' }];
+    await render({ key: 'eng.MKT', id: 1 }, { milestones: true, modules: true });
+    await type('launch');
+
+    assert.equal(planningRequests().length, 0);
+    assert.ok(!headings().includes('Milestones'));
   });
 });
