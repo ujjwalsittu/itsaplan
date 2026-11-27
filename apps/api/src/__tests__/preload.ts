@@ -39,18 +39,17 @@ if (worker) {
   process.env.DATABASE_URL = url.toString();
 }
 
-// The suite runs against our edition: its setters run and its routes are mounted before a
-// test file imports the app. The edition must not set `password` through extendAuth: it
-// would replace the cheap hash above. The calls below reset SCIM, the extra integrations and
-// the credential checker, which the edition may set.
+// The suite runs against our edition app. The core's tests assume the core's SCIM, SCIM
+// address policy and integrations, so the setters the edition calls are reset here; the
+// edition's own tests turn them back on. The edition must not set `password` through
+// extendAuth: it would replace the cheap hash above.
 await import('../edition/app');
-
-// The core's tests assume the core's SCIM and integrations. The edition's own tests turn
-// theirs on.
 const { setWorkspaceScim } = await import('@repo/auth');
 const { setExtraIntegrations } = await import('@repo/agent-tools');
+const { setScimEmailPolicy } = await import('#modules/scim/email-policy');
 setWorkspaceScim(false);
 setExtraIntegrations();
+setScimEmailPolicy();
 
 // Saving a credential asks its service whether it accepts it. The tests' secrets are made
 // up and the suite does not reach the internet, so every check answers "unknown". Imported
