@@ -14,6 +14,7 @@ import { iso } from '#shared/lib';
 import { issueRefs, type SupervisionIssueRef } from './service';
 
 export const STALE_DAYS = 7;
+export const BLOCKED_LIMIT = 200;
 
 export interface BlockedReason {
   kind: 'blocked_by' | 'waiting_on' | 'stale';
@@ -28,7 +29,8 @@ export interface BlockedRow {
 }
 
 // The open issues of the given readable projects that are held up: by an unfinished blocker, by a
-// person or thing they wait on, or by no activity for STALE_DAYS while in progress.
+// person or thing they wait on, or by no activity for STALE_DAYS while in progress. At most
+// BLOCKED_LIMIT rows, in project and number order.
 export async function blockedIssues(projectIds: number[]): Promise<BlockedRow[]> {
   if (projectIds.length === 0) return [];
   const open = and(
@@ -119,7 +121,8 @@ export async function blockedIssues(projectIds: number[]): Promise<BlockedRow[]>
       (a, b) =>
         a.issue.projectKey.localeCompare(b.issue.projectKey) ||
         seq(a.issue.identifier) - seq(b.issue.identifier),
-    );
+    )
+    .slice(0, BLOCKED_LIMIT);
 }
 
 const seq = (identifier: string) => Number(identifier.slice(identifier.lastIndexOf('-') + 1));

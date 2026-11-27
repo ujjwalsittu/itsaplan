@@ -1,5 +1,13 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
-import { agentRun, aiAgent, db, notification, team as teamTable, webhookDelivery } from '@repo/db';
+import {
+  agentRun,
+  aiAgent,
+  db,
+  decisionRequest,
+  notification,
+  team as teamTable,
+  webhookDelivery,
+} from '@repo/db';
 import { eq } from 'drizzle-orm';
 import { authedApi, type Api, createProject } from '#tests/helpers/app';
 import { signUpTestUser } from '#tests/helpers/auth';
@@ -249,6 +257,45 @@ describe('decision requests', () => {
     const mentioned = await other.api.notifications.get({ query: { types: 'mentioned' } });
     expect(mentioned.data!.items).toEqual([]);
     expect(await db.select().from(agentRun).where(eq(agentRun.issueId, issue.id))).toEqual([]);
+  });
+
+  it('keeps at most 20 open decisions from one asker to one person', async () => {
+    const { asker, issue } = await setup();
+    const member = await addMember(asker);
+    for (let i = 0; i < 20; i++)
+      expect(
+        (await ask(asker, issue.id, { askedUserId: member.userId, question: `Q${i}` })).status,
+      ).toBe(201);
+
+    const over = await ask(asker, issue.id, { askedUserId: member.userId, question: 'One more' });
+    expect(over.status).toBe(400);
+    expect(JSON.stringify(over.error?.value)).toContain('Too many open decisions for this person');
+
+    const open = (await member.api.decisions.get({ query: {} })).data!;
+    await member.api.decisions({ decisionId: open[0].id }).answer.post({ answer: 'x' });
+    expect(
+      (await ask(asker, issue.id, { askedUserId: member.userId, question: 'Now' })).status,
+    ).toBe(201);
+  });
+
+  it('lists at most 100 decisions on an issue and asked of the caller', async () => {
+    const { asker, issue } = await setup();
+    const member = await addMember(asker);
+    await db.insert(decisionRequest).values(
+      Array.from({ length: 101 }, (_, i) => ({
+        projectId: issue.projectId,
+        issueId: issue.id,
+        askedUserId: member.userId,
+        askedByUserId: asker.userId,
+        question: `Q${i}`,
+      })),
+    );
+
+    const onIssue = (await asker.api.issues({ issueId: issue.id }).decisions.get({ query: {} }))
+      .data!;
+    expect(onIssue).toHaveLength(100);
+    expect(onIssue[0].question).toBe('Q100');
+    expect((await member.api.decisions.get({ query: {} })).data!).toHaveLength(100);
   });
 
   it('refuses an answer from a deactivated account', async () => {

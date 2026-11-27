@@ -1,5 +1,5 @@
 import { db, decisionRequest, notification, projectMember, user } from '@repo/db';
-import { and, desc, eq, inArray, isNull } from 'drizzle-orm';
+import { and, count, desc, eq, inArray, isNull } from 'drizzle-orm';
 import { isAccountDeactivated } from '@repo/auth';
 import { HttpError, iso } from '#shared/lib';
 import { createComment } from '#modules/issues/activity';
@@ -11,6 +11,9 @@ import { issueRefs, type SupervisionIssueRef } from './service';
 import { assertHumanMember } from './waiting';
 
 export type DecisionStatus = 'open' | 'answered' | 'withdrawn';
+
+const LIST_LIMIT = 100;
+const OPEN_PER_PAIR = 20;
 
 export interface DecisionResponse {
   id: number;
@@ -84,11 +87,12 @@ export async function listIssueDecisions(
         status ? eq(decisionRequest.status, status) : undefined,
       ),
     )
-    .orderBy(desc(decisionRequest.id));
+    .orderBy(desc(decisionRequest.id))
+    .limit(LIST_LIMIT);
   return toDtos(rows);
 }
 
-// The decisions asked of the user in the given projects, newest first.
+// The latest decisions asked of the user in the given projects, newest first.
 export async function listMyDecisions(
   userId: string,
   projectIds: number[],
@@ -105,7 +109,8 @@ export async function listMyDecisions(
         inArray(decisionRequest.projectId, projectIds),
       ),
     )
-    .orderBy(desc(decisionRequest.id));
+    .orderBy(desc(decisionRequest.id))
+    .limit(LIST_LIMIT);
   return toDtos(rows);
 }
 
@@ -131,6 +136,17 @@ export async function askDecision(input: {
   if (!question) throw new HttpError(400, 'question must not be empty');
   if (options.some((o) => !o)) throw new HttpError(400, 'options must not be empty');
   await assertHumanMember(input.projectId, input.askedUserId, 'askedUserId');
+  const [open] = await db
+    .select({ n: count() })
+    .from(decisionRequest)
+    .where(
+      and(
+        eq(decisionRequest.askedByUserId, input.askedByUserId),
+        eq(decisionRequest.askedUserId, input.askedUserId),
+        eq(decisionRequest.status, 'open'),
+      ),
+    );
+  if (open!.n >= OPEN_PER_PAIR) throw new HttpError(400, 'Too many open decisions for this person');
   const [row] = await db
     .insert(decisionRequest)
     .values({

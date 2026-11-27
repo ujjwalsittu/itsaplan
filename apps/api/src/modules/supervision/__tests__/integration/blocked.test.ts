@@ -1,9 +1,10 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
-import { db, issue, issueActivity, issueLink, user as userTable } from '@repo/db';
+import { db, issue, issueActivity, issueLink, issueWaiting, user as userTable } from '@repo/db';
 import { eq } from 'drizzle-orm';
 import { authedApi, type Api, createProject } from '#tests/helpers/app';
 import { signUpTestUser } from '#tests/helpers/auth';
 import { resetDb } from '#tests/helpers/db';
+import { issueRefs } from '../../service';
 
 async function setup() {
   await signUpTestUser();
@@ -34,6 +35,38 @@ async function age(issueId: number, days: number) {
 
 describe('blocked issues', () => {
   beforeEach(resetDb);
+
+  it('lists at most 200 rows', async () => {
+    const { api, owner, make } = await setup();
+    const first = await make('Held 0', 'unstarted');
+    const columnId = (await api.projects({ projectKey: 'MKT' }).get()).data!.columns.find(
+      (c) => c.stateType === 'unstarted',
+    )!.id;
+    const ids = [first.id];
+    for (let i = 1; i < 201; i++)
+      ids.push(
+        (await api.projects({ projectKey: 'MKT' }).issues.post({ columnId, title: `Held ${i}` }))
+          .data!.id,
+      );
+    await db
+      .insert(issueWaiting)
+      .values(
+        ids.map((issueId) => ({ issueId, createdByUserId: owner.userId, waitingOnText: 'x' })),
+      );
+
+    const rows = await blocked(api);
+    expect(rows).toHaveLength(200);
+    expect(rows[0].issue.id).toBe(first.id);
+  });
+
+  it('reads issue references for more ids than one query takes', async () => {
+    const { make } = await setup();
+    const one = await make('One');
+    const ids = Array.from({ length: 70_000 }, (_, i) => one.id + 1 + i);
+
+    const refs = await issueRefs([...ids, one.id]);
+    expect([...refs.keys()]).toEqual([one.id]);
+  });
 
   it('lists an issue held by an open blocker, with the blocker as detail', async () => {
     const { api, make } = await setup();

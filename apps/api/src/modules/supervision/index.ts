@@ -127,7 +127,8 @@ export const supervisionRoutes = new Elysia({
         description:
           'The open issues of all projects you can read that are held up: by an unfinished ' +
           'blocker, by a person or thing they wait on, or by no activity for 7 days while in ' +
-          'progress. Each row lists its reasons. In an agent run, lists only the run’s project.',
+          'progress. Each row lists its reasons. At most 200 rows. In an agent run, lists only the ' +
+          'run’s project.',
         ...requiresPermission(['work_items', 'read']),
         ...mcpTool('list_blocked_issues'),
       },
@@ -144,7 +145,8 @@ export const supervisionRoutes = new Elysia({
       response: { 200: t.Array(DecisionResponse), ...commonErrors },
       detail: {
         summary: 'List the decisions asked on an issue',
-        description: 'The decision requests of an issue, newest first. Filter by status.',
+        description:
+          'The latest 100 decision requests of an issue, newest first. Filter by status.',
         ...mcpTool('list_issue_decisions'),
       },
     },
@@ -173,7 +175,8 @@ export const supervisionRoutes = new Elysia({
         summary: 'Ask a member for a decision',
         description:
           'Ask a human member of the project a question the issue needs answered. With options ' +
-          'the answer must be one of them; without, it is free text. The member is notified.',
+          'the answer must be one of them; without, it is free text. The member is notified. ' +
+          'At most 20 of your decisions to one member are open at a time.',
         ...mcpTool('ask_decision'),
       },
     },
@@ -224,7 +227,7 @@ export const supervisionRoutes = new Elysia({
       detail: {
         summary: 'List decisions asked of you',
         description:
-          'Decision requests asked of you in projects you can read, newest first. Open ones by ' +
+          'The latest 100 decision requests asked of you in projects you can read, newest first. Open ones by ' +
           'default. In an agent run, lists only the run’s project.',
         ...requiresPermission(['work_items', 'read']),
         ...mcpTool('list_my_decisions'),

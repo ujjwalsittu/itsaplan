@@ -14,32 +14,34 @@ export interface SupervisionIssueRef {
   milestoneId: number | null;
 }
 
+// Postgres takes at most 65535 parameters in one query.
+const REF_CHUNK = 10_000;
+
 // The compact issue reference the supervision views share, keyed by issue id.
 export async function issueRefs(ids: number[]): Promise<Map<number, SupervisionIssueRef>> {
-  if (ids.length === 0) return new Map();
-  const rows = await db
-    .select({
-      id: issue.id,
-      sequenceNumber: issue.sequenceNumber,
-      title: issue.title,
-      projectId: issue.projectId,
-      projectKey: project.key,
-      stateType: projectColumn.stateType,
-      columnName: projectColumn.name,
-      priority: issue.priority,
-      dueDate: issue.dueDate,
-      milestoneId: issue.milestoneId,
-    })
-    .from(issue)
-    .innerJoin(project, eq(project.id, issue.projectId))
-    .innerJoin(projectColumn, eq(projectColumn.id, issue.columnId))
-    .where(inArray(issue.id, ids));
-  return new Map(
-    rows.map(({ sequenceNumber, ...r }) => [
-      r.id,
-      { ...r, identifier: `${r.projectKey}-${sequenceNumber}` },
-    ]),
-  );
+  const refs = new Map<number, SupervisionIssueRef>();
+  for (let i = 0; i < ids.length; i += REF_CHUNK) {
+    const rows = await db
+      .select({
+        id: issue.id,
+        sequenceNumber: issue.sequenceNumber,
+        title: issue.title,
+        projectId: issue.projectId,
+        projectKey: project.key,
+        stateType: projectColumn.stateType,
+        columnName: projectColumn.name,
+        priority: issue.priority,
+        dueDate: issue.dueDate,
+        milestoneId: issue.milestoneId,
+      })
+      .from(issue)
+      .innerJoin(project, eq(project.id, issue.projectId))
+      .innerJoin(projectColumn, eq(projectColumn.id, issue.columnId))
+      .where(inArray(issue.id, ids.slice(i, i + REF_CHUNK)));
+    for (const { sequenceNumber, ...r } of rows)
+      refs.set(r.id, { ...r, identifier: `${r.projectKey}-${sequenceNumber}` });
+  }
+  return refs;
 }
 
 // The calendar date ('YYYY-MM-DD') it is in an IANA zone at `now`; an unknown zone reads as UTC.
