@@ -163,3 +163,8 @@ export const BriefSummaryResponse = t.Object({
   text: t.Nullable(t.String()),
   itemIds: t.Array(t.String()),
 });
+
+// Slack signs the raw form body, so it is read as text and parsed after the check.
+export const SlackInteractivityBody = t.String();
+
+export const SlackInteractivityResponse = t.Object({ ok: t.Boolean() });

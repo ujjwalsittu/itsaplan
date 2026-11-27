@@ -163,7 +163,7 @@ function documentTelegramPayload(
 }
 
 // Slack mrkdwn treats only these three as markup.
-function escapeMrkdwn(value: string): string {
+export function escapeMrkdwn(value: string): string {
   return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 

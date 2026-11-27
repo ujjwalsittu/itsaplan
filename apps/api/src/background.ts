@@ -4,6 +4,7 @@ import { dispatchInvocations } from '#modules/agents/invocation/service';
 import { pruneAgentTraces } from '#modules/agents/core/runtime/trace-retention';
 import { sweepStaleIssues } from '#modules/issues/auto-archive';
 import { sweepExpiredShares } from '#modules/share/service';
+import { runSlackDigest } from '#modules/supervision/slack-digest';
 
 // The api's background jobs, started by index.ts rather than assembled into the app,
 // so importing the app in a test starts nothing. Several api replicas run them without
@@ -26,7 +27,16 @@ export function startBackgroundJobs(): void {
   // token away; once a minute keeps the stored state close to what users see.
   startLoop('share-expiry', expireShares, (jobs) => minutes(jobs.sweeps.shareExpiryMinutes));
   startLoop('agent-traces', pruneTraces, (jobs) => minutes(jobs.sweeps.tracePruneMinutes));
+  // The daily Slack DMs go out on the first pass after 09:00 in each user's zone. Each user
+  // and day is claimed in brief_visit, so replicas send it once.
+  startLoop(
+    'slack-digest',
+    () => runSlackDigest(),
+    () => minutes(SLACK_DIGEST_MINUTES),
+  );
 }
+
+const SLACK_DIGEST_MINUTES = 5;
 
 function minutes(value: number): number {
   return value * 60_000;

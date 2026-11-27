@@ -4,6 +4,8 @@ const slackAppFields = {
   hasBotToken: t.Boolean(),
   clientId: t.String(),
   hasClientSecret: t.Boolean(),
+  // Verifies the decision button clicks Slack sends to /slack/interactivity.
+  hasSigningSecret: t.Boolean(),
   // Resolved from the bot token when it is saved, so the administrator can confirm it.
   slackTeamName: t.String(),
   // The address to list among the app's redirect URLs.
@@ -14,6 +16,7 @@ const slackAppPatchFields = {
   botToken: t.Optional(t.String()),
   clientId: t.Optional(t.String({ maxLength: 200 })),
   clientSecret: t.Optional(t.String()),
+  signingSecret: t.Optional(t.String()),
 };
 
 export const InstanceSlackSettingsResponse = t.Object({ enabled: t.Boolean(), ...slackAppFields });

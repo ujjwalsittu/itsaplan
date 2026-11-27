@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
-import { db, slackLinkRequest } from '@repo/db';
+import { db, getInstanceSlackConfig, readWorkspaceSlackConfig, slackLinkRequest } from '@repo/db';
 import { authedApi, createProject, type Api } from '#tests/helpers/app';
 import { signUpTestUser } from '#tests/helpers/auth';
 import { resetDb } from '#tests/helpers/db';
@@ -117,11 +117,24 @@ describe('slack', () => {
         hasBotToken: true,
         clientId: '1.2',
         hasClientSecret: true,
+        hasSigningSecret: false,
         slackTeamName: 'Acme',
         redirectUrl: `${process.env.APP_URL}/slack/connect`,
       });
       expect((await instance(api).get()).data!.clientId).toBe('1.3');
       expect(slack.asked).toEqual(['auth.test']);
+    });
+
+    it('keeps the signing secret and reports only whether it is set', async () => {
+      const { api } = await setup();
+
+      const saved = await instance(api).put({ enabled: true, ...app, signingSecret: ' sign-1 ' });
+      const kept = await instance(api).put({ enabled: true, signingSecret: '' });
+
+      expect(saved.data).toMatchObject({ hasSigningSecret: true });
+      expect(kept.data).toMatchObject({ hasSigningSecret: true });
+      expect(JSON.stringify((await instance(api).get()).data)).not.toContain('sign-1');
+      expect((await getInstanceSlackConfig()).signingSecret).toBe('sign-1');
     });
 
     it('is not reachable for someone who is not god', async () => {
@@ -157,6 +170,25 @@ describe('slack', () => {
 
       await settings.put({ enabled: false, own: true });
       expect(await accounts(api)).toEqual([]);
+    });
+
+    it('keeps its own signing secret and reports only whether it is set', async () => {
+      const { api, workspaceId } = await setup();
+      const settings = api.workspaces({ workspaceId })['slack-settings'];
+
+      const saved = await settings.put({
+        enabled: true,
+        own: true,
+        ...app,
+        botToken: 'xoxb-own',
+        signingSecret: 'sign-2',
+      });
+      const kept = await settings.put({ enabled: true, own: true });
+
+      expect(saved.data).toMatchObject({ hasSigningSecret: true });
+      expect(kept.data).toMatchObject({ hasSigningSecret: true });
+      expect(JSON.stringify((await settings.get()).data)).not.toContain('sign-2');
+      expect((await readWorkspaceSlackConfig(workspaceId)).signingSecret).toBe('sign-2');
     });
 
     it('is the owner’s alone', async () => {

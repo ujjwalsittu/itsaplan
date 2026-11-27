@@ -44,6 +44,7 @@ export interface SlackAppDto {
   hasBotToken: boolean;
   clientId: string;
   hasClientSecret: boolean;
+  hasSigningSecret: boolean;
   // The Slack workspace the bot token belongs to; empty until a token is saved.
   slackTeamName: string;
   redirectUrl: string;
@@ -65,6 +66,7 @@ export interface SlackAppPatch {
   botToken?: string;
   clientId?: string;
   clientSecret?: string;
+  signingSecret?: string;
 }
 
 function appDto(app: SlackApp): SlackAppDto {
@@ -72,6 +74,7 @@ function appDto(app: SlackApp): SlackAppDto {
     hasBotToken: app.botToken.length > 0,
     clientId: app.clientId,
     hasClientSecret: app.clientSecret.length > 0,
+    hasSigningSecret: (app.signingSecret ?? '').length > 0,
     slackTeamName: app.slackTeamName,
     redirectUrl: slackRedirectUrl(),
   };
@@ -110,6 +113,7 @@ async function applyAppPatch(current: SlackApp, patch: SlackAppPatch): Promise<S
     botToken,
     clientId: patch.clientId !== undefined ? patch.clientId.trim() : current.clientId,
     clientSecret: patch.clientSecret?.trim() || current.clientSecret,
+    signingSecret: patch.signingSecret?.trim() || current.signingSecret || '',
     slackTeamId: current.slackTeamId,
     slackTeamName: current.slackTeamName,
   };
