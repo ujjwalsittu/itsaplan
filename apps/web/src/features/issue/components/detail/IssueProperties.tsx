@@ -2,6 +2,7 @@ import { Fragment, type ReactNode } from 'react';
 import { Boxes, Flag, RefreshCw, Target } from 'lucide-react';
 import type { CustomField } from '@/lib/api/endpoints/customFields';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
+import type { Waiting } from '@/lib/api/endpoints/supervision';
 import type {
   IssueDetail as IssueDetailRow,
   IssueFieldValueInput,
@@ -27,6 +28,7 @@ import IssueTimeTracking from '../fields/IssueTimeTracking';
 import IssueCustomFieldControl from '../fields/IssueCustomFieldControl';
 import IssueCustomFieldBody from '../fields/IssueCustomFieldBody';
 import IssueWatchers from './IssueWatchers';
+import IssueWaiting from './IssueWaiting';
 import IssueSectionHeading from './IssueSectionHeading';
 import IssuePropertyRow from './IssuePropertyRow';
 import IssuePropertyGroupHeading from './IssuePropertyGroupHeading';
@@ -50,6 +52,7 @@ export default function IssueProperties({
   uploadFile,
   imageAttachments,
   watchers,
+  waiting,
   readOnly,
   className,
   open,
@@ -67,6 +70,8 @@ export default function IssueProperties({
   // Who follows the issue. Absent on the public shared page, which does not expose
   // them and has nobody to subscribe.
   watchers?: IssueWatcher[];
+  // What the issue waits on. Absent on the public shared page.
+  waiting?: Waiting | null;
   // When true every control is a non-interactive display of its value (public
   // shared page, or a member without work_items edit). The
   // onPatch/onSetField/onToggleLabel callbacks are never called.
@@ -82,6 +87,7 @@ export default function IssueProperties({
   groupsOpen: { isOpen: (key: string) => boolean; toggle: (key: string) => void };
 }) {
   const t = useTranslations('issue.fields');
+  const tSupervision = useTranslations('supervision.waiting');
   const hasMembers =
     assignableMembers(project.assignees).length > 0 || issue.assigneeUserId != null;
   const hasAgents = project.assignees.some((a) => a.kind === 'agent');
@@ -154,6 +160,17 @@ export default function IssueProperties({
               value={issue.delegateUserId}
               onChange={(userId) => onPatch({ delegateUserId: userId })}
               readOnly={readOnly}
+            />
+          </IssuePropertyRow>
+        ),
+
+        waiting !== undefined && (!readOnly || waiting) && (
+          <IssuePropertyRow key="waitingOn" label={tSupervision('waitingOn')}>
+            <IssueWaiting
+              project={project}
+              issueId={issue.id}
+              waiting={waiting}
+              readOnly={!!readOnly}
             />
           </IssuePropertyRow>
         ),

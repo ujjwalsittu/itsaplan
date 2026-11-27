@@ -278,6 +278,14 @@ export const qk = {
   // Under the issue prefix, so every issue mutation refreshes the cycles with it.
   issueCycles: (id: number) => ['issue', id, 'cycles'] as const,
   anyIssue: ['issue'] as const,
+  // Under the issue prefix, so a refresh of the issue refreshes its decisions with it.
+  issueDecisions: (id: number) => ['issue', id, 'decisions'] as const,
+  myDecisions: ['decisions', 'mine'] as const,
+  blocked: ['blocked'] as const,
+  brief: ['brief'] as const,
+  briefSummary: ['brief', 'summary'] as const,
+  projectUpdates: (projectKey: string) => ['projectUpdates', projectKey] as const,
+  projectHealth: (projectKey: string) => ['projectHealth', projectKey] as const,
   // Resolving an issue by its project-scoped number (the identifier-based URL).
   issueBySeq: (projectKey: string, seq: number) => ['issueBySeq', projectKey, seq] as const,
   // Every read of one issue's feed sits under this key, so invalidating it refreshes

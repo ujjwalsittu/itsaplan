@@ -12,6 +12,7 @@ import { usePersistedOpen, usePersistedOpenGroups } from '@/hooks/usePersistedOp
 import { useFilePaste } from '../../hooks/useFilePaste';
 import IssueAttachmentsPanel from './IssueAttachmentsPanel';
 import IssueChecklistsPanel from './IssueChecklistsPanel';
+import IssueDecisionsPanel from './IssueDecisionsPanel';
 import IssueLinksPanel from './IssueLinksPanel';
 import IssueDevelopmentPanel from './IssueDevelopmentPanel';
 import IssueDocumentsPanel from './IssueDocumentsPanel';
@@ -205,6 +206,8 @@ export default function IssueDetailContent({
 
       {features.checklists && <IssueChecklistsPanel issue={issue} />}
 
+      <IssueDecisionsPanel project={project} issueId={issue.id} />
+
       {features.timeLogging && <IssueWorklogPanel project={project} issue={issue} />}
 
       <IssueDevelopmentPanel
@@ -241,6 +244,7 @@ export default function IssueDetailContent({
       uploadFile={uploadFile}
       imageAttachments={imageAttachments}
       watchers={issue.watchers}
+      waiting={issue.waiting}
       readOnly={!canEdit}
       className={className}
       open={properties.open}

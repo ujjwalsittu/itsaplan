@@ -4,6 +4,7 @@ import type { InitiativeStatus } from '@/lib/api/endpoints/initiatives';
 import { request } from '@/lib/api/core/client';
 import type { AgentRunTrigger } from '@/lib/api/endpoints/agents';
 import type { Checklist } from '@/lib/api/endpoints/checklists';
+import type { Waiting } from '@/lib/api/endpoints/supervision';
 import type { CustomFieldType } from '@/lib/api/endpoints/customFields';
 import type { DevelopmentLink, LinkedRepositoryIssue } from '@/lib/api/endpoints/git';
 
@@ -264,6 +265,7 @@ export interface IssueRelations extends IssueDetail {
 export interface IssueWithWatchers extends IssueRelations {
   watchers: IssueWatcher[];
   checklists: Checklist[];
+  waiting: Waiting | null;
   development: DevelopmentLink[];
   repositoryIssue: LinkedRepositoryIssue | null;
 }
