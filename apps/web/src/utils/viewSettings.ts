@@ -97,6 +97,8 @@ const SECTION_FIELDS: Partial<
 > = {
   initiative: 'initiatives',
   cycle: 'cycles',
+  milestone: 'milestones',
+  module: 'modules',
   estimatePoints: 'pointsEstimate',
   estimateTime: 'timeEstimate',
 };

@@ -188,6 +188,8 @@
   "features": {
     "initiatives": "ابتکارها",
     "cycles": "سیکل‌ها",
+    "milestones": "Milestones",
+    "modules": "Modules",
     "dashboards": "داشبوردها",
     "documents": "مستندات",
     "notes": "یادداشت‌ها",

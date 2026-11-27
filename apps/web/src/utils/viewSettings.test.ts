@@ -2,7 +2,15 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { DEFAULT_LOCALE } from '@/i18n/locales';
 import { setDisplayLocale } from './dates';
-import { DISPLAY_PROPERTIES, defaultViewSettings, normalizeSavedDisplay } from './viewSettings';
+import {
+  DISPLAY_PROPERTIES,
+  defaultViewSettings,
+  isFieldEnabled,
+  normalizeSavedDisplay,
+  offeredDisplayProperties,
+  withoutHiddenSections,
+} from './viewSettings';
+import { projectFeatures } from './projectFeatures';
 
 describe('normalizeSavedDisplay', () => {
   it('falls back to the kanban defaults for a display that is not an object', () => {
@@ -56,5 +64,32 @@ describe('milestone and module fields', () => {
     assert.equal(display.subgroup, 'module');
     assert.deepEqual(display.properties, ['milestone', 'module']);
     assert.ok(DISPLAY_PROPERTIES.includes('milestone') && DISPLAY_PROPERTIES.includes('module'));
+  });
+});
+
+describe('milestone and module sections', () => {
+  const on = projectFeatures({ milestonesEnabled: true, modulesEnabled: true } as never);
+  const off = projectFeatures({ milestonesEnabled: false, modulesEnabled: false } as never);
+
+  it('offers their grouping fields and properties only while they are on', () => {
+    for (const field of ['milestone', 'module'] as const) {
+      assert.equal(isFieldEnabled(field, on), true);
+      assert.equal(isFieldEnabled(field, off), false);
+      assert.ok(offeredDisplayProperties(on).includes(field));
+      assert.ok(!offeredDisplayProperties(off).includes(field));
+    }
+  });
+
+  it('drops them from a display built while they were on', () => {
+    const display = {
+      ...defaultViewSettings('table'),
+      group: 'milestone' as const,
+      subgroup: 'module' as const,
+      properties: ['id' as const, 'milestone' as const, 'module' as const],
+    };
+    const stripped = withoutHiddenSections(display, off);
+    assert.equal(stripped.group, 'status');
+    assert.equal(stripped.subgroup, 'none');
+    assert.deepEqual(stripped.properties, ['id']);
   });
 });

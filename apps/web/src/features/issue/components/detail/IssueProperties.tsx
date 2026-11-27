@@ -237,7 +237,7 @@ export default function IssueProperties({
           </IssuePropertyRow>
         ),
 
-        (!readOnly || issue.milestoneId != null) && (
+        project.project.milestonesEnabled && (!readOnly || issue.milestoneId != null) && (
           <IssuePropertyRow key="milestone" label={t('milestone')}>
             {readOnly ? (
               <ReadOnlyPill>
@@ -256,7 +256,7 @@ export default function IssueProperties({
           </IssuePropertyRow>
         ),
 
-        (!readOnly || issue.modules.length > 0) && (
+        project.project.modulesEnabled && (!readOnly || issue.modules.length > 0) && (
           <IssuePropertyRow key="modules" label={t('modules')}>
             {readOnly ? (
               <ReadOnlyPill>

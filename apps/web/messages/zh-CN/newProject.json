@@ -41,6 +41,8 @@
     "issueTemplates": "问题模板",
     "views": "视图",
     "dashboards": "仪表盘",
+    "milestones": "Milestones",
+    "modules": "Modules",
     "documents": "文档",
     "actions": "操作",
     "configuration": "配置",

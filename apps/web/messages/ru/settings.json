@@ -118,6 +118,8 @@
       "dashboards": "Графики и метрики на сохранённых дашбордах.",
       "initiatives": "Группы задач, которые ведутся как одна работа.",
       "cycles": "Ограниченные по времени периоды работы, в которые планируются задачи.",
+      "milestones": "Dated checkpoints the issues count toward.",
+      "modules": "Feature areas an issue can belong to, across cycles.",
       "notes": "Свободные доски со стикерами.",
       "subtasks": "Задачи, разбитые на подзадачи под родительской.",
       "checklists": "Списки шагов внутри задачи.",

@@ -27,6 +27,8 @@ export function useCopyColumns(template = false): CopyGroup[][] {
         option('labels'),
         option('customFields', ['issueTypes']),
         option('issueTemplates', ['states', 'issueTypes', 'labels']),
+        option('milestones'),
+        option('modules'),
         option('configuration'),
       ]),
     ],

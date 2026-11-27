@@ -118,6 +118,8 @@
       "dashboards": "Charts and metrics on saved dashboards.",
       "initiatives": "Groups of issues tracked as one piece of work.",
       "cycles": "Time-boxed periods of work the issues are planned into.",
+      "milestones": "Dated checkpoints the issues count toward.",
+      "modules": "Feature areas an issue can belong to, across cycles.",
       "notes": "Freeform boards of sticky notes.",
       "subtasks": "Issues broken down into subtasks under a parent.",
       "checklists": "Lists of steps tracked inside an issue.",

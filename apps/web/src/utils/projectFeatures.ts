@@ -16,6 +16,8 @@ export function projectFeatures(project: Project | null): ProjectFeatureSet {
   return {
     initiatives: project?.initiativesEnabled ?? false,
     cycles: project?.cyclesEnabled ?? false,
+    milestones: project?.milestonesEnabled ?? false,
+    modules: project?.modulesEnabled ?? false,
     dashboards: project?.dashboardsEnabled ?? false,
     documents: project?.documentsEnabled ?? false,
     notes: project?.notesEnabled ?? false,

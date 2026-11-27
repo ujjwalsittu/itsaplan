@@ -118,6 +118,8 @@
       "dashboards": "Grafici e metriche su dashboard salvate.",
       "initiatives": "Gruppi di issue tracciati come un unico pezzo di lavoro.",
       "cycles": "Periodi di lavoro a tempo definito nei quali le issue sono pianificate.",
+      "milestones": "Dated checkpoints the issues count toward.",
+      "modules": "Feature areas an issue can belong to, across cycles.",
       "notes": "Bacheche libere di post-it.",
       "subtasks": "Issue scomposte in sotto-task sotto una issue genitore.",
       "checklists": "Elenchi di step tracciati dentro un'issue.",

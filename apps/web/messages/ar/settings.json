@@ -118,6 +118,8 @@
       "dashboards": "رسوم بيانية ومقاييس على لوحات المعلومات المحفوظة.",
       "initiatives": "مجموعات مهام بتتابعها كشغل واحد.",
       "cycles": "فترات شغل محدّدة المدة بتتخطّط المهام جواها.",
+      "milestones": "Dated checkpoints the issues count toward.",
+      "modules": "Feature areas an issue can belong to, across cycles.",
       "notes": "لوحات حرة من الملاحظات اللاصقة.",
       "subtasks": "مهام بتتقسّم لمهام فرعية تحت مهمة أصل.",
       "checklists": "قوايم خطوات بتتابعها جوه المهمة.",

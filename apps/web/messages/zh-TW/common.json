@@ -188,6 +188,8 @@
   "features": {
     "initiatives": "計畫",
     "cycles": "週期",
+    "milestones": "Milestones",
+    "modules": "Modules",
     "dashboards": "儀表板",
     "documents": "文件",
     "notes": "筆記",

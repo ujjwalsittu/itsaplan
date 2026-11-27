@@ -118,6 +118,8 @@
       "dashboards": "Kayıtlı panolardaki grafikler ve metrikler.",
       "initiatives": "Tek bir çalışma olarak takip edilen iş grupları.",
       "cycles": "İşlerin planlandığı belirli süreli çalışma dilimleri (sprintler).",
+      "milestones": "Dated checkpoints the issues count toward.",
+      "modules": "Feature areas an issue can belong to, across cycles.",
       "notes": "Yapışkan notlar için serbest panolar.",
       "subtasks": "Bir ana iş altında alt işlere bölünen görevler.",
       "checklists": "Bir iş içinde takip edilen kontrol listeleri.",

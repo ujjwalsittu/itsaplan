@@ -118,6 +118,8 @@
       "dashboards": "在已保存的仪表盘中显示图表和指标。",
       "initiatives": "将相关工作项作为同一计划跟踪。",
       "cycles": "按固定时间段规划工作项。",
+      "milestones": "Dated checkpoints the issues count toward.",
+      "modules": "Feature areas an issue can belong to, across cycles.",
       "notes": "用于便签的自由画布。",
       "subtasks": "将工作项拆分为父工作项下的子任务。",
       "checklists": "在工作项中跟踪简单步骤。",

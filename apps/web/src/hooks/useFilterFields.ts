@@ -6,6 +6,7 @@ import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import type { InitiativeRef } from '@/lib/api/endpoints/issues';
 import type { InitiativeOption } from '@/lib/api/endpoints/initiatives';
 import { useInitiativeOptionsQuery } from '@/services/initiatives.service';
+import { useProjectFeatures } from '@/hooks/useProjectFeatures';
 import { useMilestoneOptionsQuery } from '@/services/milestones.service';
 import { useModuleOptionsQuery } from '@/services/modules.service';
 import { CYCLE_STATUS_META } from '@/utils/cycleMeta';
@@ -129,8 +130,10 @@ export function newCondition(spec: FieldSpec): FilterCondition {
 export function useFilterFields(projectKey?: string) {
   const t = useTranslations('filters');
   const initiatives = useInitiativeOptionsQuery(projectKey ?? null).data ?? [];
-  const milestones = useMilestoneOptionsQuery(projectKey ?? null).data ?? [];
-  const modules = useModuleOptionsQuery(projectKey ?? null).data ?? [];
+  const sections = useProjectFeatures();
+  const milestones =
+    useMilestoneOptionsQuery(sections.milestones ? (projectKey ?? null) : null).data ?? [];
+  const modules = useModuleOptionsQuery(sections.modules ? (projectKey ?? null) : null).data ?? [];
   const operator = byKey(useTranslations('filters.operators'));
   const stateType = byKey(useTranslations('display.stateTypes'));
   const cycleStatus = byKey(useTranslations('filters.cycleStatus'));

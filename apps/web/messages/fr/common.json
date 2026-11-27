@@ -188,6 +188,8 @@
   "features": {
     "initiatives": "Initiatives",
     "cycles": "Cycles",
+    "milestones": "Milestones",
+    "modules": "Modules",
     "dashboards": "Tableaux de bord",
     "documents": "Documents",
     "notes": "Notes",

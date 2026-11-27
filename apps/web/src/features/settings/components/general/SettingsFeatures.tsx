@@ -13,6 +13,8 @@ const FEATURES = [
   'dashboards',
   'initiatives',
   'cycles',
+  'milestones',
+  'modules',
   'documents',
   'notes',
   'subtasks',

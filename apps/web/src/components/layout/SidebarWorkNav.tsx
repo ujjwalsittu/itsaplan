@@ -197,7 +197,7 @@ export default function SidebarWorkNav({
               disabled={disabled}
             />
           )}
-          {can('cycles', 'read') && (
+          {features.milestones && can('cycles', 'read') && (
             <SidebarNavItem
               href={projectKey ? milestonesPath(projectKey) : '#'}
               icon={Flag}
@@ -206,7 +206,7 @@ export default function SidebarWorkNav({
               disabled={disabled}
             />
           )}
-          {can('cycles', 'read') && (
+          {features.modules && can('cycles', 'read') && (
             <SidebarNavItem
               href={projectKey ? modulesPath(projectKey) : '#'}
               icon={Boxes}

@@ -1,9 +1,10 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   type MilestonePatch,
   type NewMilestoneInput,
   listMilestones,
   listMilestoneOptions,
+  searchMilestones,
   getMilestone,
   createMilestone,
   updateMilestone,
@@ -33,6 +34,21 @@ export function useMilestoneOptionsQuery(projectKey: string | null) {
     queryKey: qk.milestoneOptions(projectKey ?? ''),
     queryFn: () => listMilestoneOptions(projectKey!),
     enabled: projectKey != null,
+  });
+}
+
+// The palette's milestone search inside the open project.
+export function useMilestoneSearchQuery(
+  projectKey: string | null,
+  q: string,
+  opts: { enabled: boolean },
+) {
+  const term = q.trim();
+  return useQuery({
+    queryKey: qk.milestoneSearch(projectKey ?? '', term),
+    queryFn: () => searchMilestones(projectKey!, term),
+    enabled: opts.enabled && projectKey != null && term.length > 0,
+    placeholderData: keepPreviousData,
   });
 }
 

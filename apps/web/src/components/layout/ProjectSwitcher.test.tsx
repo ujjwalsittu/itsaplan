@@ -54,6 +54,8 @@ const projects: Project[] = Array.from({ length: 20 }, (_, index) => ({
   documentsEnabled: true,
   notesEnabled: true,
   cyclesEnabled: true,
+  milestonesEnabled: true,
+  modulesEnabled: true,
   subtasksEnabled: true,
   checklistsEnabled: true,
   issueStatsEnabled: true,

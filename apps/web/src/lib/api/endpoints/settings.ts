@@ -32,6 +32,8 @@ export interface SubtaskAutomationSettings {
 export interface ProjectFeatures {
   initiatives: boolean;
   cycles: boolean;
+  milestones: boolean;
+  modules: boolean;
   dashboards: boolean;
   documents: boolean;
   notes: boolean;

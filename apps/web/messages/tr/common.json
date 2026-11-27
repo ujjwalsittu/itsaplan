@@ -188,6 +188,8 @@
   "features": {
     "initiatives": "Girişimler",
     "cycles": "Döngüler",
+    "milestones": "Milestones",
+    "modules": "Modules",
     "dashboards": "Panolar",
     "documents": "Belgeler",
     "notes": "Notlar",

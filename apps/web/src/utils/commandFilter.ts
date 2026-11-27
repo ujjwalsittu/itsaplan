@@ -7,6 +7,8 @@
 export const DOCUMENT_PREFIX = 'document-hit:';
 export const ISSUE_PREFIX = 'issue-hit:';
 export const INITIATIVE_PREFIX = 'initiative-hit:';
+export const MILESTONE_PREFIX = 'milestone-hit:';
+export const MODULE_PREFIX = 'module-hit:';
 
 // Match/rank the static action items. cmdk's default scorer is a fuzzy
 // subsequence match; this requires the typed text to appear as a substring. The
@@ -17,7 +19,9 @@ export function substringFilter(value: string, search: string): number {
   if (
     value.startsWith(ISSUE_PREFIX) ||
     value.startsWith(DOCUMENT_PREFIX) ||
-    value.startsWith(INITIATIVE_PREFIX)
+    value.startsWith(INITIATIVE_PREFIX) ||
+    value.startsWith(MILESTONE_PREFIX) ||
+    value.startsWith(MODULE_PREFIX)
   ) {
     const index = Number(value.slice(value.indexOf(':') + 1)) || 0;
     return 1 - index / 1e6;

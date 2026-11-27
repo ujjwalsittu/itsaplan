@@ -56,9 +56,12 @@ export function BulkActionBar({ project }: { project: ProjectDetail }) {
     selection.isSelecting && project.project.initiativesEnabled ? project.project.ref : null;
   const { data } = useInitiativeOptionsQuery(initiativesKey);
   const initiatives = data ?? [];
-  const pickersKey = selection.isSelecting ? project.project.ref : null;
-  const milestones = useMilestoneOptionsQuery(pickersKey).data ?? [];
-  const modules = useModuleOptionsQuery(pickersKey).data ?? [];
+  const milestonesKey =
+    selection.isSelecting && project.project.milestonesEnabled ? project.project.ref : null;
+  const modulesKey =
+    selection.isSelecting && project.project.modulesEnabled ? project.project.ref : null;
+  const milestones = useMilestoneOptionsQuery(milestonesKey).data ?? [];
+  const modules = useModuleOptionsQuery(modulesKey).data ?? [];
 
   if (!selection.isSelecting) return null;
 

@@ -8,6 +8,8 @@ import type { Command, CommandPage, CommandSection } from '@/utils/commands';
 import { substringFilter } from '@/utils/commandFilter';
 import CommandPaletteDocuments from './CommandPaletteDocuments';
 import CommandPaletteInitiatives from './CommandPaletteInitiatives';
+import CommandPaletteMilestones from './CommandPaletteMilestones';
+import CommandPaletteModules from './CommandPaletteModules';
 import CommandPaletteIssues from '@/components/layout/CommandPaletteIssues';
 import CommandPaletteOtherIssues from './CommandPaletteOtherIssues';
 import CommandPaletteScope from './CommandPaletteScope';
@@ -29,7 +31,8 @@ import {
 // goes back. While the user is typing, an "Issues" group lists issues of the current
 // project the server matches by identifier, title, description, number or custom
 // fields (archived issues included), then an "Initiatives" group lists the initiatives
-// matched by title, and the last groups list the issues matched in every other project
+// matched by title, "Milestones" and "Modules" groups list the open project's matches
+// while it shows those sections, and the last groups list the issues matched in every other project
 // the user can read, one group per project. While a project is open, a switch narrows
 // the search to it.
 export default function CommandPalette({
@@ -158,6 +161,18 @@ export default function CommandPalette({
           projectId={allProjects ? null : currentProjectId}
           currentProjectId={currentProjectId}
           enabled={open && !page && searching && (allProjects || hasProject)}
+          onClose={() => onOpenChange(false)}
+        />
+        <CommandPaletteMilestones
+          projectKey={currentProjectKey}
+          query={debounced}
+          enabled={open && !page && searching}
+          onClose={() => onOpenChange(false)}
+        />
+        <CommandPaletteModules
+          projectKey={currentProjectKey}
+          query={debounced}
+          enabled={open && !page && searching}
           onClose={() => onOpenChange(false)}
         />
         {!page && searching && (others.hits.length > 0 || others.fetching) && (

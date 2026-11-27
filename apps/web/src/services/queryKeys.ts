@@ -339,12 +339,15 @@ export const qk = {
   // since assigning an issue moves a milestone's progress.
   milestones: (projectKey: string) => ['milestones', projectKey] as const,
   milestoneOptions: (projectKey: string) => ['milestones', projectKey, 'options'] as const,
+  milestoneSearch: (projectKey: string, q: string) =>
+    ['milestones', projectKey, 'search', q] as const,
   milestone: (id: number) => ['milestone', id] as const,
   anyMilestones: ['milestones'] as const,
   anyMilestone: ['milestone'] as const,
   // Modules follow the same shape: an issue write moves a module's progress.
   modules: (projectKey: string) => ['modules', projectKey] as const,
   moduleOptions: (projectKey: string) => ['modules', projectKey, 'options'] as const,
+  moduleSearch: (projectKey: string, q: string) => ['modules', projectKey, 'search', q] as const,
   module: (id: number) => ['module', id] as const,
   anyModules: ['modules'] as const,
   anyModule: ['module'] as const,

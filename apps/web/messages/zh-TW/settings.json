@@ -118,6 +118,8 @@
       "dashboards": "在已儲存的儀表板中顯示圖表和指標。",
       "initiatives": "將相關工作項目作為同一計畫追蹤。",
       "cycles": "按固定時間段規劃工作項目。",
+      "milestones": "Dated checkpoints the issues count toward.",
+      "modules": "Feature areas an issue can belong to, across cycles.",
       "notes": "用於筆記的自由畫布。",
       "subtasks": "將工作項目拆分為父工作項目下的子任務。",
       "checklists": "在工作項目中追蹤簡單步驟。",

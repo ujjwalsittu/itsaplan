@@ -1,4 +1,5 @@
 import { notFound, redirect } from 'next/navigation';
+import RequireFeature from '@/components/common/permissions/RequireFeature';
 import ModuleDetailPage from '@/features/modules/ModuleDetailPage';
 import { modulesPath, projectRefOf } from '@/utils/paths';
 
@@ -12,5 +13,9 @@ export default async function Page({
   if (!Number.isInteger(id)) redirect(modulesPath(projectRefOf(teamRef, projectKey)));
   if (id <= 0) notFound();
 
-  return <ModuleDetailPage moduleId={id} />;
+  return (
+    <RequireFeature feature="modules">
+      <ModuleDetailPage moduleId={id} />
+    </RequireFeature>
+  );
 }

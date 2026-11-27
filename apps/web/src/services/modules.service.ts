@@ -1,9 +1,10 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   type ModulePatch,
   type NewModuleInput,
   listModules,
   listModuleOptions,
+  searchModules,
   getModule,
   createModule,
   updateModule,
@@ -35,6 +36,21 @@ export function useModuleOptionsQuery(projectKey: string | null) {
     queryKey: qk.moduleOptions(projectKey ?? ''),
     queryFn: () => listModuleOptions(projectKey!),
     enabled: projectKey != null,
+  });
+}
+
+// The palette's module search inside the open project.
+export function useModuleSearchQuery(
+  projectKey: string | null,
+  q: string,
+  opts: { enabled: boolean },
+) {
+  const term = q.trim();
+  return useQuery({
+    queryKey: qk.moduleSearch(projectKey ?? '', term),
+    queryFn: () => searchModules(projectKey!, term),
+    enabled: opts.enabled && projectKey != null && term.length > 0,
+    placeholderData: keepPreviousData,
   });
 }
 

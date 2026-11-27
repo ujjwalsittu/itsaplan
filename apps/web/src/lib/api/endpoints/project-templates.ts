@@ -44,6 +44,8 @@ export interface TemplateContents {
     priority: string | null;
     labelIds: number[];
   }[];
+  milestones: { id: number; title: string }[];
+  modules: { id: number; name: string }[];
   // The display, layout and effect blobs are the UI's own, as the views, dashboards and
   // actions store them.
   views: { name: string; display: unknown }[];

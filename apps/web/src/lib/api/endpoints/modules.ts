@@ -50,6 +50,10 @@ export interface ModulePatch extends Partial<NewModuleInput> {
 export const listModules = (projectKey: string) =>
   request<Module[]>(`/projects/${projectKey}/modules`);
 
+// Name search inside one project, at most 20 matches.
+export const searchModules = (projectKey: string, search: string) =>
+  request<Module[]>(`/projects/${projectKey}/modules?${new URLSearchParams({ search })}`);
+
 export const listModuleOptions = (projectKey: string) =>
   request<ModuleOption[]>(`/projects/${projectKey}/modules/options`);
 

@@ -53,6 +53,8 @@ const ownerShell = {
       initiativesEnabled: true,
       dashboardsEnabled: false,
       cyclesEnabled: false,
+      milestonesEnabled: true,
+      modulesEnabled: false,
       documentsEnabled: false,
       notesEnabled: false,
     },
@@ -207,5 +209,16 @@ describe('SidebarWorkNav favorite initiatives', () => {
       { href: '/eng/P01/initiatives', active: true },
       { href: '/eng/P01/initiatives/7', active: false },
     ]);
+  });
+});
+
+describe('SidebarWorkNav planning sections', () => {
+  it('lists Milestones while the project shows them and leaves Modules out while they are off', async () => {
+    await renderSidebar('/eng/P01', []);
+    const hrefs = [...document.querySelectorAll<HTMLAnchorElement>('a')].map((a) =>
+      a.getAttribute('href'),
+    );
+    assert.ok(hrefs.includes('/eng/P01/milestones'));
+    assert.ok(!hrefs.includes('/eng/P01/modules'));
   });
 });

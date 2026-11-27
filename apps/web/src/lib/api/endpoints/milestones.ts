@@ -50,6 +50,10 @@ export interface MilestonePatch {
 export const listMilestones = (projectKey: string) =>
   request<Milestone[]>(`/projects/${projectKey}/milestones`);
 
+// Title search inside one project, at most 20 matches.
+export const searchMilestones = (projectKey: string, search: string) =>
+  request<Milestone[]>(`/projects/${projectKey}/milestones?${new URLSearchParams({ search })}`);
+
 export const listMilestoneOptions = (projectKey: string) =>
   request<MilestoneOption[]>(`/projects/${projectKey}/milestones/options`);
 

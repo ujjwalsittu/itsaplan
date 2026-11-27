@@ -41,6 +41,8 @@
     "issueTemplates": "이슈 템플릿",
     "views": "보기",
     "dashboards": "대시보드",
+    "milestones": "Milestones",
+    "modules": "Modules",
     "documents": "문서",
     "actions": "액션",
     "configuration": "설정",

@@ -9,6 +9,7 @@ import { JSDOM } from 'jsdom';
 import palette from '../../../messages/en/palette.json';
 import common from '../../../messages/en/common.json';
 import documents from '../../../messages/en/documents.json';
+import { ShellCtx, type ShellContext } from '@/context/shellContext';
 
 const replacedGlobals = [
   'window',
@@ -83,6 +84,8 @@ let root: Root;
 let client: QueryClient;
 let requests: URL[];
 let initiativeHits: unknown[];
+let milestoneHits: unknown[];
+let moduleHits: unknown[];
 let held: Promise<void> | null;
 let originalGlobalDescriptors: Map<string, PropertyDescriptor | undefined>;
 
@@ -92,6 +95,8 @@ const initiativeRows = () =>
   [...document.querySelectorAll('[cmdk-item][data-value^="initiative-hit:"]')].map(
     (el) => el.textContent,
   );
+const planningRequests = () =>
+  requests.filter((url) => /\/(milestones|modules)$/.test(url.pathname));
 const headings = () =>
   [...document.querySelectorAll('[cmdk-group-heading]')].map((el) => el.textContent);
 const tabs = () => [...document.querySelectorAll<HTMLElement>('[role="tab"]')];
@@ -100,7 +105,26 @@ async function settle(ms = 0) {
   await act(async () => new Promise((resolve) => setTimeout(resolve, ms)));
 }
 
-async function render(project: { key: string; id: number } | null) {
+// The project shell the milestone and module groups read their sections and the
+// caller's access from.
+const shell = (sections: { milestones: boolean; modules: boolean }) =>
+  ({
+    project: {
+      project: {
+        id: 1,
+        ref: 'eng.MKT',
+        milestonesEnabled: sections.milestones,
+        modulesEnabled: sections.modules,
+      },
+      viewer: { role: 'owner', via: 'member' },
+      permissions: {},
+    },
+  }) as unknown as ShellContext;
+
+async function render(
+  project: { key: string; id: number } | null,
+  sections = { milestones: false, modules: false },
+) {
   const { default: CommandPalette } = await import('./CommandPalette');
   await act(async () =>
     root.render(
@@ -111,14 +135,16 @@ async function render(project: { key: string; id: number } | null) {
             messages={{ palette, common, documents }}
             timeZone="UTC"
           >
-            <CommandPalette
-              open
-              onOpenChange={() => {}}
-              sections={[]}
-              currentProjectKey={project?.key ?? null}
-              currentProjectId={project?.id ?? null}
-              onOpenIssue={() => {}}
-            />
+            <ShellCtx.Provider value={shell(sections)}>
+              <CommandPalette
+                open
+                onOpenChange={() => {}}
+                sections={[]}
+                currentProjectKey={project?.key ?? null}
+                currentProjectId={project?.id ?? null}
+                onOpenIssue={() => {}}
+              />
+            </ShellCtx.Provider>
           </NextIntlClientProvider>
         </QueryClientProvider>
       </AppRouterContext.Provider>,
@@ -159,6 +185,8 @@ beforeEach(async () => {
   requests = [];
   held = null;
   initiativeHits = [];
+  milestoneHits = [];
+  moduleHits = [];
   Object.defineProperties(globalThis, {
     getComputedStyle: { configurable: true, value: dom.window.getComputedStyle.bind(dom.window) },
     requestAnimationFrame: {
@@ -188,6 +216,8 @@ beforeEach(async () => {
         }
         if (url.pathname.endsWith('/issues/search')) return Response.json([currentHit]);
         if (url.pathname === '/initiatives/search') return Response.json(initiativeHits);
+        if (url.pathname === '/projects/eng.MKT/milestones') return Response.json(milestoneHits);
+        if (url.pathname === '/projects/eng.MKT/modules') return Response.json(moduleHits);
         return Response.json(null);
       },
     },
@@ -299,5 +329,43 @@ describe('CommandPalette initiative search', () => {
 
     assert.equal(initiativeRequests().length, 1);
     assert.deepEqual(headings(), ['Issues', 'Engineering / OperationsOPS']);
+  });
+});
+
+describe('CommandPalette milestone and module search', () => {
+  it("lists the open project's milestones and modules that match, after the initiatives", async () => {
+    milestoneHits = [{ id: 3, title: 'Launch beta' }];
+    moduleHits = [{ id: 4, name: 'Launch tooling' }];
+    await render({ key: 'eng.MKT', id: 1 }, { milestones: true, modules: true });
+    await type('launch');
+
+    assert.deepEqual(
+      planningRequests().map((url) => [url.pathname, url.searchParams.get('search')]),
+      [
+        ['/projects/eng.MKT/milestones', 'launch'],
+        ['/projects/eng.MKT/modules', 'launch'],
+      ],
+    );
+    assert.deepEqual(headings().slice(0, 3), ['Issues', 'Milestones', 'Modules']);
+    const rows = (prefix: string) =>
+      [...document.querySelectorAll(`[cmdk-item][data-value^="${prefix}"]`)].map(
+        (el) => el.textContent,
+      );
+    assert.deepEqual(rows('milestone-hit:'), ['Launch beta']);
+    assert.deepEqual(rows('module-hit:'), ['Launch tooling']);
+  });
+
+  it('sends no request and shows no group for a section the project has off', async () => {
+    milestoneHits = [{ id: 3, title: 'Launch beta' }];
+    moduleHits = [{ id: 4, name: 'Launch tooling' }];
+    await render({ key: 'eng.MKT', id: 1 }, { milestones: false, modules: true });
+    await type('launch');
+
+    assert.deepEqual(
+      planningRequests().map((url) => url.pathname),
+      ['/projects/eng.MKT/modules'],
+    );
+    assert.ok(!headings().includes('Milestones'));
+    assert.ok(headings().includes('Modules'));
   });
 });

@@ -36,6 +36,8 @@ export interface Project {
   documentsEnabled: boolean;
   notesEnabled: boolean;
   cyclesEnabled: boolean;
+  milestonesEnabled: boolean;
+  modulesEnabled: boolean;
   subtasksEnabled: boolean;
   checklistsEnabled: boolean;
   issueStatsEnabled: boolean;

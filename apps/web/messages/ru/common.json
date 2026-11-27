@@ -188,6 +188,8 @@
   "features": {
     "initiatives": "Инициативы",
     "cycles": "Циклы",
+    "milestones": "Milestones",
+    "modules": "Modules",
     "dashboards": "Дашборды",
     "documents": "Документы",
     "notes": "Заметки",

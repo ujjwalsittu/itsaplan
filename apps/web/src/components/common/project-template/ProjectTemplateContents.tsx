@@ -29,6 +29,8 @@ export default function ProjectTemplateContents({ template }: { template: Templa
       hint: [tFieldTypes(f.fieldType), typeName(f.issueTypeId)].filter(Boolean).join(' · '),
     })),
     issueTemplates: named(template.issueTemplates),
+    milestones: template.milestones.map((x) => ({ key: x.id, name: x.title })),
+    modules: template.modules.map((x) => ({ key: x.id, name: x.name })),
     actions: named(template.actions),
     views: named(template.views),
     dashboards: named(template.dashboards),
