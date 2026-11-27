@@ -258,6 +258,7 @@
     "noUpdate": "Nessun aggiornamento di stato per ora."
   },
   "milestoneProgress": {
-    "empty": "Nessun traguardo per ora."
+    "empty": "Nessun traguardo per ora.",
+    "noAccess": "Non hai accesso ai traguardi."
   }
 }

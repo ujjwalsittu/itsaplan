@@ -258,6 +258,7 @@
     "noUpdate": "No status update yet."
   },
   "milestoneProgress": {
-    "empty": "No milestones yet."
+    "empty": "No milestones yet.",
+    "noAccess": "You do not have access to milestones."
   }
 }

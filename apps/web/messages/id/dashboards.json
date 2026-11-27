@@ -258,6 +258,7 @@
     "noUpdate": "Belum ada pembaruan status."
   },
   "milestoneProgress": {
-    "empty": "Belum ada milestone."
+    "empty": "Belum ada milestone.",
+    "noAccess": "Anda tidak memiliki akses ke milestone."
   }
 }

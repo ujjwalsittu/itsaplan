@@ -116,6 +116,7 @@ export type TimelineRow =
   | {
       kind: 'issue';
       issue: BoardIssue;
+      groupKey: string;
       span: Span;
       index: number;
       assign: GroupAssign | null;
@@ -199,7 +200,15 @@ export function buildTimeline({
       });
       if (collapsed) continue;
       issueRows.forEach(({ issue, span }, index) => {
-        rows.push({ kind: 'issue', issue, span, index, assign: issueGroup.assign, bucket });
+        rows.push({
+          kind: 'issue',
+          issue,
+          groupKey: issueGroup.key,
+          span,
+          index,
+          assign: issueGroup.assign,
+          bucket,
+        });
       });
       // The single group of an ungrouped timeline has no assign and takes any issue.
       if ((group === 'none' || issueGroup.assign) && canAddTo(issueGroup.assign)) {
@@ -247,7 +256,7 @@ export function buildTimeline({
         });
         if (subCollapsed) continue;
         issueRows.forEach(({ issue, span }, index) => {
-          rows.push({ kind: 'issue', issue, span, index, assign, bucket });
+          rows.push({ kind: 'issue', issue, groupKey: key, span, index, assign, bucket });
         });
         if (issueGroup.assign && sub.assign && canAddTo(assign)) {
           rows.push({ kind: 'add', key, assign });

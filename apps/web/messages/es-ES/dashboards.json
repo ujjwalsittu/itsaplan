@@ -258,6 +258,7 @@
     "noUpdate": "Aún no hay actualizaciones de estado."
   },
   "milestoneProgress": {
-    "empty": "Aún no hay hitos."
+    "empty": "Aún no hay hitos.",
+    "noAccess": "No tienes acceso a los hitos."
   }
 }

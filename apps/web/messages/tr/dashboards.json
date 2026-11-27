@@ -258,6 +258,7 @@
     "noUpdate": "Henüz durum güncellemesi yok."
   },
   "milestoneProgress": {
-    "empty": "Henüz kilometre taşı yok."
+    "empty": "Henüz kilometre taşı yok.",
+    "noAccess": "Kilometre taşlarına erişiminiz yok."
   }
 }

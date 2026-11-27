@@ -258,6 +258,7 @@
     "noUpdate": "Nenhuma atualização de status ainda."
   },
   "milestoneProgress": {
-    "empty": "Nenhum marco ainda."
+    "empty": "Nenhum marco ainda.",
+    "noAccess": "Você não tem acesso aos marcos."
   }
 }

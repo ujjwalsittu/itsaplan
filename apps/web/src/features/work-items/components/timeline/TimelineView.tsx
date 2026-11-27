@@ -6,6 +6,7 @@ import {
   issueColor,
   type GroupAssign,
   type WorkItemsViewProps,
+  showsIssueTwice,
 } from '@/utils/project';
 import { usePermissions } from '@/hooks/usePermissions';
 import { useGroupLabels } from '@/hooks/useGroupLabels';
@@ -82,7 +83,11 @@ export default function TimelineView({
   const maps = buildMaps(project);
   const scrollRef = useRef<HTMLDivElement>(null);
   const { preview, beginDrag } = useTimelineDrag({ project, dayW: DAY_W, onOpenIssue });
-  const reorder = useIssueReorder({ project, sort: settings.sort, readOnly: barsReadOnly });
+  const reorder = useIssueReorder({
+    project,
+    sort: settings.sort,
+    readOnly: barsReadOnly || showsIssueTwice(settings.group, settings.subgroup),
+  });
   const quickCreate = useQuickCreate(project);
   const canCreate = !readOnly && can('work_items', 'create');
   const canAddTo = (assign: GroupAssign | null) =>

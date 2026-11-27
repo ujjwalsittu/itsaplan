@@ -12,6 +12,7 @@ import {
   sortIssues,
   type WorkItemsViewProps,
   type IssueGroup,
+  showsIssueTwice,
 } from '@/utils/project';
 import { isActiveFilterSet } from '@/utils/filters';
 import { usePersistedSet } from '@/hooks/usePersistedSet';
@@ -60,7 +61,7 @@ export default function SwimlaneBoard({
   const wipLimitMessage = useWipLimitMessage();
   const groupLabels = useGroupLabels();
   const filtered = isActiveFilterSet(filters);
-  const dnd = useBoardDnd(project, readOnly);
+  const dnd = useBoardDnd(project, readOnly || showsIssueTwice(settings.group, settings.subgroup));
   const selection = useSelection();
   const collapsed = usePersistedSet(collapsedSwimlanesKey(project.project.id, settings.subgroup));
 

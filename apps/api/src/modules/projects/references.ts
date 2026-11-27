@@ -110,9 +110,10 @@ const GROUP_KINDS: Record<string, ReferenceKind> = {
   d: 'person',
 };
 
-// The keys of groupKeyOf in the web app: c<columnId>, t<typeId>, i<initiativeId>,
-// y<cycleId>, m<milestoneId>, o<moduleId>, a<userId>, d<userId>, f<fieldId>u<userId> and f<fieldId>-none name
-// something; 'all', a priority (p<priority>) and the other *-none buckets do not.
+// The keys of groupKeysOf in the web app: c<columnId>, t<typeId>, i<initiativeId>,
+// y<cycleId>, m<milestoneId>, o<moduleId>, a<userId>, d<userId>, f<fieldId>u<userId> and
+// f<fieldId>-none name something; 'all', a priority (p<priority>) and the other *-none
+// buckets do not.
 function mapGroupKey(key: unknown, refs: References): unknown {
   if (typeof key !== 'string' || key === 'all') return key;
   const member = /^f(\d+)(?:u(.+)|-none)$/.exec(key);

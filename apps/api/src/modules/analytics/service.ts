@@ -81,8 +81,8 @@ function scopeCondition(scope?: IssueScope) {
 }
 
 // A milestone or module of another project is a 404, so a wrong id does not read as
-// one with no issues. Returns the milestone's target date.
-async function checkScope(projectId: number, scope: IssueScope): Promise<string | null> {
+// one with no issues. Returns the milestone's target date, which the burnup draws.
+async function assertScopeInProject(projectId: number, scope: IssueScope): Promise<string | null> {
   if (scope.moduleId != null) {
     const [row] = await db
       .select({ id: projectModule.id })
@@ -165,7 +165,7 @@ export async function getBreakdown(
   by: BreakdownBy,
   scope: IssueScope = {},
 ): Promise<BreakdownItem[]> {
-  await checkScope(projectId, scope);
+  await assertScopeInProject(projectId, scope);
   if (by === 'status') {
     // Every column, including empty ones, in work items order.
     const rows = await db
@@ -441,7 +441,7 @@ export interface BurnupParams extends IssueScope {
 // one does; an archived finished one stays completed.
 export async function getBurnup(projectId: number, params: BurnupParams): Promise<BurnupDto> {
   const initiativeDate = await initiativeTargetDate(projectId, params.initiativeId);
-  const milestoneDate = await checkScope(projectId, params);
+  const milestoneDate = await assertScopeInProject(projectId, params);
   const targetDate = initiativeDate ?? milestoneDate;
   const filter = sql`${
     params.initiativeId == null ? sql`` : sql`AND i.initiative_id = ${params.initiativeId}::int`

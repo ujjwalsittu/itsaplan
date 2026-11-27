@@ -1,4 +1,5 @@
 import { useTranslations } from 'next-intl';
+import { ApiError } from '@/lib/api/core/client';
 import { Skeleton } from '@/components/ui/skeleton';
 import ProgressBar from '@/components/common/ProgressBar';
 import ProjectHealthBadge from '@/components/common/ProjectHealthBadge';
@@ -10,7 +11,7 @@ import { formatShortDate } from '@/utils/dates';
 export default function MilestoneProgressWidget({ projectKey }: { projectKey: string }) {
   const t = useTranslations('dashboards.milestoneProgress');
   const tMilestones = useTranslations('milestones');
-  const { data, isLoading } = useMilestonesQuery(projectKey);
+  const { data, isLoading, error } = useMilestonesQuery(projectKey);
 
   if (isLoading) {
     return (
@@ -20,6 +21,9 @@ export default function MilestoneProgressWidget({ projectKey }: { projectKey: st
         ))}
       </div>
     );
+  }
+  if (error instanceof ApiError && error.status === 403) {
+    return <p className="py-6 text-center text-sm text-muted-foreground">{t('noAccess')}</p>;
   }
   if (!data?.length) {
     return <p className="py-6 text-center text-sm text-muted-foreground">{t('empty')}</p>;

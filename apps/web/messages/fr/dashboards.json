@@ -258,6 +258,7 @@
     "noUpdate": "Aucune mise à jour d'état pour l'instant."
   },
   "milestoneProgress": {
-    "empty": "Aucun jalon pour l'instant."
+    "empty": "Aucun jalon pour l'instant.",
+    "noAccess": "Vous n'avez pas accès aux jalons."
   }
 }

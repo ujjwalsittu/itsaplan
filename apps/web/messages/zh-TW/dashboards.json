@@ -258,6 +258,7 @@
     "noUpdate": "尚無狀態更新。"
   },
   "milestoneProgress": {
-    "empty": "尚無里程碑。"
+    "empty": "尚無里程碑。",
+    "noAccess": "你沒有存取里程碑的權限。"
   }
 }

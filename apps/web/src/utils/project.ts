@@ -631,8 +631,12 @@ function groupMatches(group: IssueGroup, cond: FilterCondition): boolean {
   }
 }
 
-// The group keys an issue belongs to under the chosen field — match keys from
-// buildGroups(project, group). One key, except under Module, where it is each of its modules.
+// An issue sits in each of its modules' lanes, so a view grouped by Module shows it more
+// than once; row keys and drag ids are then not unique and dragging is turned off.
+export const showsIssueTwice = (group: GroupField, subgroup: GroupField): boolean =>
+  group === 'module' || (group !== 'none' && subgroup === 'module');
+
+// The group keys an issue belongs to under the chosen field.
 export function groupKeysOf(issue: Issue, group: GroupField): string[] {
   if (group === 'module') {
     return issue.modules.length ? issue.modules.map((m) => `o${m.id}`) : ['o-none'];

@@ -14,6 +14,7 @@ import {
   sortIssues,
   type WorkItemsViewProps,
   type IssueGroup,
+  showsIssueTwice,
 } from '@/utils/project';
 import type { BoardIssue } from '@/lib/api/endpoints/issues';
 import { isActiveFilterSet } from '@/utils/filters';
@@ -53,7 +54,7 @@ export default function FlatBoard({
   const groupLabels = useGroupLabels();
   const sortedOrderMessage = useSortedOrderMessage();
   const wipLimitMessage = useWipLimitMessage();
-  const dnd = useBoardDnd(project, readOnly);
+  const dnd = useBoardDnd(project, readOnly || showsIssueTwice(settings.group, settings.subgroup));
   const selection = useSelection();
   const { can } = usePermissions();
   const filtered = isActiveFilterSet(filters);

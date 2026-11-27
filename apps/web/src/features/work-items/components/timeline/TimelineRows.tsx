@@ -14,7 +14,7 @@ function rowKey(row: TimelineRow): string {
   if (row.kind === 'group') return `g-${row.group.key}`;
   if (row.kind === 'subgroup') return `s-${row.groupKey}`;
   if (row.kind === 'add') return `a-${row.key}`;
-  return `i-${row.issue.id}`;
+  return `i-${row.groupKey}:${row.issue.id}`;
 }
 
 // Only the rows in and near the viewport are rendered: a project with thousands of

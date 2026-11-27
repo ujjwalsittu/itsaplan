@@ -7,6 +7,7 @@ import {
   assignableMembers,
   buildGroups,
   groupIssues,
+  showsIssueTwice,
   hasEpicType,
   newIssueInput,
   type GroupLabels,
@@ -158,5 +159,14 @@ describe('grouping by milestone and module', () => {
       by.get('o4')?.map((i) => i.id),
       [2, 3],
     );
+  });
+});
+
+describe('showsIssueTwice', () => {
+  it('is true when the group or an active subgroup is module', () => {
+    assert.equal(showsIssueTwice('module', 'none'), true);
+    assert.equal(showsIssueTwice('status', 'module'), true);
+    assert.equal(showsIssueTwice('none', 'module'), false);
+    assert.equal(showsIssueTwice('status', 'milestone'), false);
   });
 });

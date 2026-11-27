@@ -18,7 +18,7 @@ const SERIES_COLOR = {
 
 // Scope, started and completed issues at the end of each day, with a completion
 // date projected from the recent closing rate — the project graph of Linear. The
-// window, the initiative, milestone or module, the forecast window and the forecast shape (a line or a
+// window, the initiative, the forecast window and the forecast shape (a line or a
 // range) are configured settings (see BurnupWidgetSettings), not live controls.
 export default function BurnupWidget({
   projectKey,

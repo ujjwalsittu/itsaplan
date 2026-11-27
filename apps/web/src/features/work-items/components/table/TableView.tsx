@@ -8,6 +8,7 @@ import {
   sortIssues,
   type GroupAssign,
   type WorkItemsViewProps,
+  showsIssueTwice,
 } from '@/utils/project';
 import { usePermissions } from '@/hooks/usePermissions';
 import { usePersistedSet } from '@/hooks/usePersistedSet';
@@ -52,7 +53,11 @@ export default function TableView({
   const groupLabels = useGroupLabels();
   const { can } = usePermissions();
   const cellsReadOnly = !!readOnly || !can('work_items', 'edit');
-  const reorder = useIssueReorder({ project, sort: settings.sort, readOnly });
+  const reorder = useIssueReorder({
+    project,
+    sort: settings.sort,
+    readOnly: readOnly || showsIssueTwice(settings.group, settings.subgroup),
+  });
   const quickCreate = useQuickCreate(project);
   const canCreate = !readOnly && can('work_items', 'create');
   const canAddTo = (assign: GroupAssign | null) =>
@@ -100,7 +105,7 @@ export default function TableView({
       if (it.kind === 'header') return `h${it.group.key}`;
       if (it.kind === 'subheader') return `s${it.dropKey}`;
       if (it.kind === 'add') return `a${it.dropKey}`;
-      return `r${it.issue.id}`;
+      return `r${it.dropKey}:${it.issue.id}`;
     },
   });
 
