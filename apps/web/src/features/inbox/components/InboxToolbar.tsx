@@ -9,6 +9,7 @@ import {
   type NotificationType,
 } from '@/lib/api/endpoints/notifications';
 import { Button } from '@/components/ui/button';
+import { withPriority } from '../utils/inboxPriority';
 import InboxDeleteCompletedDialog from './InboxDeleteCompletedDialog';
 import {
   DropdownMenu,
@@ -72,7 +73,7 @@ export default function InboxToolbar({
               size="sm"
               className="h-7 px-2 text-xs"
               aria-pressed={filters.priority === priority}
-              onClick={() => onFiltersChange({ ...filters, priority })}
+              onClick={() => onFiltersChange(withPriority(filters, priority))}
             >
               {t(priority ? 'needsAction' : 'allNotifications')}
             </Button>
