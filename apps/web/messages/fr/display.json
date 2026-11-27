@@ -27,7 +27,9 @@
     "priority": "Priorité",
     "type": "Type",
     "initiative": "Initiative",
-    "cycle": "Cycle"
+    "cycle": "Cycle",
+    "milestone": "Jalon",
+    "module": "Module"
   },
   "properties": {
     "id": "ID",
@@ -45,7 +47,9 @@
     "dueDate": "Échéance",
     "created": "Date de création",
     "updated": "Date de mise à jour",
-    "statusAge": "Temps dans l'état"
+    "statusAge": "Temps dans l'état",
+    "milestone": "Jalon",
+    "module": "Module"
   },
   "stateTypes": {
     "backlog": "Backlog",

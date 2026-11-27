@@ -105,6 +105,18 @@ export function TableBuiltinCell({
       return (
         <div className="truncate text-xs text-muted-foreground">{issue.cycle?.name ?? DASH}</div>
       );
+    case 'milestone':
+      return (
+        <div className="truncate text-xs text-muted-foreground">
+          {issue.milestone?.title ?? DASH}
+        </div>
+      );
+    case 'module':
+      return (
+        <div className="truncate text-xs text-muted-foreground">
+          {issue.modules.length ? issue.modules.map((m) => m.name).join(', ') : DASH}
+        </div>
+      );
     case 'labels': {
       const labels = issue.labelIds.flatMap((id) => maps.labelById.get(id) ?? []);
       if (labels.length === 0) return <div className="text-xs">{DASH}</div>;

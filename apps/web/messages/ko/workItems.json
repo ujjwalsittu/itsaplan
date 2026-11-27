@@ -41,7 +41,9 @@
     "startDate": "시작일",
     "dueDate": "마감일",
     "created": "생성일",
-    "updated": "업데이트일"
+    "updated": "업데이트일",
+    "milestone": "마일스톤",
+    "module": "모듈"
   },
   "calendar": {
     "previousMonth": "이전 달",
@@ -130,6 +132,8 @@
     "noType": "유형 없음",
     "noInitiative": "이니셔티브 없음",
     "noCycle": "사이클 없음",
-    "noMember": "값 없음"
+    "noMember": "값 없음",
+    "noMilestone": "마일스톤 없음",
+    "noModule": "모듈 없음"
   }
 }

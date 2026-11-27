@@ -28,6 +28,8 @@ const GROUP_FIELDS: BuiltinGroupField[] = [
   'type',
   'initiative',
   'cycle',
+  'milestone',
+  'module',
 ];
 
 // The Timeline lays its issues out by date, so instead of an ordering it offers the

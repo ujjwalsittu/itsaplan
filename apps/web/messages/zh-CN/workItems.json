@@ -41,7 +41,9 @@
     "startDate": "开始",
     "dueDate": "截止",
     "created": "创建时间",
-    "updated": "更新时间"
+    "updated": "更新时间",
+    "milestone": "里程碑",
+    "module": "模块"
   },
   "calendar": {
     "previousMonth": "上个月",
@@ -130,6 +132,8 @@
     "noType": "无类型",
     "noInitiative": "无计划",
     "noCycle": "无周期",
-    "noMember": "无值"
+    "noMember": "无值",
+    "noMilestone": "无里程碑",
+    "noModule": "无模块"
   }
 }

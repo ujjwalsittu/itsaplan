@@ -2,7 +2,9 @@ import {
   CalendarArrowUp,
   CalendarClock,
   Clock,
+  Flag,
   Hash,
+  Package,
   RefreshCw,
   Target,
   Timer,
@@ -60,6 +62,8 @@ export function IssueCardBody({
     (has('type') && type) ||
     (has('initiative') && initiative) ||
     (has('cycle') && cycle) ||
+    (has('milestone') && issue.milestone) ||
+    (has('module') && issue.modules.length > 0) ||
     (has('estimatePoints') && issue.estimatePoints != null) ||
     (has('estimateTime') && issue.estimateMinutes != null) ||
     (has('labels') && issue.labelIds.length > 0);
@@ -153,6 +157,19 @@ export function IssueCardBody({
               <span className="truncate">{cycle.name}</span>
             </Badge>
           )}
+          {has('milestone') && issue.milestone && (
+            <Badge variant="outline" className={cn(PILL, 'max-w-full')}>
+              <Flag className="size-2.5 shrink-0" />
+              <span className="truncate">{issue.milestone.title}</span>
+            </Badge>
+          )}
+          {has('module') &&
+            issue.modules.map((m) => (
+              <Badge key={m.id} variant="outline" className={cn(PILL, 'max-w-full')}>
+                <Package className="size-2.5 shrink-0" />
+                <span className="truncate">{m.name}</span>
+              </Badge>
+            ))}
           {has('estimatePoints') && issue.estimatePoints != null && (
             <Badge variant="outline" className={PILL}>
               <Hash className="size-2.5" />

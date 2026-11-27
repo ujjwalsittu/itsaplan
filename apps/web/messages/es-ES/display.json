@@ -27,7 +27,9 @@
     "priority": "Prioridad",
     "type": "Tipo",
     "initiative": "Iniciativa",
-    "cycle": "Ciclo"
+    "cycle": "Ciclo",
+    "milestone": "Hito",
+    "module": "Módulo"
   },
   "properties": {
     "id": "ID",
@@ -45,7 +47,9 @@
     "dueDate": "Fecha de vencimiento",
     "created": "Creada",
     "updated": "Actualizada",
-    "statusAge": "Tiempo en el estado"
+    "statusAge": "Tiempo en el estado",
+    "milestone": "Hito",
+    "module": "Módulo"
   },
   "stateTypes": {
     "backlog": "Pila de trabajo",

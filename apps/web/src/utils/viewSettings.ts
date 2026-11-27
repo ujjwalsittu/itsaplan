@@ -15,7 +15,16 @@ import type { Sort, WorkItemsView } from '@/utils/viewTypes';
 // A `cf:<id>` key groups by a member custom field, which holds one person or agent
 // the way assignee and delegate do.
 export type BuiltinGroupField =
-  'none' | 'status' | 'assignee' | 'delegate' | 'priority' | 'type' | 'initiative' | 'cycle';
+  | 'none'
+  | 'status'
+  | 'assignee'
+  | 'delegate'
+  | 'priority'
+  | 'type'
+  | 'initiative'
+  | 'cycle'
+  | 'milestone'
+  | 'module';
 export type GroupField = BuiltinGroupField | CustomFieldKey;
 
 // Issue properties that can be shown on a Project card or as a Table or Timeline
@@ -31,6 +40,8 @@ export type DisplayProperty =
   | 'delegate'
   | 'initiative'
   | 'cycle'
+  | 'milestone'
+  | 'module'
   | 'labels'
   | 'estimatePoints'
   | 'estimateTime'
@@ -64,6 +75,8 @@ export const DISPLAY_PROPERTIES: DisplayProperty[] = [
   'delegate',
   'initiative',
   'cycle',
+  'milestone',
+  'module',
   'labels',
   'estimatePoints',
   'estimateTime',
@@ -247,6 +260,8 @@ const GROUP_FIELDS: BuiltinGroupField[] = [
   'type',
   'initiative',
   'cycle',
+  'milestone',
+  'module',
 ];
 const DISPLAY_VALUES: string[] = DISPLAY_PROPERTIES;
 const TIMELINE_SCALES: TimelineScale[] = ['week', 'month', 'quarter'];

@@ -41,7 +41,9 @@
     "startDate": "شروع",
     "dueDate": "سررسید",
     "created": "ایجاد شده",
-    "updated": "به‌روزرسانی شده"
+    "updated": "به‌روزرسانی شده",
+    "milestone": "نقطه عطف",
+    "module": "ماژول"
   },
   "calendar": {
     "previousMonth": "ماه قبل",
@@ -130,6 +132,8 @@
     "noType": "بدون نوع",
     "noInitiative": "بدون ابتکار",
     "noCycle": "بدون سیکل",
-    "noMember": "بدون مقدار"
+    "noMember": "بدون مقدار",
+    "noMilestone": "بدون نقطه عطف",
+    "noModule": "بدون ماژول"
   }
 }

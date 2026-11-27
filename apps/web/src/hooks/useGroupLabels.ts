@@ -18,6 +18,8 @@ export function useGroupLabels(): GroupLabels {
       noType: t('noType'),
       noInitiative: t('noInitiative'),
       noCycle: t('noCycle'),
+      noMilestone: t('noMilestone'),
+      noModule: t('noModule'),
       noMember: t('noMember'),
       priority,
     }),

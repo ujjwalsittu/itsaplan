@@ -366,6 +366,8 @@ export interface GroupLabels {
   noType: string;
   noInitiative: string;
   noCycle: string;
+  noMilestone: string;
+  noModule: string;
   // The "No value" group of a member custom field, which has no name of its own.
   noMember: string;
   priority: (value: string) => string;
@@ -530,6 +532,48 @@ function allGroups(project: ProjectDetail, group: GroupField, labels: GroupLabel
           })),
       ];
     }
+    case 'milestone': {
+      // Lanes come from the milestones the loaded issues count toward, the earliest
+      // target first and the ones without a date last.
+      const seen = new Map<number, NonNullable<Issue['milestone']>>();
+      for (const issue of project.issues) {
+        if (issue.milestone) seen.set(issue.milestone.id, issue.milestone);
+      }
+      return [
+        {
+          key: 'm-none',
+          name: labels.noMilestone,
+          assign: patchOnly({ milestoneId: null }),
+          values: [null],
+        },
+        ...[...seen.values()]
+          .sort(
+            (a, b) =>
+              (a.targetDate ?? '9999').localeCompare(b.targetDate ?? '9999') ||
+              a.title.localeCompare(b.title),
+          )
+          .map((m) => ({
+            key: `m${m.id}`,
+            name: m.title,
+            assign: patchOnly({ milestoneId: m.id }),
+            values: [m.id],
+          })),
+      ];
+    }
+    case 'module': {
+      // An issue has several modules, so it shows in each lane. A lane takes no drop:
+      // the module set of an issue is replaced as a whole.
+      const seen = new Map<number, string>();
+      for (const issue of project.issues) {
+        for (const m of issue.modules) seen.set(m.id, m.name);
+      }
+      return [
+        { key: 'o-none', name: labels.noModule, assign: null, values: [null] },
+        ...[...seen.entries()]
+          .sort((a, b) => a[1].localeCompare(b[1]))
+          .map(([id, name]) => ({ key: `o${id}`, name, assign: null, values: [id] })),
+      ];
+    }
     case 'none':
       return [{ key: 'all', name: '', assign: null, values: [] }];
   }
@@ -587,9 +631,16 @@ function groupMatches(group: IssueGroup, cond: FilterCondition): boolean {
   }
 }
 
-// The group key a issue belongs to under the chosen field — matches a key from
-// buildGroups(project, group).
-export function groupKeyOf(issue: Issue, group: GroupField): string {
+// The group keys an issue belongs to under the chosen field — match keys from
+// buildGroups(project, group). One key, except under Module, where it is each of its modules.
+export function groupKeysOf(issue: Issue, group: GroupField): string[] {
+  if (group === 'module') {
+    return issue.modules.length ? issue.modules.map((m) => `o${m.id}`) : ['o-none'];
+  }
+  return [singleGroupKey(issue, group)];
+}
+
+function singleGroupKey(issue: Issue, group: GroupField): string {
   if (isCustomFieldKey(group)) {
     const fieldId = customFieldId(group);
     return memberGroupKey(fieldId, memberFieldValue(issue, fieldId));
@@ -609,6 +660,10 @@ export function groupKeyOf(issue: Issue, group: GroupField): string {
       return issue.initiative != null ? `i${issue.initiative.id}` : 'i-none';
     case 'cycle':
       return issue.cycle != null ? `y${issue.cycle.id}` : 'y-none';
+    case 'milestone':
+      return issue.milestone != null ? `m${issue.milestone.id}` : 'm-none';
+    case 'module':
+      return 'o-none';
     case 'none':
       return 'all';
   }
@@ -625,7 +680,9 @@ export function groupIssues<T extends Issue>(
 ): Map<string, T[]> {
   const byGroup = new Map<string, T[]>();
   for (const g of groups) byGroup.set(g.key, []);
-  for (const issue of issues) byGroup.get(groupKeyOf(issue, group))?.push(issue);
+  for (const issue of issues) {
+    for (const key of groupKeysOf(issue, group)) byGroup.get(key)?.push(issue);
+  }
   return byGroup;
 }
 
@@ -647,7 +704,9 @@ export function nestIssues<T extends Issue>(
     out.set(sg.key, inner);
   }
   for (const issue of issues) {
-    out.get(groupKeyOf(issue, subgroup))?.get(groupKeyOf(issue, group))?.push(issue);
+    for (const sub of groupKeysOf(issue, subgroup)) {
+      for (const key of groupKeysOf(issue, group)) out.get(sub)?.get(key)?.push(issue);
+    }
   }
   return out;
 }

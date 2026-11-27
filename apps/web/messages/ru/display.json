@@ -27,7 +27,9 @@
     "priority": "Приоритет",
     "type": "Тип",
     "initiative": "Инициатива",
-    "cycle": "Цикл"
+    "cycle": "Цикл",
+    "milestone": "Веха",
+    "module": "Модуль"
   },
   "properties": {
     "id": "ID",
@@ -45,7 +47,9 @@
     "dueDate": "Дедлайн",
     "created": "Создано",
     "updated": "Обновлено",
-    "statusAge": "Время в статусе"
+    "statusAge": "Время в статусе",
+    "milestone": "Веха",
+    "module": "Модуль"
   },
   "stateTypes": {
     "backlog": "Бэклог",

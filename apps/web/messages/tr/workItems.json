@@ -41,7 +41,9 @@
     "startDate": "Başlangıç",
     "dueDate": "Bitiş",
     "created": "Oluşturulma",
-    "updated": "Güncellenme"
+    "updated": "Güncellenme",
+    "milestone": "Kilometre taşı",
+    "module": "Modül"
   },
   "calendar": {
     "previousMonth": "Önceki ay",
@@ -130,6 +132,8 @@
     "noType": "Tür yok",
     "noInitiative": "Girişim yok",
     "noCycle": "Döngü yok",
-    "noMember": "Değer yok"
+    "noMember": "Değer yok",
+    "noMilestone": "Kilometre taşı yok",
+    "noModule": "Modül yok"
   }
 }

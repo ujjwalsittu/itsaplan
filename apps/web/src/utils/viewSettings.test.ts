@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { DEFAULT_LOCALE } from '@/i18n/locales';
 import { setDisplayLocale } from './dates';
-import { defaultViewSettings, normalizeSavedDisplay } from './viewSettings';
+import { DISPLAY_PROPERTIES, defaultViewSettings, normalizeSavedDisplay } from './viewSettings';
 
 describe('normalizeSavedDisplay', () => {
   it('falls back to the kanban defaults for a display that is not an object', () => {
@@ -41,5 +41,20 @@ describe('defaultViewSettings', () => {
     } finally {
       setDisplayLocale(DEFAULT_LOCALE);
     }
+  });
+});
+
+describe('milestone and module fields', () => {
+  it('keeps them as a saved grouping and as display properties', () => {
+    const display = normalizeSavedDisplay({
+      layout: 'table',
+      group: 'milestone',
+      subgroup: 'module',
+      properties: ['milestone', 'module'],
+    });
+    assert.equal(display.group, 'milestone');
+    assert.equal(display.subgroup, 'module');
+    assert.deepEqual(display.properties, ['milestone', 'module']);
+    assert.ok(DISPLAY_PROPERTIES.includes('milestone') && DISPLAY_PROPERTIES.includes('module'));
   });
 });

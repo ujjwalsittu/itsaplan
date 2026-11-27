@@ -27,7 +27,9 @@
     "priority": "اولویت",
     "type": "نوع",
     "initiative": "ابتکار",
-    "cycle": "سیکل"
+    "cycle": "سیکل",
+    "milestone": "نقطه عطف",
+    "module": "ماژول"
   },
   "properties": {
     "id": "شناسه",
@@ -45,7 +47,9 @@
     "dueDate": "تاریخ سررسید",
     "created": "ایجاد شده",
     "updated": "به‌روزرسانی شده",
-    "statusAge": "زمان در وضعیت"
+    "statusAge": "زمان در وضعیت",
+    "milestone": "نقطه عطف",
+    "module": "ماژول"
   },
   "stateTypes": {
     "backlog": "بک‌لاگ",

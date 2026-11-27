@@ -41,7 +41,9 @@
     "startDate": "Початок",
     "dueDate": "Дедлайн",
     "created": "Створено",
-    "updated": "Оновлено"
+    "updated": "Оновлено",
+    "milestone": "Віха",
+    "module": "Модуль"
   },
   "calendar": {
     "previousMonth": "Попередній місяць",
@@ -130,6 +132,8 @@
     "noType": "Без типу",
     "noInitiative": "Без ініціативи",
     "noCycle": "Без циклу",
-    "noMember": "Не задано"
+    "noMember": "Не задано",
+    "noMilestone": "Без віхи",
+    "noModule": "Без модуля"
   }
 }

@@ -27,7 +27,9 @@
     "priority": "優先順序",
     "type": "類型",
     "initiative": "計畫",
-    "cycle": "週期"
+    "cycle": "週期",
+    "milestone": "里程碑",
+    "module": "模組"
   },
   "properties": {
     "id": "ID",
@@ -45,7 +47,9 @@
     "dueDate": "截止日期",
     "created": "建立時間",
     "updated": "更新時間",
-    "statusAge": "處於目前狀態的時間"
+    "statusAge": "處於目前狀態的時間",
+    "milestone": "里程碑",
+    "module": "模組"
   },
   "stateTypes": {
     "backlog": "待辦事項",

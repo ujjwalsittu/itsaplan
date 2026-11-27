@@ -41,7 +41,9 @@
     "startDate": "Inicio",
     "dueDate": "Vencimiento",
     "created": "Creada",
-    "updated": "Actualizada"
+    "updated": "Actualizada",
+    "milestone": "Hito",
+    "module": "Módulo"
   },
   "calendar": {
     "previousMonth": "Mes anterior",
@@ -130,6 +132,8 @@
     "noType": "Sin tipo",
     "noInitiative": "Sin iniciativa",
     "noCycle": "Sin ciclo",
-    "noMember": "Sin valor"
+    "noMember": "Sin valor",
+    "noMilestone": "Sin hito",
+    "noModule": "Sin módulo"
   }
 }

@@ -2,9 +2,11 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import type { Assignee, ProjectDetail } from '@/lib/api/endpoints/projects';
 import { EMPTY_FILTER_SET } from '@/utils/filters';
+import type { Issue } from '@/lib/api/endpoints/issues';
 import {
   assignableMembers,
   buildGroups,
+  groupIssues,
   hasEpicType,
   newIssueInput,
   type GroupLabels,
@@ -39,6 +41,8 @@ const labels: GroupLabels = {
   noType: 'No type',
   noInitiative: 'No initiative',
   noCycle: 'No cycle',
+  noMilestone: 'No milestone',
+  noModule: 'No module',
   noMember: 'Not set',
   priority: (v) => v,
 };
@@ -103,5 +107,56 @@ describe('hasEpicType', () => {
   it('is false with no epic type or no types', () => {
     assert.equal(hasEpicType([{ isEpic: false }]), false);
     assert.equal(hasEpicType([]), false);
+  });
+});
+
+describe('grouping by milestone and module', () => {
+  const issues = [
+    { id: 1, milestone: { id: 7, title: 'Beta', targetDate: '2026-12-01' }, modules: [] },
+    {
+      id: 2,
+      milestone: null,
+      modules: [
+        { id: 3, name: 'Auth' },
+        { id: 4, name: 'Billing' },
+      ],
+    },
+    {
+      id: 3,
+      milestone: { id: 8, title: 'Alpha', targetDate: '2026-11-01' },
+      modules: [{ id: 4, name: 'Billing' }],
+    },
+  ] as unknown as Issue[];
+  const withIssues = { ...project, issues } as unknown as ProjectDetail;
+
+  it('makes a milestone lane per linked milestone, earliest target first, after "No milestone"', () => {
+    const groups = buildGroups(withIssues, 'milestone', labels, EMPTY_FILTER_SET);
+    assert.deepEqual(
+      groups.map((g) => g.key),
+      ['m-none', 'm8', 'm7'],
+    );
+    assert.deepEqual(groups[1].assign?.patch, { milestoneId: 8 });
+    assert.equal(groupIssues(groups, issues, 'milestone').get('m7')?.[0].id, 1);
+  });
+
+  it('puts an issue in the lane of each of its modules, or in "No module"', () => {
+    const groups = buildGroups(withIssues, 'module', labels, EMPTY_FILTER_SET);
+    assert.deepEqual(
+      groups.map((g) => g.key),
+      ['o-none', 'o3', 'o4'],
+    );
+    const by = groupIssues(groups, issues, 'module');
+    assert.deepEqual(
+      by.get('o-none')?.map((i) => i.id),
+      [1],
+    );
+    assert.deepEqual(
+      by.get('o3')?.map((i) => i.id),
+      [2],
+    );
+    assert.deepEqual(
+      by.get('o4')?.map((i) => i.id),
+      [2, 3],
+    );
   });
 });

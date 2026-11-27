@@ -27,7 +27,9 @@
     "priority": "الأولوية",
     "type": "النوع",
     "initiative": "المبادرة",
-    "cycle": "الدورة"
+    "cycle": "الدورة",
+    "milestone": "المعلم",
+    "module": "الوحدة"
   },
   "properties": {
     "id": "المعرّف",
@@ -45,7 +47,9 @@
     "dueDate": "تاريخ الاستحقاق",
     "created": "الإنشاء",
     "updated": "التحديث",
-    "statusAge": "المدة في الحالة"
+    "statusAge": "المدة في الحالة",
+    "milestone": "المعلم",
+    "module": "الوحدة"
   },
   "stateTypes": {
     "backlog": "قائمة الانتظار",

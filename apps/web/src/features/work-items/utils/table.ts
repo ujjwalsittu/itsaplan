@@ -28,6 +28,8 @@ export const COLUMN_META: Record<TableColumn, { width: string }> = {
   delegate: { width: '88px' },
   initiative: { width: 'minmax(140px,220px)' },
   cycle: { width: 'minmax(120px,180px)' },
+  milestone: { width: 'minmax(120px,180px)' },
+  module: { width: 'minmax(120px,220px)' },
   labels: { width: 'minmax(120px,220px)' },
   estimatePoints: { width: '110px' },
   estimateTime: { width: '88px' },

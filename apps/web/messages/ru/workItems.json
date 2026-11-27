@@ -41,7 +41,9 @@
     "startDate": "Начало",
     "dueDate": "Дедлайн",
     "created": "Создано",
-    "updated": "Обновлено"
+    "updated": "Обновлено",
+    "milestone": "Веха",
+    "module": "Модуль"
   },
   "calendar": {
     "previousMonth": "Предыдущий месяц",
@@ -130,6 +132,8 @@
     "noType": "Без типа",
     "noInitiative": "Без инициативы",
     "noCycle": "Без цикла",
-    "noMember": "Не задано"
+    "noMember": "Не задано",
+    "noMilestone": "Без вехи",
+    "noModule": "Без модуля"
   }
 }

@@ -27,7 +27,9 @@
     "priority": "Öncelik",
     "type": "Tür",
     "initiative": "Girişim",
-    "cycle": "Döngü"
+    "cycle": "Döngü",
+    "milestone": "Kilometre taşı",
+    "module": "Modül"
   },
   "properties": {
     "id": "Kimlik",
@@ -45,7 +47,9 @@
     "dueDate": "Bitiş tarihi",
     "created": "Oluşturulma",
     "updated": "Güncellenme",
-    "statusAge": "Durumda geçen süre"
+    "statusAge": "Durumda geçen süre",
+    "milestone": "Kilometre taşı",
+    "module": "Modül"
   },
   "stateTypes": {
     "backlog": "İş Havuzu (Backlog)",

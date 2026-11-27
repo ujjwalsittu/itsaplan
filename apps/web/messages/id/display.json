@@ -27,7 +27,9 @@
     "priority": "Prioritas",
     "type": "Tipe",
     "initiative": "Inisiatif",
-    "cycle": "Cycle"
+    "cycle": "Cycle",
+    "milestone": "Milestone",
+    "module": "Modul"
   },
   "properties": {
     "id": "ID",
@@ -45,7 +47,9 @@
     "dueDate": "Tenggat waktu",
     "created": "Dibuat",
     "updated": "Diperbarui",
-    "statusAge": "Waktu dalam status"
+    "statusAge": "Waktu dalam status",
+    "milestone": "Milestone",
+    "module": "Modul"
   },
   "stateTypes": {
     "backlog": "Backlog",

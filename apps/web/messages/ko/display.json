@@ -27,7 +27,9 @@
     "priority": "우선순위",
     "type": "유형",
     "initiative": "이니셔티브",
-    "cycle": "사이클"
+    "cycle": "사이클",
+    "milestone": "마일스톤",
+    "module": "모듈"
   },
   "properties": {
     "id": "ID",
@@ -45,7 +47,9 @@
     "dueDate": "마감일",
     "created": "생성일",
     "updated": "업데이트일",
-    "statusAge": "현재 상태 유지 시간"
+    "statusAge": "현재 상태 유지 시간",
+    "milestone": "마일스톤",
+    "module": "모듈"
   },
   "stateTypes": {
     "backlog": "백로그",

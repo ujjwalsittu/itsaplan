@@ -34,7 +34,9 @@
     "startDate": "البدء",
     "dueDate": "الاستحقاق",
     "created": "الإنشاء",
-    "updated": "التحديث"
+    "updated": "التحديث",
+    "milestone": "المعلم",
+    "module": "الوحدة"
   },
   "calendar": {
     "previousMonth": "الشهر السابق",
@@ -123,7 +125,9 @@
     "noType": "بلا نوع",
     "noInitiative": "بلا مبادرة",
     "noCycle": "بلا دورة",
-    "noMember": "بدون قيمة"
+    "noMember": "بدون قيمة",
+    "noMilestone": "بلا معلم",
+    "noModule": "بلا وحدة"
   },
   "wip": {
     "reached": "{column} وصل لحدّه الأقصى وهو {limit} مهمة.",

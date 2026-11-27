@@ -41,7 +41,9 @@
     "startDate": "Mulai",
     "dueDate": "Tenggat",
     "created": "Dibuat",
-    "updated": "Diperbarui"
+    "updated": "Diperbarui",
+    "milestone": "Milestone",
+    "module": "Modul"
   },
   "calendar": {
     "previousMonth": "Bulan sebelumnya",
@@ -130,6 +132,8 @@
     "noType": "Tanpa tipe",
     "noInitiative": "Tanpa inisiatif",
     "noCycle": "Tanpa cycle",
-    "noMember": "Tanpa nilai"
+    "noMember": "Tanpa nilai",
+    "noMilestone": "Tanpa milestone",
+    "noModule": "Tanpa modul"
   }
 }
