@@ -2,6 +2,7 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 import { and, eq } from 'drizzle-orm';
 import { Elysia } from 'elysia';
 import { db, decisionRequest, slackAppForProject, userSlackAccount } from '@repo/db';
+import { assertPermission, assertProjectWritable } from '#shared/access';
 import { HttpError } from '#shared/lib';
 import { errors } from '#shared/responses';
 import { escapeMrkdwn } from '#modules/notifications/outbound';
@@ -17,6 +18,10 @@ const MAX_SKEW_SECONDS = 300;
 const REPLY_TIMEOUT_MS = 2500;
 const SLACK_SECTION_MAX = 3000;
 const DECISION_ACTION = /^decision:(\d+):(\d{1,3})$/;
+const MAX_ID = 2_147_483_647;
+// Checked in the handler: this route is outside the planner, whose error handler turns a
+// schema rejection into the 400 the route declares.
+const MAX_BODY = 200_000;
 
 interface SlackPayload {
   type?: string;
@@ -27,6 +32,7 @@ interface SlackPayload {
 }
 
 function readPayload(raw: string): SlackPayload {
+  if (raw.length > MAX_BODY) throw new HttpError(400, 'Invalid payload');
   try {
     const payload = JSON.parse(new URLSearchParams(raw).get('payload') ?? '');
     if (payload && typeof payload === 'object') return payload as SlackPayload;
@@ -61,6 +67,7 @@ async function verifiedDecision(
   const signature = headers['x-slack-signature'] ?? '';
   if (!/^\d+$/.test(ts) || Math.abs(Date.now() / 1000 - Number(ts)) > MAX_SKEW_SECONDS)
     throw refused;
+  if (decisionId > MAX_ID) throw refused;
   const [decision] = await db
     .select()
     .from(decisionRequest)
@@ -115,7 +122,7 @@ function answered(question: string, line: string) {
   }
   return {
     replace_original: true,
-    text: `${question}\n${line}`,
+    text: `${escapeMrkdwn(question)}\n${escapeMrkdwn(line)}`,
     blocks: [
       { type: 'section', text: { type: 'mrkdwn', text: shown } },
       { type: 'context', elements: [{ type: 'mrkdwn', text: escapeMrkdwn(line) }] },
@@ -143,6 +150,9 @@ async function clickDecision(
   const option = decision.options[index];
   if (option === undefined) return respond(ephemeral('That option is no longer available.'));
   try {
+    // The checks the answer route's guard makes on a session.
+    await assertProjectWritable(decision.projectId, 'POST');
+    await assertPermission(decision.projectId, { id: link.userId }, 'work_items', 'read');
     const done = await answerDecision(decision.id, link.userId, option);
     respond(answered(done.question, `Answered: ${done.answer}`));
   } catch (err) {

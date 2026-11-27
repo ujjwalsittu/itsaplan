@@ -4,6 +4,7 @@ import { app } from '../../../../app';
 import { authedApi, createProject } from '#tests/helpers/app';
 import { signUpTestUser } from '#tests/helpers/auth';
 import { resetDb } from '#tests/helpers/db';
+import { createRole } from '#tests/helpers/roles';
 import { linkSlack, SLACK_APP, stubSlack, type SlackCall } from '#tests/helpers/slack';
 
 // A click on a decision button arrives signed with the Slack app's signing secret, as
@@ -59,7 +60,7 @@ async function setup() {
     (await api.issues({ issueId: issue.id }).decisions.get({ query: {} })).data!.find(
       (d) => d.id === decision.id,
     )!;
-  return { god, api, asked, join, decision, status };
+  return { god, api, asked, join, decision, issue, status };
 }
 
 function sign(body: string, ts: number, secret = SECRET) {
@@ -68,10 +69,10 @@ function sign(body: string, ts: number, secret = SECRET) {
 
 async function click(
   payload: Record<string, unknown> | string,
-  opts: { secret?: string; ts?: number; signature?: string } = {},
+  opts: { secret?: string; ts?: number; signature?: string; pad?: number } = {},
 ) {
   const raw = typeof payload === 'string' ? payload : JSON.stringify(payload);
-  const body = `payload=${encodeURIComponent(raw)}`;
+  const body = `payload=${encodeURIComponent(raw)}${opts.pad ? `&pad=${'x'.repeat(opts.pad)}` : ''}`;
   const ts = opts.ts ?? Math.floor(Date.now() / 1000);
   const res = await app.handle(
     new Request('http://localhost/slack/interactivity', {
@@ -248,6 +249,69 @@ describe('slack interactivity', () => {
       await click({ type: 'block_actions', team: { id: 'T1' }, user: { id: 'U1' }, actions: [] }),
     ).toBe(200);
     expect(replies()).toEqual([]);
+  });
+
+  it('refuses a click on a decision of an archived project', async () => {
+    const { api, asked, decision, status } = await setup();
+    await linkSlack(asked.api, 'U-ASKED');
+    const project = (await api.projects.get()).data!.find((p) => p.key === 'MKT')!;
+    const archived = await api
+      .teams({ teamId: project.teamId })
+      .projects({ projectId: project.id })
+      .archive.post();
+    expect(archived.status).toBe(200);
+
+    expect(await click(action(decision.id, 0))).toBe(200);
+
+    expect(await status()).toMatchObject({ status: 'open' });
+    expect(replies()).toMatchObject([
+      { response_type: 'ephemeral', text: expect.stringContaining('archived') },
+    ]);
+  });
+
+  it('refuses a click from a linked person who can no longer read issues', async () => {
+    const { api, asked, decision, status } = await setup();
+    await linkSlack(asked.api, 'U-ASKED');
+    const blind = await createRole(api, 'MKT', { name: 'Blind', permissions: {} });
+    const set = await api
+      .projects({ projectKey: 'MKT' })
+      .members({ userId: asked.userId })
+      .patch({ role: 'member', roleId: blind.data!.id });
+    expect(set.status).toBe(204);
+
+    expect(await click(action(decision.id, 0))).toBe(200);
+
+    expect(await status()).toMatchObject({ status: 'open' });
+    expect(replies()).toMatchObject([{ response_type: 'ephemeral' }]);
+  });
+
+  it('refuses a decision id beyond the integer range like a bad signature', async () => {
+    await setup();
+
+    expect(await click(action(2147483648, 0))).toBe(401);
+    expect(await click(action(Number('9'.repeat(20)), 0))).toBe(401);
+  });
+
+  it('refuses a body over 200000 characters', async () => {
+    const { decision } = await setup();
+
+    expect(await click(action(decision.id, 0), { pad: 200_000 })).toBe(400);
+  });
+
+  it('escapes the question in the fallback text', async () => {
+    const { api, asked, issue } = await setup();
+    await linkSlack(asked.api, 'U-ASKED');
+    const d = (
+      await api.issues({ issueId: issue.id }).decisions.post({
+        askedUserId: asked.userId,
+        question: '<!channel> & more',
+        options: ['Yes'],
+      })
+    ).data!;
+
+    await click(action(d.id, 0));
+
+    expect(replies()[0]).toMatchObject({ text: expect.stringContaining('&lt;!channel&gt; &amp;') });
   });
 
   it('never replies to a response_url outside hooks.slack.com', async () => {
