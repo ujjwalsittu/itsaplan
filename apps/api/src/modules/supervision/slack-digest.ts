@@ -328,7 +328,9 @@ async function digestUser(
       });
       if (result.ok) return;
       console.error(`[slack-digest] ${result.error}`);
-      if (result.retryable) paused.add(app.botToken);
+      // A permanent refusal (a missing scope, an unknown channel) would fail on every check.
+      if (!result.retryable) return;
+      paused.add(app.botToken);
     } catch (err) {
       console.error('[slack-digest] send failed:', err);
     }

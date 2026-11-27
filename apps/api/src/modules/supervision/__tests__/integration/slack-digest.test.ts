@@ -118,9 +118,9 @@ describe('slack digest', () => {
     });
   });
 
-  it('gives the day back when Slack refuses, so the next run sends', async () => {
+  it('gives the day back when Slack is down, so the next run sends', async () => {
     const { sentOn } = await setup();
-    let answer: SlackResult = { ok: false, retryable: false, error: 'channel_not_found' };
+    let answer: SlackResult = { ok: false, retryable: true, error: 'ratelimited' };
     const { sent, deps } = slackClient(() => answer);
     const now = noonUtc();
 
@@ -130,6 +130,31 @@ describe('slack digest', () => {
     answer = { ok: true };
     await runSlackDigest(now, deps);
     expect(sent).toHaveLength(2);
+    expect((await sentOn())?.slackBriefSentOn).toBe(now.toISOString().slice(0, 10));
+  });
+
+  it('gives the day back when the send throws', async () => {
+    const { sentOn } = await setup();
+    const { deps } = slackClient(() => {
+      throw new Error('socket closed');
+    });
+
+    await runSlackDigest(noonUtc(), deps);
+    expect((await sentOn())?.slackBriefSentOn).toBeNull();
+  });
+
+  it('keeps the day when Slack refuses for good, so it does not try again that day', async () => {
+    const { sentOn } = await setup();
+    const { sent, deps } = slackClient(() => ({
+      ok: false,
+      retryable: false,
+      error: 'channel_not_found',
+    }));
+    const now = noonUtc();
+
+    await runSlackDigest(now, deps);
+    await runSlackDigest(now, deps);
+    expect(sent).toHaveLength(1);
     expect((await sentOn())?.slackBriefSentOn).toBe(now.toISOString().slice(0, 10));
   });
 
