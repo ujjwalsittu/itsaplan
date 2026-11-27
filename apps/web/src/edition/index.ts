@@ -3,3 +3,4 @@
 export * from '../ce';
 export { cloudMessages, loadCloudMessages } from './messages';
 export { default as proEdition } from './proEdition';
+export { default as useWorkspaceSections } from './useWorkspaceSections';
