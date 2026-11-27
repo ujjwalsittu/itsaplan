@@ -80,3 +80,37 @@ export const DecisionResponse = t.Object({
   answeredAt: t.Nullable(t.String()),
   createdAt: t.String(),
 });
+
+const Health = t.Union([t.Literal('on_track'), t.Literal('at_risk'), t.Literal('off_track')]);
+const Author = t.Nullable(t.Object({ id: t.String(), name: t.String() }));
+
+export const createProjectUpdateBody = t.Object({
+  health: Health,
+  body: t.Optional(t.String({ maxLength: 20000, description: 'Markdown.' })),
+});
+
+export const ProjectUpdateResponse = t.Object({
+  id: t.Number(),
+  projectId: t.Number(),
+  health: Health,
+  body: t.String(),
+  author: Author,
+  createdAt: t.String(),
+});
+
+export const ProjectHealthRowResponse = t.Object({
+  projectId: t.Number(),
+  projectKey: t.String(),
+  projectName: t.String(),
+  health: Health,
+  latestUpdate: t.Nullable(
+    t.Object({
+      health: Health,
+      excerpt: t.String(),
+      createdAt: t.String(),
+      author: Author,
+    }),
+  ),
+  predictedFinish: t.Nullable(t.String()),
+  target: t.Nullable(t.String()),
+});

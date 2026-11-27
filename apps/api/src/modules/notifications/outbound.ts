@@ -203,6 +203,7 @@ function slackPayload(
 }
 
 const SLACK_BUTTON_MAX = 75;
+const SLACK_SECTION_MAX = 3000;
 
 // The decision as a Slack message: the question, then a button for each option, or a link
 // to the issue when the answer is free text. A button answers through its action_id.
@@ -215,7 +216,20 @@ function decisionSlackPayload(
   options: string[],
 ): DeliveryPayload {
   const subject = escapeMrkdwn(`${label} ${title}`);
-  const mrkdwn = `Decision needed on ${url ? `<${url}|${subject}>` : subject}\n${escapeMrkdwn(question)}`;
+  const head = `Decision needed on ${url ? `<${url}|${subject}>` : subject}\n`;
+  // Slack refuses a section over 3000 characters; the escaped question is cut to fit.
+  let room = SLACK_SECTION_MAX - [...head].length;
+  let shown = '';
+  for (const char of question) {
+    const escaped = escapeMrkdwn(char);
+    if (room - escaped.length < 1) {
+      shown += '…';
+      break;
+    }
+    room -= escaped.length;
+    shown += escaped;
+  }
+  const mrkdwn = head + shown;
   const buttons = options.length
     ? options.map((option, index) => ({
         type: 'button',

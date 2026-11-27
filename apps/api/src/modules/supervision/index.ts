@@ -9,9 +9,12 @@ import { accessErrors, commonErrors, errors } from '#shared/responses';
 import {
   BlockedRowResponse,
   DecisionResponse,
+  ProjectHealthRowResponse,
+  ProjectUpdateResponse,
   WaitingResponse,
   answerDecisionBody,
   askDecisionBody,
+  createProjectUpdateBody,
   decisionIdParams,
   decisionListQuery,
   issueIdParams,
@@ -27,6 +30,8 @@ import {
 } from './decisions';
 import { clearWaiting, getIssueProjectId, getWaiting, setWaiting } from './waiting';
 import { blockedIssues } from './blocked';
+import { createProjectUpdate, listProjectUpdates, projectHealthRows } from './project-updates';
+import { userLocalDate } from './service';
 
 export const supervisionRoutes = new Elysia({
   name: 'supervision',
@@ -222,6 +227,54 @@ export const supervisionRoutes = new Elysia({
           'default. In an agent run, lists only the run’s project.',
         ...requiresPermission(['work_items', 'read']),
         ...mcpTool('list_my_decisions'),
+      },
+    },
+  )
+  .get('/projects/:projectKey/updates', ({ project }) => listProjectUpdates(project.id), {
+    permission: ['work_items', 'read'],
+    response: { 200: t.Array(ProjectUpdateResponse), ...accessErrors },
+    detail: {
+      summary: 'List project updates',
+      description: 'The latest 100 status updates of a project, newest first.',
+      ...mcpTool('list_project_updates'),
+    },
+  })
+
+  .post(
+    '/projects/:projectKey/updates',
+    async ({ project, body, user, set }) => {
+      const update = await createProjectUpdate(project.id, requireUser(user).id, body);
+      set.status = 201;
+      return update;
+    },
+    {
+      body: createProjectUpdateBody,
+      permission: ['work_items', 'edit'],
+      response: { 201: ProjectUpdateResponse, ...commonErrors },
+      detail: {
+        summary: 'Post a project update',
+        description: 'Post a status update: the health (on_track, at_risk, off_track) and a note.',
+        ...mcpTool('create_project_update'),
+      },
+    },
+  )
+
+  .get(
+    '/projects/:projectKey/health',
+    async ({ project, user }) => {
+      const today = await userLocalDate(requireUser(user).id);
+      return (await projectHealthRows([project.id], { today }))[0]!;
+    },
+    {
+      permission: ['work_items', 'read'],
+      response: { 200: ProjectHealthRowResponse, ...accessErrors },
+      detail: {
+        summary: 'Get project health',
+        description:
+          'The health of a project, its latest update and the finish date predicted from the ' +
+          'last 14 days of finished work. Without an update the health is at_risk when the ' +
+          'predicted finish is after the target of the open milestones.',
+        ...mcpTool('get_project_health'),
       },
     },
   );
