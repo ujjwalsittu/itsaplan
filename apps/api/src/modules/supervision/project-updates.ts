@@ -125,7 +125,7 @@ async function loadEditable(
   const [row] = await db
     .select({ health: projectUpdate.health, authorUserId: projectUpdate.authorUserId })
     .from(projectUpdate)
-    .where(eq(projectUpdate.id, updateId));
+    .where(and(eq(projectUpdate.id, updateId), eq(projectUpdate.projectId, projectId)));
   if (!row) throw new HttpError(404, 'Project update not found');
   if (row.authorUserId !== current.id) {
     await assertProjectAdmin((await getProjectById(projectId))!, current);
