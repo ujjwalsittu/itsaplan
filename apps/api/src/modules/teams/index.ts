@@ -1,7 +1,7 @@
 import { Elysia, t } from 'elysia';
 import { assertProjectWritable, requireUser } from '#shared/access';
 import { authContext } from '#shared/auth-context';
-import { guards } from '#shared/guards';
+import { assertMcpAllowed, guards } from '#shared/guards';
 import { noContent } from '#shared/http';
 import { HttpError } from '#shared/lib';
 import { paginate } from '#shared/pagination';
@@ -64,10 +64,16 @@ import {
   teamOwnsProject,
 } from './service';
 
-// The write routes act on a project the team owns; one of another team answers 404
-// rather than being changed through this team.
-async function requireTeamProject(teamId: number, projectId: number): Promise<void> {
+// The routes that name a project act on one the team owns; one of another team answers
+// 404 rather than being reached through this team. The team guards check only the
+// team's MCP switch, so an MCP call is also held to the project's own.
+async function requireTeamProject(
+  teamId: number,
+  projectId: number,
+  headers: Headers,
+): Promise<void> {
   if (!(await teamOwnsProject(teamId, projectId))) throw new HttpError(404, 'Project not found');
+  await assertMcpAllowed(projectId, headers);
 }
 
 // The teams the session user belongs to. A team owns projects and its own member
@@ -106,9 +112,11 @@ export const teamRoutes = new Elysia({ name: 'teams', detail: { tags: ['Teams'] 
       detail: {
         summary: 'Get a team',
         description:
-          'A team, with how many projects, members, roles and integration credentials it ' +
-          'holds, and what you may do with them. Its members and its projects are listed ' +
-          'by their own routes.',
+          'Get one team you belong to by teamId: its name, slug and workspace, how many ' +
+          'projects, members, roles and integration credentials it holds, and what you may do ' +
+          'in it. List its members with list_team_members and its projects with ' +
+          'list_team_projects.',
+        ...mcpTool('get_team'),
       },
     },
   )
@@ -131,9 +139,11 @@ export const teamRoutes = new Elysia({ name: 'teams', detail: { tags: ['Teams'] 
       detail: {
         summary: 'List team members',
         description:
-          'One page of the members of a team you belong to, by name. `search` matches the ' +
-          'name, the address or the handle, and `kind` narrows the list to the people or to ' +
-          'the AI agents.',
+          'One page of the members of a team you belong to, by name, with their rank. ' +
+          '`search` matches the name, the address or the handle, and `kind` narrows the list ' +
+          'to the people or to the AI agents. Gives the userId for update_team_member and ' +
+          'remove_team_member.',
+        ...mcpTool('list_team_members'),
       },
     },
   )
@@ -157,7 +167,9 @@ export const teamRoutes = new Elysia({ name: 'teams', detail: { tags: ['Teams'] 
         description:
           'One page of the projects a team owns, by key. `search` matches the key or the ' +
           'name. An owner or a manager, and anyone whose workspace role reaches the team, sees ' +
-          'them all; anyone else only the ones they belong to.',
+          'them all, archived ones included; anyone else only the ones they belong to. Gives ' +
+          'the projectId the team project tools take.',
+        ...mcpTool('list_team_projects'),
       },
     },
   )
@@ -174,14 +186,18 @@ export const teamRoutes = new Elysia({ name: 'teams', detail: { tags: ['Teams'] 
       response: { 200: TeamProjectOptionListResponse, ...errors(401, 404) },
       detail: {
         summary: 'List team project options',
-        description: 'Every project the reader has in the team: id, key, name and MCP reach.',
+        description:
+          'Every project you can see in the team, unpaged: id, key, name and whether MCP ' +
+          'reaches it. A project MCP does not reach refuses every MCP call.',
+        ...mcpTool('list_team_project_options'),
       },
     },
   )
 
   .get(
     '/teams/:teamId/projects/:projectId',
-    async ({ membership, params }) => {
+    async ({ membership, params, request }) => {
+      await requireTeamProject(membership.teamId, params.projectId, request.headers);
       const detail = await getTeamProject(membership.teamId, params.projectId, membership.userId);
       if (!detail) throw new HttpError(404, 'Project not found');
       return detail;
@@ -193,15 +209,20 @@ export const teamRoutes = new Elysia({ name: 'teams', detail: { tags: ['Teams'] 
       detail: {
         summary: 'Get a project the team owns',
         description:
-          'How one project of the team is doing and who can reach it, with what each membership resolves to. An owner or a manager may read it for any project of the team; anyone else only for one they belong to.',
+          'How one project of the team is doing, by teamId and projectId: its issue counts, ' +
+          'its last activity, and your own access to it with what that resolves to. ' +
+          'An owner or a manager may read it for any project of the team; anyone else only ' +
+          'for one they belong to.',
+        ...mcpTool('get_team_project'),
       },
     },
   )
 
   .get(
     '/teams/:teamId/projects/:projectId/members',
-    ({ membership, params, query }) =>
-      paginate(query, async (window) => {
+    async ({ membership, params, query, request }) => {
+      await requireTeamProject(membership.teamId, params.projectId, request.headers);
+      return paginate(query, async (window) => {
         const page = await listTeamProjectMembers(
           membership.teamId,
           params.projectId,
@@ -210,7 +231,8 @@ export const teamRoutes = new Elysia({ name: 'teams', detail: { tags: ['Teams'] 
         );
         if (!page) throw new HttpError(404, 'Project not found');
         return page;
-      }),
+      });
+    },
     {
       teamMember: true,
       params: teamProjectParams,
@@ -223,6 +245,7 @@ export const teamRoutes = new Elysia({ name: 'teams', detail: { tags: ['Teams'] 
           'matches the name, the address or the handle, and `kind` narrows the list to the ' +
           'people or to the AI agents. An owner or a manager may read it for any project of ' +
           'the team; anyone else only for one they belong to.',
+        ...mcpTool('list_team_project_members'),
       },
     },
   )
@@ -251,7 +274,13 @@ export const teamRoutes = new Elysia({ name: 'teams', detail: { tags: ['Teams'] 
       teamMember: true,
       params: teamParams,
       response: { 200: TeamProjectDefaultsResponse, ...errors(401, 403, 404) },
-      detail: { summary: "Get a team's defaults for new projects" },
+      detail: {
+        summary: "Get a team's defaults for new projects",
+        description:
+          'The AI agents a new project of the team gets as members when it is created. Any ' +
+          'team member may read it.',
+        ...mcpTool('get_team_project_defaults'),
+      },
     },
   )
 
@@ -263,7 +292,14 @@ export const teamRoutes = new Elysia({ name: 'teams', detail: { tags: ['Teams'] 
       params: teamParams,
       body: updateTeamProjectDefaultsBody,
       response: { 200: TeamProjectDefaultsResponse, ...errors(400, 401, 403, 404) },
-      detail: { summary: "Set the team's default agents for new projects" },
+      detail: {
+        summary: "Set the team's default agents for new projects",
+        description:
+          'Replace the AI agents a new project of the team gets as members. `defaultAgentIds` ' +
+          'are agent ids of the team (list_ai_agents). Team owner or manager only. Existing ' +
+          'projects do not change.',
+        ...mcpTool('update_team_project_defaults'),
+      },
     },
   )
 
@@ -281,8 +317,10 @@ export const teamRoutes = new Elysia({ name: 'teams', detail: { tags: ['Teams'] 
       detail: {
         summary: 'Create a team',
         description:
-          'Create a team in a workspace and become its owner. The workspace decides who may: ' +
-          'its owner, also its admins, or anyone in its teams.',
+          'Create a team in a workspace and become its owner. `workspaceId` comes from ' +
+          'list_workspaces. The workspace decides who may: its owner, also its admins, or ' +
+          'anyone in its teams.',
+        ...mcpTool('create_team'),
       },
     },
   )
@@ -301,7 +339,8 @@ export const teamRoutes = new Elysia({ name: 'teams', detail: { tags: ['Teams'] 
       response: { 200: TeamResponse, ...errors(400, 401, 403, 404, 409) },
       detail: {
         summary: 'Update a team',
-        description: 'Rename a team you own, or set the slug its web URLs use.',
+        description: 'Rename a team you own, or set the slug its web URLs use. Team owner only.',
+        ...mcpTool('update_team'),
       },
     },
   )
@@ -321,7 +360,8 @@ export const teamRoutes = new Elysia({ name: 'teams', detail: { tags: ['Teams'] 
         description:
           'Delete a team you own, with its members, roles, invites, skills, tools and ' +
           'integrations. A team that holds a project or an AI agent is refused until those ' +
-          'are gone. Irreversible.',
+          'are gone. Team owner only. Irreversible.',
+        ...mcpTool('delete_team'),
       },
     },
   )
@@ -354,8 +394,8 @@ export const teamRoutes = new Elysia({ name: 'teams', detail: { tags: ['Teams'] 
 
   .post(
     '/teams/:teamId/projects/:projectId/copy',
-    async ({ body, membership, params, set }) => {
-      await requireTeamProject(membership.teamId, params.projectId);
+    async ({ body, membership, params, request, set }) => {
+      await requireTeamProject(membership.teamId, params.projectId, request.headers);
       const { include, ...meta } = body;
       set.status = 201;
       return copyProject(params.projectId, meta, membership.userId, membership.teamId, include);
@@ -378,7 +418,7 @@ export const teamRoutes = new Elysia({ name: 'teams', detail: { tags: ['Teams'] 
   .patch(
     '/teams/:teamId/projects/:projectId',
     async ({ body, membership, params, request }) => {
-      await requireTeamProject(membership.teamId, params.projectId);
+      await requireTeamProject(membership.teamId, params.projectId, request.headers);
       await assertProjectWritable(params.projectId, request.method);
       const updated = await updateProject(params.projectId, body);
       if (!updated) throw new HttpError(404, 'Project not found');
@@ -401,8 +441,8 @@ export const teamRoutes = new Elysia({ name: 'teams', detail: { tags: ['Teams'] 
 
   .post(
     '/teams/:teamId/projects/:projectId/archive',
-    async ({ membership, params }) => {
-      await requireTeamProject(membership.teamId, params.projectId);
+    async ({ membership, params, request }) => {
+      await requireTeamProject(membership.teamId, params.projectId, request.headers);
       const updated = await setProjectArchived(params.projectId, true);
       if (!updated) throw new HttpError(404, 'Project not found');
       return updated;
@@ -416,15 +456,17 @@ export const teamRoutes = new Elysia({ name: 'teams', detail: { tags: ['Teams'] 
         description:
           'Archive a project the team owns. It leaves the project lists of its members and ' +
           'list_projects, becomes read-only, and its agent schedules stop running. Nothing ' +
-          'in it is deleted, and it can still be copied or deleted.',
+          'in it is deleted, and it can still be copied or deleted. Team owner or manager ' +
+          'only; undo it with restore_project.',
+        ...mcpTool('archive_project'),
       },
     },
   )
 
   .post(
     '/teams/:teamId/projects/:projectId/restore',
-    async ({ membership, params }) => {
-      await requireTeamProject(membership.teamId, params.projectId);
+    async ({ membership, params, request }) => {
+      await requireTeamProject(membership.teamId, params.projectId, request.headers);
       const updated = await setProjectArchived(params.projectId, false);
       if (!updated) throw new HttpError(404, 'Project not found');
       return updated;
@@ -433,14 +475,20 @@ export const teamRoutes = new Elysia({ name: 'teams', detail: { tags: ['Teams'] 
       teamManager: true,
       params: teamProjectParams,
       response: { 200: ProjectResponse, ...errors(401, 403, 404) },
-      detail: { summary: 'Restore an archived project of the team' },
+      detail: {
+        summary: 'Restore an archived project of the team',
+        description:
+          'Restore a project archive_project archived: it is writable again and returns to ' +
+          'the project lists. Team owner or manager only.',
+        ...mcpTool('restore_project'),
+      },
     },
   )
 
   .delete(
     '/teams/:teamId/projects/:projectId',
-    async ({ membership, params }) => {
-      await requireTeamProject(membership.teamId, params.projectId);
+    async ({ membership, params, request }) => {
+      await requireTeamProject(membership.teamId, params.projectId, request.headers);
       await deleteProject(params.projectId);
       return noContent();
     },
@@ -472,8 +520,10 @@ export const teamRoutes = new Elysia({ name: 'teams', detail: { tags: ['Teams'] 
       detail: {
         summary: "Update a member's rank in the team",
         description:
-          'Set what a member ranks as in the team. Only an owner grants the owner rank or ' +
-          'changes what another owner holds.',
+          "Set a member's rank in the team: owner, manager or member. userId comes from " +
+          'list_team_members. Team owner or manager only; only an owner grants the owner rank ' +
+          "or changes another owner's rank. An AI agent's rank is not set here.",
+        ...mcpTool('update_team_member'),
       },
     },
   )
@@ -494,7 +544,8 @@ export const teamRoutes = new Elysia({ name: 'teams', detail: { tags: ['Teams'] 
         description:
           'Remove a member from the team and from every project the team owns. The issues ' +
           'they were assigned to and the work they logged stay as they are. A membership a ' +
-          'provisioned group granted is managed by the identity provider.',
+          'provisioned group granted is managed by the identity provider. Team owner only.',
+        ...mcpTool('remove_team_member'),
       },
     },
   )
@@ -515,6 +566,7 @@ export const teamRoutes = new Elysia({ name: 'teams', detail: { tags: ['Teams'] 
           'Leave a team you belong to, and every project it owns. The last owner cannot ' +
           'leave, and neither can a member a provisioned group put there; the projects stay ' +
           'with the team.',
+        ...mcpTool('leave_team', { destructiveHint: true }),
       },
     },
   );

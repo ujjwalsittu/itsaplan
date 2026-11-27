@@ -102,6 +102,7 @@ export const projectRoutes = new Elysia({ name: 'projects', detail: { tags: ['Pr
         description:
           'A page of the projects you can open, filtered like List projects and also by ' +
           'workspace, by id, and by your star and hidden marks. Starred projects come first.',
+        ...mcpTool('search_projects'),
       },
     },
   )
@@ -236,7 +237,14 @@ export const projectRoutes = new Elysia({ name: 'projects', detail: { tags: ['Pr
     {
       projectMember: true,
       response: { 200: ProjectSettingsResponse, ...accessErrors },
-      detail: { summary: "Get a project's settings" },
+      detail: {
+        summary: "Get a project's settings",
+        description:
+          'Which optional sections of a project are on (initiatives, dashboards, documents, ' +
+          'notes, cycles, milestones, modules, subtasks, checklists, issue stats), and whether ' +
+          'MCP reaches it. Any project member may read it.',
+        ...mcpTool('get_project_settings'),
+      },
     },
   )
 
@@ -262,7 +270,14 @@ export const projectRoutes = new Elysia({ name: 'projects', detail: { tags: ['Pr
       body: updateProjectSettingsBody,
       projectAdmin: true,
       response: { 200: ProjectSettingsResponse, ...commonErrors },
-      detail: { summary: "Update a project's settings" },
+      detail: {
+        summary: "Update a project's settings",
+        description:
+          'Turn optional sections of a project on or off. `features` takes only the sections ' +
+          'to change. A section turned off closes its tools and pages; its data is kept. MCP ' +
+          'reach is not set here. Project owner, or a team owner or manager, only.',
+        ...mcpTool('update_project_settings'),
+      },
     },
   )
 
@@ -275,7 +290,13 @@ export const projectRoutes = new Elysia({ name: 'projects', detail: { tags: ['Pr
     {
       permission: ['workflow_config', 'read'],
       response: { 200: AutoArchiveResponse, ...accessErrors },
-      detail: { summary: "Get a project's auto-archive thresholds" },
+      detail: {
+        summary: "Get a project's auto-archive thresholds",
+        description:
+          'The days an issue stays in a completed or canceled column without activity before ' +
+          'it is archived; null means off. Needs the workflow_config read permission.',
+        ...mcpTool('get_project_auto_archive'),
+      },
     },
   )
 
@@ -288,7 +309,13 @@ export const projectRoutes = new Elysia({ name: 'projects', detail: { tags: ['Pr
       body: updateAutoArchiveBody,
       permission: ['workflow_config', 'edit'],
       response: { 200: AutoArchiveResponse, ...commonErrors },
-      detail: { summary: "Update a project's auto-archive thresholds" },
+      detail: {
+        summary: "Update a project's auto-archive thresholds",
+        description:
+          'Set both thresholds at once: `completedDays` and `canceledDays`, 1 to 3650, or null ' +
+          'to turn that one off. Needs the workflow_config edit permission.',
+        ...mcpTool('update_project_auto_archive'),
+      },
     },
   )
 
@@ -298,7 +325,14 @@ export const projectRoutes = new Elysia({ name: 'projects', detail: { tags: ['Pr
     {
       permission: ['workflow_config', 'read'],
       response: { 200: SubtaskAutomationResponse, ...accessErrors },
-      detail: { summary: "Get a project's subtask automations" },
+      detail: {
+        summary: "Get a project's subtask automations",
+        description:
+          'Whether finishing every subtask completes the parent (`completeParent`) and whether ' +
+          'closing a parent closes its open subtasks (`closeSubtasks`). Needs the ' +
+          'workflow_config read permission.',
+        ...mcpTool('get_project_subtask_automations'),
+      },
     },
   )
 
@@ -310,7 +344,13 @@ export const projectRoutes = new Elysia({ name: 'projects', detail: { tags: ['Pr
       body: updateSubtaskAutomationBody,
       permission: ['workflow_config', 'edit'],
       response: { 200: SubtaskAutomationResponse, ...commonErrors },
-      detail: { summary: "Update a project's subtask automations" },
+      detail: {
+        summary: "Update a project's subtask automations",
+        description:
+          'Set both `completeParent` and `closeSubtasks` at once. Needs the workflow_config ' +
+          'edit permission.',
+        ...mcpTool('update_project_subtask_automations'),
+      },
     },
   )
 
@@ -328,7 +368,14 @@ export const projectRoutes = new Elysia({ name: 'projects', detail: { tags: ['Pr
       body: updateEstimatesBody,
       permission: ['workflow_config', 'edit'],
       response: { 200: EstimatesResponse, ...commonErrors },
-      detail: { summary: "Update a project's estimate kinds and time logging" },
+      detail: {
+        summary: "Update a project's estimate kinds and time logging",
+        description:
+          'Set all three at once: whether issues carry point estimates (`points`) and time ' +
+          'estimates (`time`), and whether members log time spent (`logging`). The current ' +
+          'values come with get_project. Needs the workflow_config edit permission.',
+        ...mcpTool('update_project_estimates'),
+      },
     },
   )
 

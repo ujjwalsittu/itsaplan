@@ -6,6 +6,7 @@ import { guards } from '#shared/guards';
 import { noContent } from '#shared/http';
 import { HttpError } from '#shared/lib';
 import { errors } from '#shared/responses';
+import { mcpTool } from '#mcp/generate';
 import { SCIM_BASE_URL } from '#modules/scim/resource';
 import { WorkspaceSlackSettingsBody, WorkspaceSlackSettingsResponse } from '#modules/slack/model';
 import { getWorkspaceSlackSettings, setWorkspaceSlackSettings } from '#modules/slack/service';
@@ -60,7 +61,10 @@ export const workspaceRoutes = new Elysia({ name: 'workspaces', detail: { tags: 
     response: { 200: WorkspaceListResponse, ...errors(401) },
     detail: {
       summary: 'List workspaces',
-      description: 'The workspaces you manage or hold a team in, with your standing in each.',
+      description:
+        'List the workspaces you manage or hold a team in, with your standing in each. Gives ' +
+        'the workspaceId for create_team and the workspace tools.',
+      ...mcpTool('list_workspaces'),
     },
   })
 
@@ -71,7 +75,13 @@ export const workspaceRoutes = new Elysia({ name: 'workspaces', detail: { tags: 
       workspaceManager: true,
       params: workspaceParams,
       response: { 200: WorkspaceResponse, ...errors(401, 404) },
-      detail: { summary: 'Get a workspace', description: 'A workspace you manage.' },
+      detail: {
+        summary: 'Get a workspace',
+        description:
+          'Get a workspace you manage (owner or admin) by workspaceId: its name, colour, who ' +
+          'may create teams in it, how many agent runs it allows at once, and public sharing.',
+        ...mcpTool('get_workspace'),
+      },
     },
   )
 
@@ -92,6 +102,7 @@ export const workspaceRoutes = new Elysia({ name: 'workspaces', detail: { tags: 
           'Rename or recolour a workspace you manage, or turn sharing on or off. Who creates ' +
           'teams in it, how many of its agents run at once and which teams may share are set ' +
           'by its owner only.',
+        ...mcpTool('update_workspace'),
       },
     },
   )
@@ -110,7 +121,8 @@ export const workspaceRoutes = new Elysia({ name: 'workspaces', detail: { tags: 
         summary: 'Delete a workspace',
         description:
           'Delete a workspace you own, with its teams. One whose teams hold a project or an ' +
-          'AI agent is refused until those are gone.',
+          'AI agent is refused until those are gone. Workspace owner only. Irreversible.',
+        ...mcpTool('delete_workspace'),
       },
     },
   )
@@ -127,7 +139,9 @@ export const workspaceRoutes = new Elysia({ name: 'workspaces', detail: { tags: 
       detail: {
         summary: 'Get Slack settings',
         description:
-          "Whether the workspace's projects send Slack notifications, and through which app (secrets redacted).",
+          "Whether the workspace's projects send Slack notifications, and through which app. " +
+          'Secrets are never returned, only whether each one is set. Workspace owner only.',
+        ...mcpTool('get_workspace_slack_settings'),
       },
     },
   )
@@ -143,7 +157,11 @@ export const workspaceRoutes = new Elysia({ name: 'workspaces', detail: { tags: 
       detail: {
         summary: 'Update Slack settings',
         description:
-          'Turn Slack notifications on or off for the workspace, and send them through the instance app or one of its own. A new bot token is verified with Slack before it is stored.',
+          'Turn Slack notifications on or off for the workspace, and send them through the ' +
+          'instance app (`own: false`) or one of its own (`own: true`). A secret left out keeps ' +
+          'its stored value. A new bot token is verified with Slack before it is stored. ' +
+          'Workspace owner only.',
+        ...mcpTool('update_workspace_slack_settings', { openWorldHint: true }),
       },
     },
   )
@@ -152,7 +170,11 @@ export const workspaceRoutes = new Elysia({ name: 'workspaces', detail: { tags: 
     workspaceManager: true,
     params: workspaceParams,
     response: { 200: WorkspaceManagerListResponse, ...errors(401, 404) },
-    detail: { summary: 'List workspace managers', description: 'The owner, then the admins.' },
+    detail: {
+      summary: 'List workspace managers',
+      description: 'The owner of a workspace you manage, then its admins.',
+      ...mcpTool('list_workspace_managers'),
+    },
   })
 
   .get(
@@ -166,7 +188,9 @@ export const workspaceRoutes = new Elysia({ name: 'workspaces', detail: { tags: 
       detail: {
         summary: 'List workspace admin candidates',
         description:
-          'Up to 20 people in a team of the workspace who do not manage it yet, by name.',
+          'Up to 20 people in a team of the workspace who do not manage it yet, by name. ' +
+          'Gives the userId for add_workspace_admin.',
+        ...mcpTool('list_workspace_admin_candidates'),
       },
     },
   )
@@ -185,7 +209,10 @@ export const workspaceRoutes = new Elysia({ name: 'workspaces', detail: { tags: 
       response: { 201: WorkspaceManagerListResponse, ...errors(400, 401, 403, 404, 409) },
       detail: {
         summary: 'Add a workspace admin',
-        description: 'Make a person in a team of the workspace its admin. Owner only.',
+        description:
+          'Make a person in a team of the workspace its admin. Workspace owner only. Returns ' +
+          'the managers after the change.',
+        ...mcpTool('add_workspace_admin'),
       },
     },
   )
@@ -202,7 +229,10 @@ export const workspaceRoutes = new Elysia({ name: 'workspaces', detail: { tags: 
       response: { 204: t.Void(), ...errors(401, 403, 404, 409) },
       detail: {
         summary: 'Remove a workspace admin',
-        description: 'Take the admin standing from a person. The owner cannot be removed.',
+        description:
+          'Take the admin standing from a person. The owner cannot be removed. Workspace ' +
+          'owner only.',
+        ...mcpTool('remove_workspace_admin'),
       },
     },
   )
