@@ -93,6 +93,7 @@ export const workspaceRoutes = new Elysia({ name: 'workspaces', detail: { tags: 
     },
     {
       workspaceManager: true,
+      workspaceMcp: true,
       params: workspaceParams,
       body: updateWorkspaceBody,
       response: { 200: WorkspaceResponse, ...errors(400, 401, 403, 404) },
@@ -151,6 +152,7 @@ export const workspaceRoutes = new Elysia({ name: 'workspaces', detail: { tags: 
     ({ standing, body }) => setWorkspaceSlackSettings(standing.workspaceId, body),
     {
       workspaceOwner: true,
+      workspaceMcp: true,
       params: workspaceParams,
       body: WorkspaceSlackSettingsBody,
       response: { 200: WorkspaceSlackSettingsResponse, ...errors(400, 401, 403, 404) },
@@ -204,6 +206,7 @@ export const workspaceRoutes = new Elysia({ name: 'workspaces', detail: { tags: 
     },
     {
       workspaceOwner: true,
+      workspaceMcp: true,
       params: workspaceParams,
       body: addManagerBody,
       response: { 201: WorkspaceManagerListResponse, ...errors(400, 401, 403, 404, 409) },
@@ -225,6 +228,7 @@ export const workspaceRoutes = new Elysia({ name: 'workspaces', detail: { tags: 
     },
     {
       workspaceOwner: true,
+      workspaceMcp: true,
       params: workspaceManagerParams,
       response: { 204: t.Void(), ...errors(401, 403, 404, 409) },
       detail: {

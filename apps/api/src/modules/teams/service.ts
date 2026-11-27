@@ -360,6 +360,16 @@ export async function listTeams(
 }
 
 // The team's MCP switch alone, for the guard that runs on every team-scoped MCP call.
+// Whether every team of the workspace has MCP on.
+export async function workspaceMcpEnabled(workspaceId: number): Promise<boolean> {
+  const closed = await db
+    .select({ id: team.id })
+    .from(team)
+    .where(and(eq(team.workspaceId, workspaceId), eq(team.mcpEnabled, false)))
+    .limit(1);
+  return closed.length === 0;
+}
+
 export async function teamMcpEnabled(teamId: number): Promise<boolean> {
   const [row] = await db
     .select({ mcpEnabled: team.mcpEnabled })

@@ -86,7 +86,11 @@ Each area with representative tools (the full list is in the [appendix](#appendi
   new projects (god mode). A tool call on
   a project closed to MCP is refused. A team tool (agents, skills, configured tools, roles,
   credentials) is refused while the team switch is off. A list across the projects of a team or
-  a workspace leaves out the projects closed to MCP. The switches are not tools.
+  a workspace leaves out the projects closed to MCP, and so do `search_projects`, the
+  notification tools and the chat thread lists. `update_notification_preferences` with
+  `resetProjects` clears only the projects open to MCP. `update_workspace`,
+  `update_workspace_slack_settings`, `add_workspace_admin` and `remove_workspace_admin` are
+  refused while a team of the workspace has MCP off. The switches are not tools.
 - **Agent keys.** An external agent's key acts in the agent's team only, and reaches only the
   projects the agent is attached to, on the project's default role.
 - **Permissions.** Every tool checks the same role permission as its route. A tool description
@@ -97,7 +101,9 @@ Each area with representative tools (the full list is in the [appendix](#appendi
 - **Secrets are write-only.** Tools accept credentials and tokens as input and never return them:
   integration credentials, the workspace Slack settings, team notification settings and import
   tokens come back redacted, with only whether each one is set. `get_project_git_settings`
-  returns the webhook secret as an empty string. The web app shows it.
+  returns the webhook secret as an empty string. The web app shows it. A new SMTP host in
+  `update_team_notification_settings` must come with the SMTP password, so a stored password is
+  never sent to a host it was not entered for.
 - **New secrets are returned once.** A tool that issues a new secret returns it in its own result:
   `create_ai_agent` and `regenerate_ai_agent_key` (an external agent's key),
   `rotate_ai_agent_invocation_secret` and `rotate_webhook_secret`.
@@ -112,7 +118,9 @@ Each area with representative tools (the full list is in the [appendix](#appendi
 The god mode tools (`list_instance_users`, `deactivate_instance_user`, `list_instance_teams`,
 `create_system_role` and others) are off by default.
 
-- Turn them on in god mode, General → MCP, "Admin tools for MCP". The switch is not a tool.
+- Turn them on in god mode, General → MCP, "Admin tools for MCP". The switch is not a tool,
+  and `PUT /god/mcp-settings` accepts only a browser session: an API key or an OAuth token gets
+  403.
 - They are offered only to the instance owner (god), signed in in person with a personal key or
   OAuth. An agent's key and an internal agent never get them.
 - While they are off, or for any other caller, they are not listed, `discover` does not find

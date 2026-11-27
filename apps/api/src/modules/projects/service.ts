@@ -33,6 +33,7 @@ import {
   type SQL,
 } from 'drizzle-orm';
 import { HttpError, iso } from '#shared/lib';
+import { mcpOpenProject } from '#shared/access';
 import { PROJECT_KEY_PATTERN } from './key';
 import type { Permissions } from '#shared/permissions';
 import { getProjectSetting, setProjectSetting } from '#shared/project-settings';
@@ -194,7 +195,7 @@ export async function listProjects(
 
 export function searchProjects(
   userId: string,
-  opts: Omit<ProjectListOptions, 'mcpOnly' | 'withPermissions' | 'favoritesFirst'>,
+  opts: Omit<ProjectListOptions, 'withPermissions' | 'favoritesFirst'>,
   window: { limit: number; offset: number },
 ): Promise<{ items: ProjectListItem[]; total: number }> {
   return readProjects(userId, { ...opts, favoritesFirst: true }, window);
@@ -228,7 +229,7 @@ async function readProjects(
       grantedTeams.length > 0 ? inArray(project.teamId, grantedTeams) : undefined,
     ),
     isNull(project.archivedAt),
-    opts.mcpOnly ? and(eq(project.mcpEnabled, true), eq(team.mcpEnabled, true)) : undefined,
+    opts.mcpOnly ? mcpOpenProject() : undefined,
     opts.teamId !== undefined ? eq(project.teamId, opts.teamId) : undefined,
     opts.workspaceId !== undefined ? eq(team.workspaceId, opts.workspaceId) : undefined,
     opts.ids ? inArray(project.id, opts.ids) : undefined,

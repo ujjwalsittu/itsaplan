@@ -88,6 +88,16 @@ function mergeSecret(current: string, next: string | undefined): string {
   return next && next.length > 0 ? next : current;
 }
 
+// The SMTP password is sent to the SMTP host. A new host has to come with the password,
+// or someone who may edit the settings but never read the password could send it to a
+// host of their own.
+function assertPasswordResent(current: NotificationConfig, patch: NotificationSettingsPatch) {
+  if (!patch.smtp || patch.smtp.password || current.smtp.password.length === 0) return;
+  if (patch.smtp.host.trim() !== current.smtp.host) {
+    throw new HttpError(400, 'Enter the SMTP password again to change the host');
+  }
+}
+
 // Applies a partial patch over the stored (or default) config, preserving
 // unchanged secrets.
 function applyPatch(
@@ -159,6 +169,7 @@ export async function setNotificationSettings(
   patch: NotificationSettingsPatch,
 ): Promise<NotificationSettingsDto> {
   const current = (await readNotificationConfig(teamId)) ?? defaultNotificationConfig();
+  assertPasswordResent(current, patch);
   const next = applyPatch(current, patch);
   assertSendable(next);
   const redacted = toDto(next);

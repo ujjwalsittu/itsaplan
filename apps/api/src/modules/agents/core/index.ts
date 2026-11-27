@@ -81,7 +81,7 @@ import {
   ownsChatThread,
 } from './runtime/memory';
 import { addFavorite, removeFavorite } from '../chat-favorites';
-import { listThreads } from '../chat-history';
+import { listThreads, reachesInternalThread, threadReach } from '../chat-history';
 import { isOwnChatThread } from './runtime/thread-ids';
 import {
   getThreadMessages as getExternalThreadMessages,
@@ -135,6 +135,18 @@ function threadStore(kind: AgentKind) {
         remove: deleteChatThread,
         owns: ownsChatThread,
       };
+}
+
+// An internal thread held in a project the request does not reach is answered like one
+// that does not exist.
+async function assertThreadReach(
+  kind: AgentKind,
+  threadId: string,
+  headers: Headers,
+): Promise<void> {
+  if (kind === 'internal' && !(await reachesInternalThread(threadId, threadReach(headers)))) {
+    throw new HttpError(404, 'Thread not found');
+  }
 }
 
 const DEFAULT_ANALYTICS_DAYS = 30;
@@ -625,8 +637,13 @@ export const aiAgentRoutes = new Elysia({ name: 'ai-agents', detail: { tags: ['A
   // conversations. `q` searches them and `favorites` returns the starred ones instead.
   .get(
     '/projects/:projectKey/ai-agents/threads',
-    async ({ project, query, user }) =>
-      listThreads(requireUser(user).id, await listProjectAgents(project.id), query),
+    async ({ project, query, user, request }) =>
+      listThreads(
+        requireUser(user).id,
+        await listProjectAgents(project.id),
+        query,
+        threadReach(request.headers),
+      ),
     {
       query: threadListQuery,
       permission: ['ai_agents', 'read'],
@@ -644,11 +661,11 @@ export const aiAgentRoutes = new Elysia({ name: 'ai-agents', detail: { tags: ['A
   // The same with one agent.
   .get(
     '/projects/:projectKey/ai-agents/:agentId/threads',
-    async ({ params, project, query, user }) => {
+    async ({ params, project, query, user, request }) => {
       const caller = requireUser(user);
       const agent = await getAgentInProject(params.agentId, project.id);
       if (!agent) throw new HttpError(404, 'Agent not found');
-      return listThreads(caller.id, [agent], query);
+      return listThreads(caller.id, [agent], query, threadReach(request.headers));
     },
     {
       params: projectAgentParams,
@@ -670,10 +687,11 @@ export const aiAgentRoutes = new Elysia({ name: 'ai-agents', detail: { tags: ['A
   // with this agent is a 404.
   .put(
     '/projects/:projectKey/ai-agents/:agentId/threads/:threadId/favorite',
-    async ({ params, project, user }) => {
+    async ({ params, project, user, request }) => {
       const caller = requireUser(user);
       const agent = await getAgentInProject(params.agentId, project.id);
       if (!agent) throw new HttpError(404, 'Agent not found');
+      await assertThreadReach(agent.kind, params.threadId, request.headers);
       if (!(await threadStore(agent.kind).owns(params.threadId, caller.id, params.agentId)))
         throw new HttpError(404, 'Thread not found');
       await addFavorite(caller.id, params.agentId, params.threadId);
@@ -694,10 +712,11 @@ export const aiAgentRoutes = new Elysia({ name: 'ai-agents', detail: { tags: ['A
 
   .delete(
     '/projects/:projectKey/ai-agents/:agentId/threads/:threadId/favorite',
-    async ({ params, project, user }) => {
+    async ({ params, project, user, request }) => {
       const caller = requireUser(user);
       const agent = await getAgentInProject(params.agentId, project.id);
       if (!agent) throw new HttpError(404, 'Agent not found');
+      await assertThreadReach(agent.kind, params.threadId, request.headers);
       if (!(await threadStore(agent.kind).owns(params.threadId, caller.id, params.agentId)))
         throw new HttpError(404, 'Thread not found');
       await removeFavorite(caller.id, params.threadId);
@@ -719,10 +738,11 @@ export const aiAgentRoutes = new Elysia({ name: 'ai-agents', detail: { tags: ['A
   // in the UI. 404 when the thread does not exist or is not owned by the caller.
   .get(
     '/projects/:projectKey/ai-agents/:agentId/threads/:threadId/messages',
-    async ({ params, project, query, user }) => {
+    async ({ params, project, query, user, request }) => {
       const caller = requireUser(user);
       const agent = await getAgentInProject(params.agentId, project.id);
       if (!agent) throw new HttpError(404, 'Agent not found');
+      await assertThreadReach(agent.kind, params.threadId, request.headers);
       const messages = await threadStore(agent.kind).messages(
         params.threadId,
         caller.id,
@@ -750,10 +770,11 @@ export const aiAgentRoutes = new Elysia({ name: 'ai-agents', detail: { tags: ['A
   // thread owned by another user is a 404.
   .patch(
     '/projects/:projectKey/ai-agents/:agentId/threads/:threadId',
-    async ({ params, project, body, user }) => {
+    async ({ params, project, body, user, request }) => {
       const caller = requireUser(user);
       const agent = await getAgentInProject(params.agentId, project.id);
       if (!agent) throw new HttpError(404, 'Agent not found');
+      await assertThreadReach(agent.kind, params.threadId, request.headers);
       const renamed = await threadStore(agent.kind).rename(params.threadId, caller.id, body.title);
       if (!renamed) throw new HttpError(404, 'Thread not found');
       return noContent();
@@ -775,10 +796,11 @@ export const aiAgentRoutes = new Elysia({ name: 'ai-agents', detail: { tags: ['A
   // reading it: a thread owned by another user is a 404.
   .delete(
     '/projects/:projectKey/ai-agents/:agentId/threads/:threadId',
-    async ({ params, project, user }) => {
+    async ({ params, project, user, request }) => {
       const caller = requireUser(user);
       const agent = await getAgentInProject(params.agentId, project.id);
       if (!agent) throw new HttpError(404, 'Agent not found');
+      await assertThreadReach(agent.kind, params.threadId, request.headers);
       const deleted = await threadStore(agent.kind).remove(params.threadId, caller.id);
       if (!deleted) throw new HttpError(404, 'Thread not found');
       return noContent();

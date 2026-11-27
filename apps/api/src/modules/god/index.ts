@@ -23,6 +23,7 @@ import { hasConfiguredEmailProvider, getJobSettings, getStorageSettings } from '
 import { hasEmailProvider } from '@repo/mailer';
 import { authContext } from '#shared/auth-context';
 import { requireGod } from '#shared/access';
+import { requireBrowserSession } from '#shared/mcp-request';
 import { HttpError, rethrowDuplicate } from '#shared/lib';
 import { accessErrors, commonErrors, errors } from '#shared/responses';
 import { paginate } from '#shared/pagination';
@@ -625,7 +626,8 @@ export const godRoutes = new Elysia({ name: 'god', detail: { tags: ['God'] } })
     },
   })
 
-  // Not an MCP tool: an agent must not be able to turn on its own admin tools.
+  // Neither route is an MCP tool. The write also refuses an API key, so a key holder
+  // cannot turn the admin tools on for their own clients.
   .get('/god/mcp-settings', () => getMcpSettings(), {
     response: { 200: McpSettingsSchema, ...errors(401, 403) },
     detail: {
@@ -634,16 +636,24 @@ export const godRoutes = new Elysia({ name: 'god', detail: { tags: ['God'] } })
     },
   })
 
-  .put('/god/mcp-settings', ({ body }) => setMcpSettings(body), {
-    body: McpSettingsSchema,
-    response: { 200: McpSettingsSchema, ...errors(400, 401, 403) },
-    detail: {
-      summary: 'Update the MCP settings',
-      description:
-        "Set whether the instance owner's MCP clients get the instance admin tools: the user, " +
-        'project, team and system role administration of god mode.',
+  .put(
+    '/god/mcp-settings',
+    ({ body, request }) => {
+      requireBrowserSession(request, 'The MCP settings are changed from a browser session');
+      return setMcpSettings(body);
     },
-  })
+    {
+      body: McpSettingsSchema,
+      response: { 200: McpSettingsSchema, ...errors(400, 401, 403) },
+      detail: {
+        summary: 'Update the MCP settings',
+        description:
+          "Set whether the instance owner's MCP clients get the instance admin tools: the " +
+          'user, project, team and system role administration of god mode. Only from a ' +
+          'browser session: an API key or an OAuth token is refused with 403.',
+      },
+    },
+  )
 
   .get('/god/hotkey-settings', () => getHotkeySettings(), {
     response: { 200: HotkeyCombosSchema, ...errors(401, 403) },

@@ -25,7 +25,12 @@ import {
   sql,
   type AnyColumn,
 } from 'drizzle-orm';
-import { getProjectAccess, getTeamAccess, readableProjectIds } from '#shared/access';
+import {
+  getProjectAccess,
+  getTeamAccess,
+  mcpOpenProject,
+  readableProjectIds,
+} from '#shared/access';
 import { getProjectTeamId } from '#modules/projects/service';
 import { boundProjectId, isMcpRequest } from '#shared/mcp-request';
 import type { ProjectGrant } from '#shared/workspace-roles';
@@ -363,7 +368,7 @@ export async function scopeProjectIds(
     .where(
       and(
         'teamId' in scope ? eq(team.id, scope.teamId) : eq(team.workspaceId, scope.workspaceId),
-        mcpOnly ? and(eq(project.mcpEnabled, true), eq(team.mcpEnabled, true)) : undefined,
+        mcpOnly ? mcpOpenProject() : undefined,
       ),
     );
   return rows.map((row) => row.id);

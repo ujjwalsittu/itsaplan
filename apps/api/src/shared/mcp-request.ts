@@ -1,3 +1,5 @@
+import { HttpError } from './lib';
+
 // Marks a request as originating from an MCP tool call. The MCP endpoint runs each
 // tool as an in-process loopback request against the real route (see
 // mcp/dispatch.ts); it sets this header so access guards can tell an MCP call from
@@ -42,4 +44,16 @@ export function setMcpClientRequest(request: Request, client: Request): void {
 
 export function getMcpClientRequest(request: Request): Request | undefined {
   return clientRequests.get(request);
+}
+
+// For a setting only the person may change, signed in through the browser: an API key or
+// an agent's OAuth token must not widen what agents reach.
+export function requireBrowserSession(request: Request, message: string): void {
+  if (
+    request.headers.get('authorization') ||
+    request.headers.get('x-api-key') ||
+    getMcpOAuthToken(request)
+  ) {
+    throw new HttpError(403, message);
+  }
 }

@@ -19,7 +19,7 @@ import {
 } from './access';
 import type { ProjectFeature } from './features';
 import { getProjectById, type ProjectRow } from '#modules/projects/service';
-import { runsTeam, teamMcpEnabled } from '#modules/teams/service';
+import { runsTeam, teamMcpEnabled, workspaceMcpEnabled } from '#modules/teams/service';
 import { requireWorkspaceManager } from '#modules/workspaces/service';
 import { boundProjectId, isMcpRequest } from './mcp-request';
 import { HttpError } from './lib';
@@ -373,6 +373,21 @@ export const guards = new Elysia({ name: 'guards' }).use(authContext).macro({
         if (standing.role !== 'owner')
           throw new HttpError(403, 'Only the workspace owner can do this');
         return { standing };
+      },
+    };
+  },
+
+  // A change to the workspace reaches every team in it, so an MCP call needs MCP on in each.
+  // Set after workspaceManager or workspaceOwner, which settle who the caller is first.
+  workspaceMcp(_enabled: boolean) {
+    return {
+      async resolve({ params, request }) {
+        if (!isMcpRequest(request.headers)) return {};
+        const workspaceId = Number((params as WorkspaceIdParams).workspaceId);
+        if (!(await workspaceMcpEnabled(workspaceId))) {
+          throw new HttpError(403, 'MCP is disabled for a team of this workspace');
+        }
+        return {};
       },
     };
   },

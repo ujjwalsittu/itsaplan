@@ -1,6 +1,8 @@
 import { db } from '@repo/db';
 import { sql, type SQL } from 'drizzle-orm';
 import { likePattern } from '#shared/lib';
+import { mcpOpenProjectIds } from '#shared/access';
+import { boundProjectId, isMcpRequest } from '#shared/mcp-request';
 import { toIso } from './core/helpers/dates';
 import { getStore } from './core/runtime/store';
 import { contextField, readContextSizes } from './chat-usage';
@@ -100,11 +102,48 @@ const externalThreads = (userId: string, agentIds: number[]): ThreadStore => ({
     WHERE msg.thread_id = t.id AND msg.content ILIKE ${likePattern(term)}`,
 });
 
+// Which internal threads a request reaches by the project each was held in: an MCP call
+// only those of projects open to MCP clients, a request bound to a project only that
+// project's. An external agent's thread names no project; the team's MCP switch covers it.
+export interface ThreadReach {
+  mcpOnly: boolean;
+  projectId: number | null;
+}
+
+export function threadReach(headers: Headers): ThreadReach {
+  return { mcpOnly: isMcpRequest(headers), projectId: boundProjectId(headers) };
+}
+
+function reachCondition(reach: ThreadReach): SQL {
+  const projectId = sql`(metadata->>'projectId')::int`;
+  return sql.join(
+    [
+      sql`true`,
+      ...(reach.mcpOnly ? [sql`${projectId} IN (${mcpOpenProjectIds()})`] : []),
+      ...(reach.projectId != null ? [sql`${projectId} = ${reach.projectId}`] : []),
+    ],
+    sql` AND `,
+  );
+}
+
+// Whether the request reaches the caller's internal thread.
+export async function reachesInternalThread(
+  threadId: string,
+  reach: ThreadReach,
+): Promise<boolean> {
+  if (!reach.mcpOnly && reach.projectId == null) return true;
+  await getStore().init();
+  const rows = await readRows(
+    sql`SELECT id FROM mastra_threads WHERE id = ${threadId} AND ${reachCondition(reach)}`,
+  );
+  return rows.length > 0;
+}
+
 // A thread is bound to its agent through the metadata written when it was created, and
 // 'chat' is what tells a conversation apart from an autonomous run's thread. A message is
 // stored as JSON, so its text parts are taken out one by one: matching the whole document
 // would also match the arguments and the result of a tool call.
-const internalThreads = (userId: string, agentIds: number[]): ThreadStore => ({
+const internalThreads = (userId: string, agentIds: number[], reach: ThreadReach): ThreadStore => ({
   threads: sql`
     SELECT id, (metadata->>'agentId')::int AS "agentId", title, NULL::text AS "cliSessionId",
            coalesce("createdAtZ", "createdAt" AT TIME ZONE 'UTC') AS "createdAt",
@@ -112,7 +151,8 @@ const internalThreads = (userId: string, agentIds: number[]): ThreadStore => ({
     FROM mastra_threads
     WHERE "resourceId" = ${userId}
       AND metadata->>'kind' = 'chat'
-      AND metadata->>'agentId' IN (${sqlList(agentIds.map(String))})`,
+      AND metadata->>'agentId' IN (${sqlList(agentIds.map(String))})
+      AND ${reachCondition(reach)}`,
   hit: (term) => sql`
     SELECT bool_or(msg.role = 'user') AS user_match,
            (array_agg(${snippetOf(sql`part->>'text'`, term)} ORDER BY msg."createdAt" DESC))[1]
@@ -130,6 +170,7 @@ export async function listThreads(
   userId: string,
   agents: { id: number; kind: AgentKind }[],
   { page = 0, q, favorites = false }: ThreadListOpts = {},
+  reach: ThreadReach = { mcpOnly: false, projectId: null },
 ): Promise<ChatThreadPage> {
   const idsOf = (kind: AgentKind) =>
     agents.filter((agent) => agent.kind === kind).map((agent) => agent.id);
@@ -140,7 +181,7 @@ export async function listThreads(
   if (internal.length > 0) {
     // Raw SQL skips Mastra's lazy init: an instance whose agents never ran has no tables.
     await getStore().init();
-    stores.push(internalThreads(userId, internal));
+    stores.push(internalThreads(userId, internal, reach));
   }
   if (stores.length === 0) return { items: [], nextPage: null };
 

@@ -435,6 +435,21 @@ export function reachedProjectIds(userId: string, grantedTeams: number[]): SQLWr
   );
 }
 
+// A project is open to MCP clients while its own switch and its team's are on. The query
+// must join `team` on the project.
+export function mcpOpenProject() {
+  return and(eq(project.mcpEnabled, true), eq(team.mcpEnabled, true));
+}
+
+// The ids of the projects open to MCP clients, for a filter on another table's project id.
+export function mcpOpenProjectIds() {
+  return db
+    .select({ id: project.id })
+    .from(project)
+    .innerJoin(team, eq(team.id, project.teamId))
+    .where(mcpOpenProject());
+}
+
 // Every project the user reaches, as a member or by a grant, where their access holds each
 // permission. mcpOnly keeps the projects open to MCP clients. A caller that already read
 // the user's grants passes them.
@@ -465,7 +480,7 @@ export async function readableProjectIds(
     .where(
       and(
         opts.includeArchived ? undefined : isNull(project.archivedAt),
-        opts.mcpOnly ? and(eq(project.mcpEnabled, true), eq(team.mcpEnabled, true)) : undefined,
+        opts.mcpOnly ? mcpOpenProject() : undefined,
         inArray(project.id, reachedProjectIds(userId, [...grants.keys()])),
       ),
     );

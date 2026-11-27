@@ -8,6 +8,7 @@ import {
 } from '@repo/db';
 import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { HttpError } from '#shared/lib';
+import { mcpOpenProjectIds } from '#shared/access';
 import { slackAppsByWorkspace } from '#modules/slack/service';
 
 // A user's own notification preferences: for each event type, whether they want it in the
@@ -146,20 +147,8 @@ const defaultColumns = {
 };
 
 // The defaults and every project the user is a member of, hidden ones included: those
-// notify too. An archived project sends nothing.
-// The projects open to MCP clients: their own switch and their team's are on.
-function mcpOpen() {
-  return inArray(
-    project.id,
-    db
-      .select({ id: project.id })
-      .from(project)
-      .innerJoin(team, eq(team.id, project.teamId))
-      .where(and(eq(project.mcpEnabled, true), eq(team.mcpEnabled, true))),
-  );
-}
-
-// mcpOnly leaves out the projects closed to MCP clients.
+// notify too. An archived project sends nothing. mcpOnly leaves out the projects closed
+// to MCP clients.
 export async function getAccountPreferences(
   userId: string,
   mcpOnly = false,
@@ -192,7 +181,7 @@ export async function getAccountPreferences(
         and(
           eq(projectMember.userId, userId),
           isNull(project.archivedAt),
-          mcpOnly ? mcpOpen() : undefined,
+          mcpOnly ? inArray(project.id, mcpOpenProjectIds()) : undefined,
         ),
       )
       .orderBy(sql`lower(${team.name})`, team.id, sql`lower(${project.name})`, project.id),
@@ -211,7 +200,8 @@ export async function getAccountPreferences(
 }
 
 // Replaces the defaults and the settings of the listed projects, all or nothing. mcpOnly
-// refuses a listed project closed to MCP clients.
+// refuses a listed project closed to MCP clients, and resetProjects then clears only the
+// projects open to them.
 export async function updateAccountPreferences(
   userId: string,
   { defaults, resetProjects, projects = [] }: AccountNotificationPreferencesInput,
@@ -231,7 +221,7 @@ export async function updateAccountPreferences(
             eq(projectMember.userId, userId),
             inArray(projectMember.projectId, projectIds),
             isNull(project.archivedAt),
-            mcpOnly ? mcpOpen() : undefined,
+            mcpOnly ? inArray(project.id, mcpOpenProjectIds()) : undefined,
           ),
         );
       if (memberships.length < projectIds.length) {
@@ -294,7 +284,14 @@ export async function updateAccountPreferences(
     if (resetProjects) {
       await tx
         .delete(userNotificationPreference)
-        .where(eq(userNotificationPreference.userId, userId));
+        .where(
+          and(
+            eq(userNotificationPreference.userId, userId),
+            mcpOnly
+              ? inArray(userNotificationPreference.projectId, mcpOpenProjectIds())
+              : undefined,
+          ),
+        );
     }
     if (following.length > 0) {
       await tx

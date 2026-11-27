@@ -78,11 +78,12 @@ export const projectRoutes = new Elysia({ name: 'projects', detail: { tags: ['Pr
 
   .get(
     '/projects/search',
-    ({ user, query }) =>
+    ({ user, request, query }) =>
       paginate(query, (window) =>
         searchProjects(
           requireUser(user).id,
           {
+            mcpOnly: isMcpRequest(request.headers),
             q: query.q,
             sort: query.sort,
             teamId: query.teamId,

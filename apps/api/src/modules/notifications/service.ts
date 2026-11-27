@@ -6,7 +6,6 @@ import {
   issue,
   issueActivity,
   project,
-  team,
   projectColumn,
   projectDocument,
   projectUpdate,
@@ -17,6 +16,7 @@ import { addedMentionHandles, resolveMentionHandles, type MentionedUsers } from 
 import { autoWatchIssue, isEligibleIssueWatcher, watcherUserIds } from '#modules/issues/watchers';
 import { mentionReach } from '#modules/mentions/service';
 import { iso } from '#shared/lib';
+import { mcpOpenProjectIds } from '#shared/access';
 import { enqueueOutbound } from './outbound';
 import { getPreferencesForUsers } from '#modules/notification-preferences/service';
 import { documentVisibleTo } from '#modules/documents/access';
@@ -450,14 +450,7 @@ export interface NotificationFilters {
 }
 
 function mcpReachable() {
-  return inArray(
-    notification.projectId,
-    db
-      .select({ id: project.id })
-      .from(project)
-      .innerJoin(team, eq(team.id, project.teamId))
-      .where(and(eq(project.mcpEnabled, true), eq(team.mcpEnabled, true))),
-  );
+  return inArray(notification.projectId, mcpOpenProjectIds());
 }
 
 function notificationConditions(userId: string, f: NotificationFilters) {

@@ -70,6 +70,23 @@ describe('notification settings', () => {
     expect(again.data?.smtp.hasPassword).toBe(true);
   });
 
+  it('refuses a new host without the stored password sent again', async () => {
+    const { api, teamId } = await ownedTeam();
+    const credentials = { ...smtp, username: 'mailer@example.com', password: 'secret' };
+    const settings = api.teams({ teamId })['notification-settings'];
+    await settings.put({ smtp: credentials });
+
+    const moved = await settings.put({
+      smtp: { ...credentials, host: 'smtp.other.example', password: '' },
+    });
+    expect(moved.status).toBe(400);
+    expect((await settings.get()).data?.smtp.host).toBe('smtp.example.com');
+
+    const resent = await settings.put({ smtp: { ...credentials, host: 'smtp.other.example' } });
+    expect(resent.status).toBe(200);
+    expect(resent.data?.smtp.host).toBe('smtp.other.example');
+  });
+
   it('stores a provider that can send', async () => {
     const { api, teamId } = await ownedTeam();
 
