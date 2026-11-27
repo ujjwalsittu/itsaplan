@@ -6,7 +6,25 @@ import { authContext } from '#shared/auth-context';
 import { readableProjectIds, requireUser } from '#shared/access';
 import { boundProjectId, isMcpRequest } from '#shared/mcp-request';
 import { accessErrors, commonErrors, errors } from '#shared/responses';
-import { BlockedRowResponse, WaitingResponse, issueIdParams, setWaitingBody } from './model';
+import {
+  BlockedRowResponse,
+  DecisionResponse,
+  WaitingResponse,
+  answerDecisionBody,
+  askDecisionBody,
+  decisionIdParams,
+  decisionListQuery,
+  issueIdParams,
+  setWaitingBody,
+} from './model';
+import {
+  answerDecision,
+  askDecision,
+  getDecisionProjectId,
+  listIssueDecisions,
+  listMyDecisions,
+  withdrawDecision,
+} from './decisions';
 import { clearWaiting, getIssueProjectId, getWaiting, setWaiting } from './waiting';
 import { blockedIssues } from './blocked';
 
@@ -19,6 +37,9 @@ export const supervisionRoutes = new Elysia({
   .macro({
     issueGuard: entityGuard('work_items', 'Issue not found', (p) =>
       getIssueProjectId(Number(p.issueId)),
+    ),
+    decisionGuard: entityGuard('work_items', 'Decision not found', (p) =>
+      getDecisionProjectId(Number(p.decisionId)),
     ),
   })
 
@@ -95,6 +116,112 @@ export const supervisionRoutes = new Elysia({
           'progress. Each row lists its reasons. In an agent run, lists only the run’s project.',
         ...requiresPermission(['work_items', 'read']),
         ...mcpTool('list_blocked_issues'),
+      },
+    },
+  )
+
+  .get(
+    '/issues/:issueId/decisions',
+    ({ params, query }) => listIssueDecisions(params.issueId, query.status),
+    {
+      params: issueIdParams,
+      query: decisionListQuery,
+      issueGuard: 'read',
+      response: { 200: t.Array(DecisionResponse), ...commonErrors },
+      detail: {
+        summary: 'List the decisions asked on an issue',
+        description: 'The decision requests of an issue, newest first. Filter by status.',
+        ...mcpTool('list_issue_decisions'),
+      },
+    },
+  )
+
+  .post(
+    '/issues/:issueId/decisions',
+    async ({ params, body, user, projectId, set }) => {
+      const decision = await askDecision({
+        issueId: params.issueId,
+        projectId,
+        askedByUserId: requireUser(user).id,
+        askedUserId: body.askedUserId,
+        question: body.question,
+        options: body.options,
+      });
+      set.status = 201;
+      return decision;
+    },
+    {
+      params: issueIdParams,
+      body: askDecisionBody,
+      issueGuard: 'edit',
+      response: { 201: DecisionResponse, ...commonErrors },
+      detail: {
+        summary: 'Ask a member for a decision',
+        description:
+          'Ask a human member of the project a question the issue needs answered. With options ' +
+          'the answer must be one of them; without, it is free text. The member is notified.',
+        ...mcpTool('ask_decision'),
+      },
+    },
+  )
+
+  .post(
+    '/decisions/:decisionId/answer',
+    ({ params, body, user }) =>
+      answerDecision(params.decisionId, requireUser(user).id, body.answer),
+    {
+      params: decisionIdParams,
+      body: answerDecisionBody,
+      decisionGuard: 'read',
+      response: { 200: DecisionResponse, ...commonErrors, ...errors(409) },
+      detail: {
+        summary: 'Answer a decision',
+        description:
+          'Only the asked member can answer, once. The answer is posted as a comment on the issue.',
+        ...mcpTool('answer_decision'),
+      },
+    },
+  )
+
+  .post(
+    '/decisions/:decisionId/withdraw',
+    ({ params, user }) => withdrawDecision(params.decisionId, requireUser(user).id),
+    {
+      params: decisionIdParams,
+      decisionGuard: 'read',
+      response: { 200: DecisionResponse, ...accessErrors, ...errors(409) },
+      detail: {
+        summary: 'Withdraw a decision',
+        description: 'The asker or the asked member withdraws an open decision.',
+        ...mcpTool('withdraw_decision'),
+      },
+    },
+  )
+
+  .get(
+    '/decisions',
+    async ({ user, request, query }) => {
+      const userId = requireUser(user).id;
+      const ids = await readableProjectIds(userId, [['work_items', 'read']], {
+        mcpOnly: isMcpRequest(request.headers),
+      });
+      const bound = boundProjectId(request.headers);
+      return listMyDecisions(
+        userId,
+        ids.filter((id) => bound == null || id === bound),
+        query.status,
+      );
+    },
+    {
+      query: decisionListQuery,
+      response: { 200: t.Array(DecisionResponse), ...errors(400, 401) },
+      detail: {
+        summary: 'List decisions asked of you',
+        description:
+          'Decision requests asked of you in projects you can read, newest first. Open ones by ' +
+          'default. In an agent run, lists only the run’s project.',
+        ...requiresPermission(['work_items', 'read']),
+        ...mcpTool('list_my_decisions'),
       },
     },
   );

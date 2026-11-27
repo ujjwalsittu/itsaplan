@@ -27,6 +27,9 @@ const EVENT_SHAPE: Record<WebhookEventType, EventShape> = {
   'comment.updated': { action: 'update', type: 'Comment' },
   'comment.deleted': { action: 'remove', type: 'Comment' },
   'agent_run.finished': { action: 'update', type: 'AgentRun' },
+  'decision.created': { action: 'create', type: 'Decision' },
+  'decision.answered': { action: 'update', type: 'Decision' },
+  'decision.withdrawn': { action: 'update', type: 'Decision' },
 };
 
 // Who caused the event. An agent acts through its own bot user, so a user id is an

@@ -3,6 +3,7 @@ import {
   notificationDelivery,
   issue,
   issueActivity,
+  decisionRequest,
   documentComment,
   project,
   projectDocument,
@@ -25,6 +26,7 @@ import { getPushSubscriptionIds } from '#modules/push/service';
 import { escapeHtml } from '#shared/lib';
 import { commentUrl, documentUrl, issueUrl, teamRef } from '#modules/teams/ref';
 import type { NotificationType, NewNotificationRow } from './service';
+import type { EventToggles } from '#modules/notification-preferences/service';
 
 // Outbound notification delivery: turns the inbox notification rows produced by an
 // issue or document event into notification_delivery outbox rows. Delivery is per
@@ -74,7 +76,10 @@ async function readStateChange(activityId: number): Promise<StateChange | null> 
   return { from, to };
 }
 
-const EMAIL_TEMPLATE: Record<NotificationType, CoreEmailKey> = {
+// A decision request has no email, Telegram or push copy: it goes to the inbox and Slack.
+type EmailedType = Exclude<NotificationType, 'decision'>;
+
+const EMAIL_TEMPLATE: Record<EmailedType, CoreEmailKey> = {
   assigned: 'assigned',
   mentioned: 'mentioned',
   commented: 'commented',
@@ -104,6 +109,8 @@ function eventAction(
         : `Status changed by ${actor}`;
     case 'reacted':
       return `${actor} reacted to your comment with ${emoji}`;
+    case 'decision':
+      return `Decision requested by ${actor}`;
   }
 }
 
@@ -113,6 +120,7 @@ const EVENT_EMOJI: Record<NotificationType, string> = {
   commented: '💬',
   state_changed: '🔄',
   reacted: '🙂',
+  decision: '🗳️',
 };
 
 // Telegram copy. Rendered as HTML (parse_mode HTML) with the issue reference as a
@@ -194,6 +202,35 @@ function slackPayload(
   };
 }
 
+const SLACK_BUTTON_MAX = 75;
+
+// The decision as a Slack message: the question, then a button for each option, or a link
+// to the issue when the answer is free text. A button answers through its action_id.
+function decisionSlackPayload(
+  decisionId: number,
+  label: string,
+  title: string,
+  url: string | undefined,
+  question: string,
+  options: string[],
+): DeliveryPayload {
+  const subject = escapeMrkdwn(`${label} ${title}`);
+  const mrkdwn = `Decision needed on ${url ? `<${url}|${subject}>` : subject}\n${escapeMrkdwn(question)}`;
+  const buttons = options.length
+    ? options.map((option, index) => ({
+        type: 'button',
+        text: { type: 'plain_text', text: [...option].slice(0, SLACK_BUTTON_MAX).join('') },
+        action_id: `decision:${decisionId}:${index}`,
+        value: String(index),
+      }))
+    : url
+      ? [{ type: 'button', text: { type: 'plain_text', text: "Answer in It's a Plan" }, url }]
+      : [];
+  const blocks: unknown[] = [{ type: 'section', text: { type: 'mrkdwn', text: mrkdwn } }];
+  if (buttons.length > 0) blocks.push({ type: 'actions', elements: buttons });
+  return { text: `Decision needed on ${label} ${title}\n${question}`, mrkdwn, blocks, url };
+}
+
 // Push copy: the issue or the document as the title, what happened as the body. The tag
 // names the inbox item as the in-page desktop notification's tag does, so a second push
 // for the same item replaces the first.
@@ -207,7 +244,7 @@ function pushPayload(
 }
 
 interface Messages {
-  email: (type: NotificationType, locale: Locale) => Promise<DeliveryPayload>;
+  email: (type: EmailedType, locale: Locale) => Promise<DeliveryPayload>;
   telegram: (type: NotificationType) => DeliveryPayload;
   slack: (type: NotificationType) => DeliveryPayload;
   push: (type: NotificationType, notificationId: number) => DeliveryPayload;
@@ -273,6 +310,13 @@ async function composeMessages(
   const stateChange = statusActivityId != null ? await readStateChange(statusActivityId) : null;
   // A reaction is one event with one row.
   const emoji = first.reactionEmoji ?? '';
+  const [decisionRow] =
+    first.decisionId != null
+      ? await db
+          .select({ question: decisionRequest.question, options: decisionRequest.options })
+          .from(decisionRequest)
+          .where(eq(decisionRequest.id, first.decisionId))
+      : [];
   // The comment the event is about: the new one, the one that mentions, or the one reacted to.
   const [commentRow] =
     commentId != null
@@ -302,14 +346,23 @@ async function composeMessages(
         url,
       ),
     slack: (type) =>
-      slackPayload(
-        EVENT_EMOJI[type],
-        issueKey,
-        issueRow.title,
-        eventAction(type, actor, stateChange, emoji),
-        url,
-        commentRow?.body ?? null,
-      ),
+      type === 'decision' && decisionRow && first.decisionId != null
+        ? decisionSlackPayload(
+            first.decisionId,
+            issueKey,
+            issueRow.title,
+            url,
+            decisionRow.question,
+            decisionRow.options,
+          )
+        : slackPayload(
+            EVENT_EMOJI[type],
+            issueKey,
+            issueRow.title,
+            eventAction(type, actor, stateChange, emoji),
+            url,
+            commentRow?.body ?? null,
+          ),
     push: (type, notificationId) =>
       pushPayload(
         `${issueKey} ${issueRow.title}`,
@@ -395,7 +448,7 @@ export async function enqueueOutbound(
 
   // Everyone told the same thing in one language gets the same email, composed once.
   const emails = new Map<string, Promise<DeliveryPayload>>();
-  const emailFor = (type: NotificationType, locale: Locale) => {
+  const emailFor = (type: EmailedType, locale: Locale) => {
     const key = `${type}:${locale}`;
     const email = emails.get(key) ?? messages.email(type, locale);
     emails.set(key, email);
@@ -406,17 +459,20 @@ export async function enqueueOutbound(
   for (const n of notifications) {
     const prefs = prefsByUser.get(n.userId);
     const email = emailById.get(n.userId);
-    if (!prefs || !email) continue; // not opted in, or deactivated
+    // A decision is not a preference key: Slack always gets it, the other channels never.
+    const type = n.type === 'decision' ? null : n.type;
+    if ((!prefs && type) || !email) continue; // not opted in, or deactivated
+    const wants = (events: EventToggles | undefined) => Boolean(type && events?.[type]);
 
-    if (emailEnabled && prefs.emailEvents[n.type]) {
+    if (emailEnabled && type && wants(prefs?.emailEvents)) {
       out.push({
         projectId,
         channel: 'email',
         recipient: email,
-        payload: await emailFor(n.type, localeByUser.get(n.userId) ?? DEFAULT_LOCALE),
+        payload: await emailFor(type, localeByUser.get(n.userId) ?? DEFAULT_LOCALE),
       });
     }
-    if (telegramEnabled && prefs.telegramEvents[n.type]) {
+    if (telegramEnabled && wants(prefs?.telegramEvents)) {
       // No linked Telegram account means nowhere to send; the member sees the prompt
       // to link one in their notification settings.
       const chatId = chatIdByUser.get(n.userId);
@@ -429,7 +485,7 @@ export async function enqueueOutbound(
         });
       }
     }
-    if (slackApp && prefs.slackEvents[n.type]) {
+    if (slackApp && (!type || wants(prefs?.slackEvents))) {
       // No connected account in that Slack workspace means nowhere to send; the member
       // sees the prompt to connect one in their notification settings.
       const slackUserId = slackIdByUser.get(n.userId);
@@ -442,7 +498,7 @@ export async function enqueueOutbound(
         });
       }
     }
-    if (vapid && prefs.pushEvents[n.type]) {
+    if (vapid && wants(prefs?.pushEvents)) {
       // One row per browser, so a retry or a failure stays with that browser.
       for (const subscriptionId of pushByUser.get(n.userId) ?? []) {
         out.push({

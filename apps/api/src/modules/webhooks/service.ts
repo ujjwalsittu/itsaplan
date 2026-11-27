@@ -35,6 +35,11 @@ export const WEBHOOK_EVENT_TYPES = [
   // A run of an agent in the project ended: success, failed or canceled. Its payload is
   // the run (modules/agents/core/run-finished.ts).
   'agent_run.finished',
+  // A decision request was asked, answered or withdrawn. The payload names the decision and
+  // its status, never the question or the answer.
+  'decision.created',
+  'decision.answered',
+  'decision.withdrawn',
 ] as const;
 export type WebhookEventType = (typeof WEBHOOK_EVENT_TYPES)[number];
 

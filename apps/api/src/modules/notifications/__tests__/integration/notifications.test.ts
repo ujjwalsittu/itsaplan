@@ -731,6 +731,58 @@ describe('slack notifications', () => {
     expect(long!.payload.mrkdwn).toEndWith(`\n>${'a'.repeat(300)}…`);
   });
 
+  it('queues a decision as Block Kit with a button per option, whatever the member set', async () => {
+    const { owner, project, columnId } = await setup();
+    const member = await addMember(owner);
+    await connect(owner, member, 'U-MEMBER');
+    const issue = (await createIssue(owner.api, columnId, { title: 'Name <it>' })).data!;
+    const ask = (body: Record<string, unknown>) =>
+      owner.api.issues({ issueId: issue.id }).decisions.post({
+        askedUserId: member.userId,
+        ...body,
+      } as never);
+    const withOptions = (await ask({ question: 'A & B?', options: ['Alpha', 'x'.repeat(100)] }))
+      .data!;
+    const freeText = (await ask({ question: 'Why?' })).data!;
+
+    const url = `${process.env.APP_URL}/${project.teamRef}/issue/${issue.identifier}`;
+    const [buttons, link] = await queuedSlack();
+    expect(buttons!.recipient).toBe('U-MEMBER');
+    expect(buttons!.payload.mrkdwn).toBe(
+      `Decision needed on <${url}|${issue.identifier} Name &lt;it&gt;>\nA &amp; B?`,
+    );
+    expect(buttons!.payload.blocks).toEqual([
+      { type: 'section', text: { type: 'mrkdwn', text: buttons!.payload.mrkdwn } },
+      {
+        type: 'actions',
+        elements: [
+          {
+            type: 'button',
+            text: { type: 'plain_text', text: 'Alpha' },
+            action_id: `decision:${withOptions.id}:0`,
+            value: '0',
+          },
+          {
+            type: 'button',
+            text: { type: 'plain_text', text: 'x'.repeat(75) },
+            action_id: `decision:${withOptions.id}:1`,
+            value: '1',
+          },
+        ],
+      },
+    ]);
+    expect(link!.payload.blocks).toEqual([
+      { type: 'section', text: { type: 'mrkdwn', text: link!.payload.mrkdwn } },
+      {
+        type: 'actions',
+        elements: [
+          { type: 'button', text: { type: 'plain_text', text: "Answer in It's a Plan" }, url },
+        ],
+      },
+    ]);
+    expect(freeText.id).not.toBe(withOptions.id);
+  });
+
   it('queues nothing for a member with no connected account, or while the workspace has Slack off', async () => {
     const { owner, columnId } = await setup();
     const member = await addMember(owner);

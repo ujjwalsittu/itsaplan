@@ -46,3 +46,37 @@ export const BlockedRowResponse = t.Object({
     }),
   ),
 });
+
+export const decisionIdParams = t.Object({ decisionId: t.Numeric() });
+
+const DecisionStatus = t.Union([t.Literal('open'), t.Literal('answered'), t.Literal('withdrawn')]);
+
+export const decisionListQuery = t.Object({ status: t.Optional(DecisionStatus) });
+
+export const askDecisionBody = t.Object({
+  askedUserId: t.String({ description: 'A human member of the issue project.' }),
+  question: t.String({ minLength: 1, maxLength: 2000 }),
+  options: t.Optional(
+    t.Array(t.String({ minLength: 1, maxLength: 255 }), {
+      maxItems: 10,
+      description: 'Suggested answers. Without them the answer is free text.',
+    }),
+  ),
+});
+
+export const answerDecisionBody = t.Object({ answer: t.String({ minLength: 1, maxLength: 5000 }) });
+
+export const DecisionResponse = t.Object({
+  id: t.Number(),
+  projectId: t.Number(),
+  issue: SupervisionIssueRef,
+  askedUserId: t.String(),
+  askedByUserId: t.Nullable(t.String()),
+  question: t.String(),
+  options: t.Array(t.String()),
+  status: DecisionStatus,
+  answer: t.String(),
+  answeredByUserId: t.Nullable(t.String()),
+  answeredAt: t.Nullable(t.String()),
+  createdAt: t.String(),
+});

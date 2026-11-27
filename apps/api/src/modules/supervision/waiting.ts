@@ -35,7 +35,11 @@ export async function getWaiting(issueId: number): Promise<WaitingDto | null> {
 }
 
 // An AI agent acts as a bot user, so only a member that is not an agent is a person.
-async function assertHumanMember(projectId: number, userId: string): Promise<void> {
+export async function assertHumanMember(
+  projectId: number,
+  userId: string,
+  field = 'waitingOnUserId',
+): Promise<void> {
   const [member] = await db
     .select({ userId: projectMember.userId })
     .from(projectMember)
@@ -46,7 +50,7 @@ async function assertHumanMember(projectId: number, userId: string): Promise<voi
         notExists(db.select({ one: aiAgent.id }).from(aiAgent).where(eq(aiAgent.userId, userId))),
       ),
     );
-  if (!member) throw new HttpError(400, 'waitingOnUserId must be a member of the project');
+  if (!member) throw new HttpError(400, `${field} must be a member of the project`);
 }
 
 // Updates the open row in place, so an omitted field keeps its value.

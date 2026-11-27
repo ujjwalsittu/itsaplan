@@ -137,6 +137,7 @@ describe('deliverNotification', () => {
     async function send(
       projectId: number,
       answer: () => Response = () => Response.json({ ok: true }),
+      extra: { blocks?: unknown[] } = {},
     ) {
       const realFetch = globalThis.fetch;
       const calls: { url: string; init?: RequestInit }[] = [];
@@ -154,6 +155,7 @@ describe('deliverNotification', () => {
           text: 'plain',
           mrkdwn: '<https://plan.test/a|*MKT-1*> Title',
           url: 'https://plan.test/a',
+          ...extra,
         },
       }).finally(() => {
         globalThis.fetch = realFetch;
@@ -178,6 +180,16 @@ describe('deliverNotification', () => {
         unfurl_links: false,
         unfurl_media: false,
       });
+    });
+
+    it('passes Block Kit blocks through', async () => {
+      const { projectId } = await makeProject();
+      await writeSecret(SLACK_APP_SECRET_KEY, { enabled: true, ...app }, {});
+      const blocks = [{ type: 'section', text: { type: 'mrkdwn', text: 'Pick' } }];
+
+      const { calls } = await send(projectId, undefined, { blocks });
+
+      expect(JSON.parse(String(calls[0]!.init?.body)).blocks).toEqual(blocks);
     });
 
     it('sends through the workspace app in place of the instance one', async () => {

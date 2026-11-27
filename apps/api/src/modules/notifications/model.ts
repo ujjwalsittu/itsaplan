@@ -62,6 +62,7 @@ export const markAllReadBody = t.Optional(
           t.Literal('commented'),
           t.Literal('state_changed'),
           t.Literal('reacted'),
+          t.Literal('decision'),
         ]),
         { minItems: 1 },
       ),

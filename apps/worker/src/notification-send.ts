@@ -155,6 +155,7 @@ async function sendSlack(input: SendInput): Promise<SendResult> {
       body: JSON.stringify({
         channel: input.recipient,
         text,
+        ...(input.payload.blocks ? { blocks: input.payload.blocks } : {}),
         unfurl_links: false,
         unfurl_media: false,
       }),

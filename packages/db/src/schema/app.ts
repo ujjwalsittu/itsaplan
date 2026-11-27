@@ -1367,6 +1367,8 @@ export interface DeliveryPayload {
   text: string;
   html?: string;
   mrkdwn?: string;
+  // A Slack Block Kit array sent with the message; mrkdwn stays the fallback text.
+  blocks?: unknown[];
   url?: string;
   title?: string;
   tag?: string;

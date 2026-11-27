@@ -35,6 +35,7 @@ export const NOTIFICATION_TYPES = [
   'commented',
   'state_changed',
   'reacted',
+  'decision',
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 
@@ -48,6 +49,8 @@ export interface NewNotificationRow {
   documentCommentId?: string | null;
   type: NotificationType;
   actorUserId: string | null;
+  // The decision_request of a 'decision' row.
+  decisionId?: number;
   // The emoji of a 'reacted' row.
   reactionEmoji?: string;
 }
@@ -178,6 +181,28 @@ export async function notifyReaction(
     ],
     comment.id,
   );
+}
+
+// Tells the asked member about a decision request. The asker is never told.
+export async function notifyDecision(decision: {
+  id: number;
+  projectId: number;
+  issueId: number;
+  askedUserId: string;
+  askedByUserId: string | null;
+}): Promise<void> {
+  if (decision.askedUserId === decision.askedByUserId) return;
+  await insertNotifications([
+    {
+      userId: decision.askedUserId,
+      projectId: decision.projectId,
+      issueId: decision.issueId,
+      sourceActivityId: null,
+      decisionId: decision.id,
+      type: 'decision',
+      actorUserId: decision.askedByUserId,
+    },
+  ]);
 }
 
 // Fan out the mentions an edit newly added to a comment. The handles the comment
