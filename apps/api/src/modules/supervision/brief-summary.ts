@@ -177,8 +177,8 @@ function remember(key: string, value: BriefSummary) {
   if (cache.size > CACHE_SIZE) cache.delete(cache.keys().next().value!);
 }
 
-// The summary never fails the brief: no usable agent, a refused run, a refused or empty answer
-// and any error give nulls. It covers only the projects of the agent's team.
+// The summary never fails the brief: no usable agent, a refused run, nothing to summarize, a
+// refused or empty answer and any error give nulls. It covers only the projects of the agent's team.
 export async function summarize(
   userId: string,
   brief: BriefResponse,
@@ -214,6 +214,8 @@ export async function summarize(
       brief,
       teamProjects.map((p) => p.id),
     );
+    const { needsMe, blocked, done, milestonesDue } = scoped;
+    if (needsMe.length + blocked.length + done.length + milestonesDue.length === 0) return none;
     const input = summaryInput(scoped);
     const { since: _since, now: _now, ...stable } = input;
     const key = `${userId}:${agent.id}:${createHash('sha256').update(JSON.stringify(stable)).digest('hex')}`;

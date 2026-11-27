@@ -332,6 +332,19 @@ describe('brief summary', () => {
     expect(calls[0]).not.toContain('FIN');
   });
 
+  it('calls no model for a brief with nothing to summarize', async () => {
+    const { owner, readable } = await withAgent();
+    const empty = { ...readable, needsMe: [], blocked: [], done: [], milestonesDue: [] };
+    const { calls, generate } = answer('Nothing.');
+
+    expect(await summarize(owner.userId, empty, { generate })).toEqual({
+      text: null,
+      itemIds: [],
+      teamName: null,
+    });
+    expect(calls).toHaveLength(0);
+  });
+
   it('returns nulls once the agent leaves the reader’s projects', async () => {
     const { api, owner, agentId, readable } = await withAgent();
     const teamId = (await api.projects.get()).data!.find((p) => p.key === 'MKT')!.teamId;
