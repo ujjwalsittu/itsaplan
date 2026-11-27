@@ -100,6 +100,8 @@ MCP; a tool named as a core tool of the agent is left out.
 
 ## MCP
 
+The user doc, with every tool and the limits, is [MCP server](../mcp.md).
+
 The team is resolved from the API key (`mcp/server.ts`). An agent's key acts in its own team, a
 person with one team open to MCP in that team, and a person with several passes `teamId` after
 reading `list_teams`.
