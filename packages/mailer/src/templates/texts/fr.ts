@@ -11,6 +11,9 @@ export const fr: EmailLocaleTexts = {
     owner: 'propriétaire',
     manager: 'gestionnaire',
     member: 'membre',
+    onTrack: 'dans les temps',
+    atRisk: 'à risque',
+    offTrack: 'en retard',
   },
   templates: {
     reset: {
@@ -77,6 +80,11 @@ export const fr: EmailLocaleTexts = {
       subject: '{actor} vous demande une décision sur {ref}',
       body: '{actor} vous demande de prendre une décision sur ce ticket.\n\n{ref}: {title}\n\n{question}',
       button: 'Répondre à la décision',
+    },
+    projectUpdate: {
+      subject: '{actor} a publié une mise à jour sur {project} : {health}',
+      body: '{actor} a publié une mise à jour du projet.\n\n{project} : {health}',
+      button: 'Ouvrir les mises à jour',
     },
     test: {
       subject: "Test d'e-mail It's a Plan",

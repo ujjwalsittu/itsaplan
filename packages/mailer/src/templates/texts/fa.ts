@@ -11,6 +11,9 @@ export const fa: EmailLocaleTexts = {
     owner: 'مالک',
     manager: 'مدیر',
     member: 'عضو',
+    onTrack: 'طبق برنامه',
+    atRisk: 'در خطر',
+    offTrack: 'خارج از برنامه',
   },
   templates: {
     reset: {
@@ -77,6 +80,11 @@ export const fa: EmailLocaleTexts = {
       subject: '{actor} از شما درباره {ref} تصمیم خواست',
       body: '{actor} از شما خواست درباره این مسئله تصمیم بگیرید.\n\n{ref}: {title}\n\n{question}',
       button: 'پاسخ به تصمیم',
+    },
+    projectUpdate: {
+      subject: '{actor} یک به‌روزرسانی در {project} ثبت کرد: {health}',
+      body: '{actor} یک به‌روزرسانی برای پروژه ثبت کرد.\n\n{project}: {health}',
+      button: 'باز کردن به‌روزرسانی‌ها',
     },
     test: {
       subject: "آزمایش ایمیل It's a Plan",

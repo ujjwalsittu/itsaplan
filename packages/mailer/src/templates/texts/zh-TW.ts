@@ -10,6 +10,9 @@ export const zhTW: EmailLocaleTexts = {
     owner: '所有者',
     manager: '管理者',
     member: '成員',
+    onTrack: '正常',
+    atRisk: '有風險',
+    offTrack: '偏離計畫',
   },
   templates: {
     reset: {
@@ -76,6 +79,11 @@ export const zhTW: EmailLocaleTexts = {
       subject: '{actor} 請你就 {ref} 做出決定',
       body: '{actor} 請你就此議題做出決定。\n\n{ref}: {title}\n\n{question}',
       button: '回覆決定',
+    },
+    projectUpdate: {
+      subject: '{actor} 在 {project} 發布了更新：{health}',
+      body: '{actor} 發布了專案更新。\n\n{project}：{health}',
+      button: '開啟更新',
     },
     test: {
       subject: "It's a Plan 電子郵件測試",

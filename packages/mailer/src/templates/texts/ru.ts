@@ -11,6 +11,9 @@ export const ru: EmailLocaleTexts = {
     owner: 'владелец',
     manager: 'менеджер',
     member: 'участник',
+    onTrack: 'по плану',
+    atRisk: 'под угрозой',
+    offTrack: 'срыв',
   },
   templates: {
     reset: {
@@ -77,6 +80,11 @@ export const ru: EmailLocaleTexts = {
       subject: '{actor} просит вас принять решение по {ref}',
       body: '{actor} просит вас принять решение по этой задаче.\n\n{ref}: {title}\n\n{question}',
       button: 'Ответить',
+    },
+    projectUpdate: {
+      subject: '{actor} опубликовал(а) обновление в {project}: {health}',
+      body: '{actor} опубликовал(а) обновление проекта.\n\n{project}: {health}',
+      button: 'Открыть обновления',
     },
     test: {
       subject: "Проверка почты It's a Plan",

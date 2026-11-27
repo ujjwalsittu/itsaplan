@@ -10,6 +10,9 @@ export const zhCN: EmailLocaleTexts = {
     owner: '所有者',
     manager: '管理员',
     member: '成员',
+    onTrack: '正常',
+    atRisk: '有风险',
+    offTrack: '偏离计划',
   },
   templates: {
     reset: {
@@ -76,6 +79,11 @@ export const zhCN: EmailLocaleTexts = {
       subject: '{actor} 请你就 {ref} 做出决定',
       body: '{actor} 请你就此事项做出决定。\n\n{ref}: {title}\n\n{question}',
       button: '回复决定',
+    },
+    projectUpdate: {
+      subject: '{actor} 在 {project} 发布了更新：{health}',
+      body: '{actor} 发布了项目更新。\n\n{project}：{health}',
+      button: '打开更新',
     },
     test: {
       subject: "It's a Plan 邮件测试",

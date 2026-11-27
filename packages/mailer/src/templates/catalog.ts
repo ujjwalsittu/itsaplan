@@ -92,6 +92,12 @@ const CORE_TEMPLATES: EmailTemplate[] = [
     { ...ISSUE, question: 'Which login provider first?\n\n• Google\n• GitHub' },
     '/acme/WEB/issue/42',
   ),
+  core(
+    'projectUpdate',
+    'notifications',
+    { actor: 'Alex', project: 'Website', health: 'at risk' },
+    '/acme/WEB/updates',
+  ),
   core('test', 'service', {}, null),
 ];
 

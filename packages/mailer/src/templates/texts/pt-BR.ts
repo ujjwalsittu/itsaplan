@@ -11,6 +11,9 @@ export const ptBR: EmailLocaleTexts = {
     owner: 'dono',
     manager: 'gerente',
     member: 'membro',
+    onTrack: 'no prazo',
+    atRisk: 'em risco',
+    offTrack: 'fora do prazo',
   },
   templates: {
     reset: {
@@ -77,6 +80,11 @@ export const ptBR: EmailLocaleTexts = {
       subject: '{actor} pediu uma decisão sua sobre {ref}',
       body: '{actor} pediu que você decida sobre esta issue.\n\n{ref}: {title}\n\n{question}',
       button: 'Responder à decisão',
+    },
+    projectUpdate: {
+      subject: '{actor} publicou uma atualização em {project}: {health}',
+      body: '{actor} publicou uma atualização do projeto.\n\n{project}: {health}',
+      button: 'Abrir as atualizações',
     },
     test: {
       subject: "Teste de e-mail do It's a Plan",

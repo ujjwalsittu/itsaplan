@@ -18,6 +18,7 @@ export type CoreEmailKey =
   | 'documentMentioned'
   | 'documentCommentMentioned'
   | 'decision'
+  | 'projectUpdate'
   | 'test';
 
 // Words a message fills in by itself: a role name, or a value that has no name of its own.
@@ -27,6 +28,9 @@ export interface EmailWords {
   owner: string;
   manager: string;
   member: string;
+  onTrack: string;
+  atRisk: string;
+  offTrack: string;
 }
 
 export interface EmailLocaleTexts {

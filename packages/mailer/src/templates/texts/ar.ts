@@ -11,6 +11,9 @@ export const ar: EmailLocaleTexts = {
     owner: 'مالك',
     manager: 'مدير',
     member: 'عضو',
+    onTrack: 'على المسار',
+    atRisk: 'في خطر',
+    offTrack: 'خارج المسار',
   },
   templates: {
     reset: {
@@ -77,6 +80,11 @@ export const ar: EmailLocaleTexts = {
       subject: '{actor} طلب منك قرار في {ref}',
       body: '{actor} طلب منك تقرر في المهمة دي.\n\n{ref}: {title}\n\n{question}',
       button: 'رد على القرار',
+    },
+    projectUpdate: {
+      subject: '{actor} نشر تحديثا في {project}: {health}',
+      body: '{actor} نشر تحديثا للمشروع.\n\n{project}: {health}',
+      button: 'فتح التحديثات',
     },
     test: {
       subject: "اختبار بريد It's a Plan",

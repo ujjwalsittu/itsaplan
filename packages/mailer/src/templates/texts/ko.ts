@@ -11,6 +11,9 @@ export const ko: EmailLocaleTexts = {
     owner: '소유자',
     manager: '관리자',
     member: '멤버',
+    onTrack: '순조로움',
+    atRisk: '위험',
+    offTrack: '지연',
   },
   templates: {
     reset: {
@@ -77,6 +80,11 @@ export const ko: EmailLocaleTexts = {
       subject: '{actor}님이 {ref}에 대한 결정을 요청했습니다',
       body: '{actor}님이 이 이슈에 대한 결정을 요청했습니다.\n\n{ref}: {title}\n\n{question}',
       button: '결정에 답하기',
+    },
+    projectUpdate: {
+      subject: '{actor}님이 {project}에 업데이트를 올렸습니다: {health}',
+      body: '{actor}님이 프로젝트 업데이트를 올렸습니다.\n\n{project}: {health}',
+      button: '업데이트 열기',
     },
     test: {
       subject: "It's a Plan 이메일 테스트",

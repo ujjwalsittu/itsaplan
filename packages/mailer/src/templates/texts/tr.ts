@@ -11,6 +11,9 @@ export const tr: EmailLocaleTexts = {
     owner: 'sahip',
     manager: 'yönetici',
     member: 'üye',
+    onTrack: 'yolunda',
+    atRisk: 'risk altında',
+    offTrack: 'yolunda değil',
   },
   templates: {
     reset: {
@@ -77,6 +80,11 @@ export const tr: EmailLocaleTexts = {
       subject: '{actor} {ref} için sizden bir karar istedi',
       body: '{actor} bu konuda karar vermenizi istedi.\n\n{ref}: {title}\n\n{question}',
       button: 'Kararı yanıtla',
+    },
+    projectUpdate: {
+      subject: '{actor}, {project} için bir güncelleme paylaştı: {health}',
+      body: '{actor} proje güncellemesi paylaştı.\n\n{project}: {health}',
+      button: 'Güncellemeleri aç',
     },
     test: {
       subject: "It's a Plan e-posta testi",

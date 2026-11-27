@@ -46,6 +46,7 @@ describe('god email templates', () => {
       'documentMentioned',
       'documentCommentMentioned',
       'decision',
+      'projectUpdate',
       'test',
     ]);
     const assigned = res.data!.templates.find((template) => template.key === 'assigned')!;
