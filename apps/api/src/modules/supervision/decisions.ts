@@ -1,5 +1,6 @@
-import { db, decisionRequest, notification, projectMember } from '@repo/db';
+import { db, decisionRequest, notification, projectMember, user } from '@repo/db';
 import { and, desc, eq, inArray, isNull } from 'drizzle-orm';
+import { isAccountDeactivated } from '@repo/auth';
 import { HttpError, iso } from '#shared/lib';
 import { createComment } from '#modules/issues/activity';
 import { autoWatchIssue } from '#modules/issues/watchers';
@@ -171,10 +172,12 @@ export async function answerDecision(
     if (!row) throw new HttpError(404, 'Decision not found');
     if (row.askedUserId !== userId) throw new HttpError(403, 'Only the asked person can answer');
     const [member] = await tx
-      .select({ userId: projectMember.userId })
+      .select({ active: user.active })
       .from(projectMember)
+      .innerJoin(user, eq(user.id, projectMember.userId))
       .where(and(eq(projectMember.projectId, row.projectId), eq(projectMember.userId, userId)));
     if (!member) throw new HttpError(403, 'You are no longer a member of the project');
+    if (isAccountDeactivated(member)) throw new HttpError(403, 'This account is deactivated');
     if (row.status !== 'open') throw new HttpError(409, `Decision already ${row.status}`);
     if (row.options.length > 0 && !row.options.includes(text))
       throw new HttpError(400, 'answer must be one of the options');
@@ -196,12 +199,14 @@ export async function answerDecision(
     .split('\n')
     .map((line) => `> ${line}`)
     .join('\n');
-  // The decision is answered whether or not the comment lands.
+  // The decision is answered whether or not the comment lands. The quote is the asker's
+  // text, so its handles must not reach anyone in the answerer's name.
   try {
     await createComment({
       issueId: done.issueId,
       actorUserId: userId,
       body: `**Decision:** ${text}\n\n${quoted}`,
+      mentions: false,
     });
   } catch (err) {
     console.error('[decisions] answer comment failed:', err);

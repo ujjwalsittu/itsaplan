@@ -1,18 +1,21 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
-import { aiAgent, db, notification, team as teamTable, webhookDelivery } from '@repo/db';
+import { agentRun, aiAgent, db, notification, team as teamTable, webhookDelivery } from '@repo/db';
 import { eq } from 'drizzle-orm';
 import { authedApi, type Api, createProject } from '#tests/helpers/app';
 import { signUpTestUser } from '#tests/helpers/auth';
+import { createAgent } from '#tests/helpers/agents';
 import { resetDb } from '#tests/helpers/db';
+import { answerDecision } from '../../decisions';
 
 interface Member {
   api: Api;
   userId: string;
   cookie: string;
+  username: string;
 }
 
 async function setup() {
-  await signUpTestUser();
+  const god = authedApi((await signUpTestUser()).cookie);
   const owner = await signUpTestUser();
   const api = authedApi(owner.cookie);
   await createProject(api, { key: 'MKT', name: 'Marketing' });
@@ -22,8 +25,13 @@ async function setup() {
       .projects({ projectKey: 'MKT' })
       .issues.post({ columnId: columns[0].id, title: 'Pick a name' })
   ).data!;
-  const asker: Member = { api, userId: owner.userId, cookie: owner.cookie };
-  return { asker, issue, columns };
+  const asker: Member = {
+    api,
+    userId: owner.userId,
+    cookie: owner.cookie,
+    username: owner.username,
+  };
+  return { god, asker, issue, columns };
 }
 
 async function addMember(asker: Member): Promise<Member> {
@@ -33,7 +41,7 @@ async function addMember(asker: Member): Promise<Member> {
     .invites.post({ email: u.email, role: 'member' });
   const api = authedApi(u.cookie);
   await api.invites({ token: invite.data!.token }).accept.post();
-  return { api, userId: u.userId, cookie: u.cookie };
+  return { api, userId: u.userId, cookie: u.cookie, username: u.username };
 }
 
 const ask = (m: Member, issueId: number, body: Record<string, unknown>) =>
@@ -210,10 +218,65 @@ describe('decision requests', () => {
 
     const res = await mcp.decisions({ decisionId: d.id }).answer.post({ answer: 'x' });
     expect(res.status).toBe(403);
+    expect(JSON.stringify(res.error?.value)).toContain('Only the asked person can answer');
     const mine = await authedApi(member.cookie, { 'x-mcp-loopback': '1' }).decisions.get({
       query: {},
     });
     expect(mine.status).toBe(200);
+    expect(mine.data!.map((x) => x.id)).toEqual([d.id]);
+  });
+
+  it('posts the answer comment without telling the people or agents it names', async () => {
+    const { asker, issue } = await setup();
+    const member = await addMember(asker);
+    const other = await addMember(asker);
+    const agent = (
+      await createAgent(asker.api, 'MKT', { name: 'Bot', username: 'helper', kind: 'internal' })
+    ).data!.agent;
+    const d = (
+      await ask(asker, issue.id, {
+        askedUserId: member.userId,
+        question: `Ask @${other.username} or @${agent.username}?`,
+      })
+    ).data!;
+
+    const res = await member.api
+      .decisions({ decisionId: d.id })
+      .answer.post({ answer: `@${other.username} please` });
+    expect(res.status).toBe(200);
+
+    expect(await timeline(asker, issue.id)).toContain(`@${agent.username}`);
+    const mentioned = await other.api.notifications.get({ query: { types: 'mentioned' } });
+    expect(mentioned.data!.items).toEqual([]);
+    expect(await db.select().from(agentRun).where(eq(agentRun.issueId, issue.id))).toEqual([]);
+  });
+
+  it('refuses an answer from a deactivated account', async () => {
+    const { god, asker, issue } = await setup();
+    const member = await addMember(asker);
+    const d = (await ask(asker, issue.id, { askedUserId: member.userId, question: 'Q' })).data!;
+    expect((await god.god.users({ userId: member.userId }).deactivate.post()).status).toBe(200);
+
+    await expect(answerDecision(d.id, member.userId, 'x')).rejects.toMatchObject({
+      status: 403,
+      message: 'This account is deactivated',
+    });
+    const list = await asker.api.issues({ issueId: issue.id }).decisions.get({ query: {} });
+    expect(list.data![0]).toMatchObject({ status: 'open' });
+  });
+
+  it('refuses to ask or wait on a deactivated account', async () => {
+    const { god, asker, issue } = await setup();
+    const member = await addMember(asker);
+    await god.god.users({ userId: member.userId }).deactivate.post();
+
+    expect((await ask(asker, issue.id, { askedUserId: member.userId, question: 'Q' })).status).toBe(
+      400,
+    );
+    const wait = await asker.api
+      .issues({ issueId: issue.id })
+      .waiting.put({ waitingOnUserId: member.userId });
+    expect(wait.status).toBe(400);
   });
 
   it('answers once: a second answer is 409', async () => {

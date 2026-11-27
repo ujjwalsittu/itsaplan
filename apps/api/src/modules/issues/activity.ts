@@ -342,6 +342,8 @@ export async function createComment(input: {
   // The name of an author without an account, such as someone writing in through a
   // build's public page. Their mentions reach nobody: they are not in the team.
   authorName?: string;
+  // False for a comment that quotes someone else's text, such as an answered decision.
+  mentions?: boolean;
 }): Promise<FeedItemRow> {
   const actorUserId = input.actorUserId ?? null;
   const actorName = input.authorName ?? (await userName(actorUserId));
@@ -377,7 +379,9 @@ export async function createComment(input: {
     // Resolved once: the agent halves start runs, the member half is notified.
     const mentioned = await resolveMentionHandles(
       projectId,
-      input.authorName === undefined ? parseMentionHandles(comment.body ?? '') : [],
+      input.authorName === undefined && input.mentions !== false
+        ? parseMentionHandles(comment.body ?? '')
+        : [],
     );
     await enqueueMentionRuns(projectId, comment, mentioned.agentUserIds);
     await notifyComment(projectId, comment, mentioned);

@@ -1,5 +1,5 @@
 import { aiAgent, db, issue, issueWaiting, projectMember, user } from '@repo/db';
-import { and, eq, isNull, notExists } from 'drizzle-orm';
+import { and, eq, isNull, notExists, sql } from 'drizzle-orm';
 import { HttpError, iso } from '#shared/lib';
 
 export interface WaitingDto {
@@ -34,7 +34,8 @@ export async function getWaiting(issueId: number): Promise<WaitingDto | null> {
   };
 }
 
-// An AI agent acts as a bot user, so only a member that is not an agent is a person.
+// An AI agent acts as a bot user, so only a member that is not an agent is a person. A
+// deactivated account cannot answer, so nobody can ask or wait on it.
 export async function assertHumanMember(
   projectId: number,
   userId: string,
@@ -43,10 +44,12 @@ export async function assertHumanMember(
   const [member] = await db
     .select({ userId: projectMember.userId })
     .from(projectMember)
+    .innerJoin(user, eq(user.id, projectMember.userId))
     .where(
       and(
         eq(projectMember.projectId, projectId),
         eq(projectMember.userId, userId),
+        sql`${user.active} is not false`,
         notExists(db.select({ one: aiAgent.id }).from(aiAgent).where(eq(aiAgent.userId, userId))),
       ),
     );
