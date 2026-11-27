@@ -1464,6 +1464,13 @@
       "when": 1795763559064,
       "tag": "0208_material_mercury",
       "breakpoints": true
+    },
+    {
+      "idx": 209,
+      "version": "7",
+      "when": 1795764009659,
+      "tag": "0209_living_karnak",
+      "breakpoints": true
     }
   ]
 }

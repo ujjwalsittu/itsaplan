@@ -2915,7 +2915,8 @@ export const importRecord = pgTable(
 );
 
 // What an issue is waiting on: a member or free text (an outside party). A row is open
-// until resolved_at is set, and an issue has at most one open row.
+// until resolved_at is set, and an issue has at most one open row. The api requires a
+// user or text on write; no CHECK does, because deleting the user nulls waiting_on_user_id.
 export const issueWaiting = pgTable(
   'issue_waiting',
   {
@@ -2938,10 +2939,6 @@ export const issueWaiting = pgTable(
     uniqueIndex('issue_waiting_open_idx')
       .on(t.issueId)
       .where(sql`${t.resolvedAt} IS NULL`),
-    check(
-      'issue_waiting_target_check',
-      sql`${t.waitingOnUserId} IS NOT NULL OR length(${t.waitingOnText}) > 0`,
-    ),
   ],
 );
 
@@ -2976,6 +2973,7 @@ export const decisionRequest = pgTable(
     check('decision_request_status_check', sql`${t.status} IN ('open', 'answered', 'withdrawn')`),
     index('decision_request_asked_idx').on(t.askedUserId, t.status),
     index('decision_request_issue_idx').on(t.issueId),
+    index('decision_request_project_idx').on(t.projectId),
   ],
 );
 
