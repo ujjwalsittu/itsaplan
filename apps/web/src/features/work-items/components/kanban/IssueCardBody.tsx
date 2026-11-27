@@ -26,6 +26,7 @@ import { Badge } from '@/components/ui/badge';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { StateIcon } from '@/features/issue/components/shared/IssueIcons';
 import { IssueIdentifier } from '../shared/IssueIdentifier';
+import { IssueWaitingMarker } from '../shared/IssueWaitingMarker';
 import { IssueCardLinks } from './IssueCardLinks';
 import { IssueCardSubtasks } from './IssueCardSubtasks';
 
@@ -201,6 +202,11 @@ export function IssueCardBody({
         </div>
       )}
 
+      {issue.waiting && (
+        <div className="mt-2 flex">
+          <IssueWaitingMarker waiting={issue.waiting} />
+        </div>
+      )}
       <IssueCardSubtasks issueId={issue.id} maps={maps} onOpen={onOpen} />
       <IssueCardLinks links={issue.links} maps={maps} onOpen={onOpen} />
     </>

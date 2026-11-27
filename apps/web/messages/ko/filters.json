@@ -39,6 +39,7 @@
     "milestone": "Milestone",
     "module": "Module",
     "labels": "라벨",
+    "waiting": "Waiting",
     "dueDate": "마감일",
     "startDate": "시작일",
     "created": "생성일",

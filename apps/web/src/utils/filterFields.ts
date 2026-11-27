@@ -48,6 +48,7 @@ export const BUILTIN_FILTER_FIELDS = [
   'milestone',
   'module',
   'labels',
+  'waiting',
   'dueDate',
   'startDate',
   'created',

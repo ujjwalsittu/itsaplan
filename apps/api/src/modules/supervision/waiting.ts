@@ -1,5 +1,6 @@
 import { aiAgent, db, issue, issueWaiting, projectMember, user } from '@repo/db';
-import { and, eq, isNull, notExists, sql } from 'drizzle-orm';
+import { and, eq, exists, isNull, notExists, sql, type SQL } from 'drizzle-orm';
+import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 import { HttpError, iso } from '#shared/lib';
 
 export interface WaitingDto {
@@ -14,6 +15,35 @@ export interface WaitingDto {
 
 const openFor = (issueId: number) =>
   and(eq(issueWaiting.issueId, issueId), isNull(issueWaiting.resolvedAt));
+
+export function openWaitingExists(issueId: AnyPgColumn): SQL {
+  return exists(
+    db
+      .select({ one: sql`1` })
+      .from(issueWaiting)
+      .where(and(eq(issueWaiting.issueId, issueId), isNull(issueWaiting.resolvedAt))),
+  );
+}
+
+// What a board card shows of an open waiting row: the member's name, or the free text.
+export interface BoardWaiting {
+  name: string | null;
+  text: string;
+}
+
+export async function attachBoardWaiting<T extends { id: number }>(
+  issues: T[],
+  projectId: number,
+): Promise<(T & { waiting: BoardWaiting | null })[]> {
+  const rows = await db
+    .select({ issueId: issueWaiting.issueId, name: user.name, text: issueWaiting.waitingOnText })
+    .from(issueWaiting)
+    .innerJoin(issue, eq(issue.id, issueWaiting.issueId))
+    .leftJoin(user, eq(user.id, issueWaiting.waitingOnUserId))
+    .where(and(eq(issue.projectId, projectId), isNull(issueWaiting.resolvedAt)));
+  const byIssue = new Map(rows.map((r) => [r.issueId, { name: r.name, text: r.text }]));
+  return issues.map((row) => ({ ...row, waiting: byIssue.get(row.id) ?? null }));
+}
 
 export async function getWaiting(issueId: number): Promise<WaitingDto | null> {
   const [row] = await db

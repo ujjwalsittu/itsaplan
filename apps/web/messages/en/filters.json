@@ -39,6 +39,7 @@
     "milestone": "Milestone",
     "module": "Module",
     "labels": "Labels",
+    "waiting": "Waiting",
     "dueDate": "Due date",
     "startDate": "Start date",
     "created": "Created",

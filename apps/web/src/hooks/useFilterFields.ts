@@ -257,6 +257,7 @@ export function useFilterFields(projectKey?: string) {
         kind: 'set',
         options: project.labels.map((l) => ({ value: l.id, label: l.name, color: l.color })),
       },
+      { field: 'waiting', label: t('fields.waiting'), kind: 'boolean' },
       { field: 'dueDate', label: t('fields.dueDate'), kind: 'date' },
       { field: 'startDate', label: t('fields.startDate'), kind: 'date' },
       { field: 'created', label: t('fields.created'), kind: 'date' },

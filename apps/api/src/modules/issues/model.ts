@@ -348,6 +348,7 @@ export const BoardIssueResponse = t.Composite([
     // How many subtasks the issue has, archived ones included — the board lists
     // only active issues, so it cannot count them from the payload itself.
     subtaskCount: t.Number(),
+    waiting: t.Nullable(t.Object({ name: t.Nullable(t.String()), text: t.String() })),
   }),
 ]);
 
@@ -635,6 +636,9 @@ export const listIssuesQuery = t.Object({
       description:
         "'true' lists issues blocked by an open issue (not completed, canceled or archived).",
     }),
+  ),
+  waiting: t.Optional(
+    t.String({ description: "'true' lists issues that wait on a person or a thing." }),
   ),
   includeArchived: t.Optional(t.String({ description: "'true' includes archived issues." })),
   sort: t.Optional(

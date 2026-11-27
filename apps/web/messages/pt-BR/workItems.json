@@ -19,6 +19,7 @@
   "updatedOn": "Atualizado em {date}",
   "subtasksProgress": "Subtarefas {done}/{total}",
   "subtasksDone": "{done} de {total} subtarefas concluídas",
+  "waitingOn": "Waiting on {who}",
   "wip": {
     "reached": "{column} está no limite de {limit} issues.",
     "tooltip": "Limite de trabalho em andamento: {max}",

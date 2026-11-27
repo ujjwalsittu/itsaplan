@@ -12,6 +12,7 @@ import { DropLine } from '../shared/DropLine';
 import { EditableBuiltinCell } from '../shared/EditableBuiltinCell';
 import { EditableCustomCell } from '../shared/EditableCustomCell';
 import { IssueIdentifier } from '../shared/IssueIdentifier';
+import { IssueWaitingMarker } from '../shared/IssueWaitingMarker';
 import { SubtaskProgress } from '../shared/SubtaskProgress';
 import { useIsBlocked } from '../../context/useIssueLinks';
 import { useSubtaskFold } from '../../context/useSubtasks';
@@ -125,6 +126,7 @@ export function TableRow({
           <span dir="auto" className="truncate text-foreground">
             {issue.title}
           </span>
+          <IssueWaitingMarker waiting={issue.waiting} />
           <SubtaskProgress
             issueId={issue.id}
             maps={maps}

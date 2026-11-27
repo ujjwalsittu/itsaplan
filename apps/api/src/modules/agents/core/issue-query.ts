@@ -67,6 +67,7 @@ export const issueQuerySchema = z.object({
   dueFrom: date.optional().describe('Inclusive earliest due date in YYYY-MM-DD format.'),
   dueTo: date.optional().describe('Inclusive latest due date in YYYY-MM-DD format.'),
   blocked: z.boolean().optional().describe('Only issues that an issue still open is blocking.'),
+  waiting: z.boolean().optional().describe('Only issues that wait on a person or a thing.'),
   limit: z
     .number()
     .int()

@@ -3,7 +3,7 @@ import { applyActionBody } from '#modules/actions/model';
 import { applyAction } from '#modules/actions/service';
 import { listIssueAgentRuns, getIssueAgentRunTrace } from './agent-runs';
 import { mcpTool } from '#mcp/generate';
-import { getWaiting } from '#modules/supervision/waiting';
+import { attachBoardWaiting, getWaiting } from '#modules/supervision/waiting';
 import { noContent } from '#shared/http';
 import {
   guards,
@@ -511,6 +511,7 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
           updatedFrom: instantParam('updatedFrom', query.updatedFrom),
           updatedTo: instantParam('updatedTo', query.updatedTo),
           blocked: query.blocked === 'true',
+          waiting: query.waiting === 'true',
           sort: query.sort,
           dir: query.dir,
           limit,
@@ -556,8 +557,11 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
   .get(
     '/projects/:projectKey/issues/board',
     async ({ project }) => ({
-      issues: await attachSubtaskCounts(
-        await attachBoardLinks(await listIssues(project), project.id),
+      issues: await attachBoardWaiting(
+        await attachSubtaskCounts(
+          await attachBoardLinks(await listIssues(project), project.id),
+          project.id,
+        ),
         project.id,
       ),
     }),

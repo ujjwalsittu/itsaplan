@@ -46,3 +46,18 @@ describe('module filter', () => {
     expect(run('is_not', [null])).toEqual([1, 2]);
   });
 });
+
+describe('waiting filter', () => {
+  const rows = [
+    { id: 1, waiting: { name: null, text: 'Legal' } },
+    { id: 2, waiting: null },
+  ] as (IssueRow & { waiting: { name: string | null; text: string } | null })[];
+  const run = (op: 'is' | 'is_not', values: boolean[]) =>
+    ids(applyFilters(rows, { conditions: [{ field: 'waiting', op, values }] }, []));
+
+  it('matches the issues that wait on someone', () => {
+    expect(run('is', [true])).toEqual([1]);
+    expect(run('is', [false])).toEqual([2]);
+    expect(run('is_not', [true])).toEqual([2]);
+  });
+});

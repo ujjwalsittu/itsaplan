@@ -29,6 +29,7 @@ import {
   type IssueLinkRow,
 } from '#modules/issues/links';
 import { getParentRef, listSubtasks, type IssueRef } from '#modules/issues/subtasks';
+import { attachBoardWaiting } from '#modules/supervision/waiting';
 import { applyFilters } from '#modules/views/filters';
 import { revokedDocumentShare, rewriteAssetUrls } from '#modules/documents/service';
 import { projectSharingEnabled } from '#modules/workspaces/service';
@@ -85,7 +86,7 @@ export interface SharedViewBundle {
     // redactIssue).
     extended: boolean;
   };
-  issues: (IssueRow & { links: BoardIssueLink[]; subtaskCount: number })[];
+  issues: (IssueRow & { links: BoardIssueLink[]; subtaskCount: number; waiting: null })[];
 }
 
 // The scaffold for a bundle. Without `extended` it carries only what the reduced
@@ -369,7 +370,7 @@ export async function getSharedView(token: string): Promise<SharedViewBundle | n
   if (!project) return null;
   const [scaffold, issues] = await Promise.all([
     buildScaffold(project, view.shareExtended),
-    listIssues(project),
+    listIssues(project).then((rows) => attachBoardWaiting(rows, project.id)),
   ]);
   // Apply the view's own filters here so the bundle carries only the issues the
   // view shows, not the whole project. A public link must not expose issues the
@@ -399,6 +400,8 @@ export async function getSharedView(token: string): Promise<SharedViewBundle | n
     issues: cards.map((i) => ({
       ...(view.shareExtended ? i : redactIssue(i)),
       shareToken: null,
+      // The filters may use it; a public link does not say who an issue waits on.
+      waiting: null,
       links: i.links.filter((link) => shown.has(link.issueId)),
       subtaskCount: subtaskCounts.get(i.id) ?? 0,
     })),
@@ -425,10 +428,14 @@ export async function getSharedViewIssue(
   if (rows.length === 0 || !(await projectSharingEnabled(rows[0].projectId))) return null;
   const project = await getProjectById(rows[0].projectId);
   if (!project) return null;
-  const [columns, issues] = await Promise.all([listColumns(project.id), listIssues(project)]);
+  const [columns, issues] = await Promise.all([
+    listColumns(project.id),
+    listIssues(project).then((rows) => attachBoardWaiting(rows, project.id)),
+  ]);
   const shown = applyFilters(issues, rows[0].filters, columns);
-  const issueRow = shown.find((i) => i.id === issueId);
-  if (!issueRow) return null;
+  const found = shown.find((i) => i.id === issueId);
+  if (!found) return null;
+  const { waiting: _waiting, ...issueRow } = found;
   return issueBundle(issueRow, {
     keepShareToken: false,
     extended: rows[0].extended,

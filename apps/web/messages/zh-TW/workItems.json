@@ -19,6 +19,7 @@
   "updatedOn": "更新於 {date}",
   "subtasksProgress": "子任務 {done}/{total}",
   "subtasksDone": "已完成 {done}/{total} 個子任務",
+  "waitingOn": "Waiting on {who}",
   "wip": {
     "reached": "「{column}」已達到 {limit} 個工作項目的上限。",
     "tooltip": "在製品上限：{max}",

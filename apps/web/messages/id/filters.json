@@ -39,6 +39,7 @@
     "milestone": "Milestone",
     "module": "Module",
     "labels": "Label",
+    "waiting": "Waiting",
     "dueDate": "Tenggat waktu",
     "startDate": "Tanggal mulai",
     "created": "Dibuat",

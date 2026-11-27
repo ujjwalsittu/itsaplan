@@ -19,6 +19,7 @@
   "updatedOn": "Оновлено {date}",
   "subtasksProgress": "Підзадачі {done}/{total}",
   "subtasksDone": "Виконано {done} з {total} підзадач",
+  "waitingOn": "Waiting on {who}",
   "wip": {
     "reached": "Статус «{column}» досяг межі в {limit} задач.",
     "tooltip": "Ліміт задач у роботі: {max}",

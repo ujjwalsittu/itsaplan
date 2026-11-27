@@ -19,6 +19,7 @@
   "updatedOn": "به‌روزرسانی شده {date}",
   "subtasksProgress": "زیرتسک‌ها {done}/{total}",
   "subtasksDone": "{done} از {total} زیرتسک انجام شد",
+  "waitingOn": "Waiting on {who}",
   "wip": {
     "reached": "{column} به محدودیت {limit} تسک رسیده است.",
     "tooltip": "محدودیت کار در جریان: {max}",

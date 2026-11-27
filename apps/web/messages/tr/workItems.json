@@ -19,6 +19,7 @@
   "updatedOn": "{date} tarihinde güncellendi",
   "subtasksProgress": "Alt işler {done}/{total}",
   "subtasksDone": "{total} alt işten {done} tanesi tamamlandı",
+  "waitingOn": "Waiting on {who}",
   "wip": {
     "reached": "{column} sınırı olan {limit} iş sayısına ulaştı.",
     "tooltip": "Devam eden iş (WIP) sınırı: {max}",

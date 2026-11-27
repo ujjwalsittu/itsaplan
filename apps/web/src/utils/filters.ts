@@ -5,7 +5,7 @@
 
 import type { StateType } from '@/lib/api/endpoints/columns';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
-import type { Issue } from '@/lib/api/endpoints/issues';
+import type { BoardIssue, Issue } from '@/lib/api/endpoints/issues';
 import { dayKey } from '@/utils/dates';
 
 // The built-in fields a condition can target. Custom fields are targeted with
@@ -22,6 +22,7 @@ export type BuiltinFilterField =
   | 'milestone' // milestone id, or null for "no milestone"
   | 'module' // module id (an issue has any of the chosen ones), or null for "no module"
   | 'labels' // label ids (a issue has any/none of the chosen ones)
+  | 'waiting' // true when the issue waits on a person or a thing
   | 'dueDate'
   | 'startDate'
   | 'created'
@@ -128,6 +129,9 @@ function builtinSetValues(
       return issue.moduleIds.length ? issue.moduleIds : [null];
     case 'labels':
       return issue.labelIds.length ? issue.labelIds : [null];
+    case 'waiting':
+      // Only the board payload says who an issue waits on.
+      return [Boolean((issue as Partial<BoardIssue>).waiting)];
     default:
       return [];
   }

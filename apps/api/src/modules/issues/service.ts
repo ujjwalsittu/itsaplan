@@ -70,6 +70,7 @@ import {
   type IssueSnapshot,
 } from './activity';
 import { openBlockerExists } from './blocked-filter';
+import { openWaitingExists } from '#modules/supervision/waiting';
 import { autoWatchIssue } from './watchers';
 import { attachLoggedMinutes } from './worklogs';
 import { recordCycleChange } from './cycle-history';
@@ -615,6 +616,7 @@ export async function searchIssues(
   }
 
   if (filters.blocked) conds.push(openBlockerExists(issue.id));
+  if (filters.waiting) conds.push(openWaitingExists(issue.id));
 
   const base = db
     .select(hitColumns)

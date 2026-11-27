@@ -39,6 +39,7 @@
     "milestone": "Milestone",
     "module": "Module",
     "labels": "标签",
+    "waiting": "Waiting",
     "dueDate": "截止日期",
     "startDate": "开始日期",
     "created": "创建时间",

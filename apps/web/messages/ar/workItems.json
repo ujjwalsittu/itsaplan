@@ -19,6 +19,7 @@
   "updatedOn": "حُدّثت {date}",
   "subtasksProgress": "المهام الفرعية {done}/{total}",
   "subtasksDone": "{done} من {total} مهام فرعية مكتملة",
+  "waitingOn": "Waiting on {who}",
   "columns": {
     "title": "العنوان",
     "status": "الحالة",

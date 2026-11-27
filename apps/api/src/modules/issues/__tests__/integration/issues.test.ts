@@ -1086,6 +1086,23 @@ describe('issues', () => {
       expect(res.data?.issues[0]).toMatchObject({ title: 'Task' });
     });
 
+    it('names who an issue waits on, and nothing for an issue that waits on no one', async () => {
+      const { asOwner, columnId } = await setupProject();
+      const held = (await createIssue(asOwner, columnId, { title: 'Held' })).data!;
+      const byName = (await createIssue(asOwner, columnId, { title: 'By name' })).data!;
+      await createIssue(asOwner, columnId, { title: 'Free' });
+      await asOwner.issues({ issueId: held.id }).waiting.put({ waitingOnText: 'Legal' });
+      const me = (await asOwner.projects({ projectKey: 'MKT' }).get()).data!.assignees[0];
+      await asOwner.issues({ issueId: byName.id }).waiting.put({ waitingOnUserId: me.userId });
+
+      const issues = (await asOwner.projects({ projectKey: 'MKT' }).issues.board.get()).data!
+        .issues;
+      const waiting = (title: string) => issues.find((i) => i.title === title)!.waiting;
+      expect(waiting('Held')).toEqual({ name: null, text: 'Legal' });
+      expect(waiting('By name')).toEqual({ name: me.name, text: '' });
+      expect(waiting('Free')).toBeNull();
+    });
+
     it('denies a non-member with 403', async () => {
       await setupProject();
       const outsider = authedApi((await signUpTestUser()).cookie);
@@ -1368,6 +1385,44 @@ describe('issues', () => {
 
         expect((await blockedTitles({ blocked: 'false' })).sort()).toEqual(['Blocker', 'Held up']);
         expect((await blockedTitles({ blocked: '' })).sort()).toEqual(['Blocker', 'Held up']);
+      });
+    });
+
+    describe('waiting', () => {
+      async function waitingSetup() {
+        const { asOwner, columnId } = await setupProject();
+        const make = async (title: string) =>
+          (await createIssue(asOwner, columnId, { title })).data!.id;
+        const waitOn = (issueId: number, body: { waitingOnText?: string }) =>
+          asOwner.issues({ issueId }).waiting.put(body);
+        const waitingTitles = async (query: Record<string, string> = { waiting: 'true' }) =>
+          (await list(asOwner, query)).data!.map((i) => i.title);
+        return { asOwner, make, waitOn, waitingTitles };
+      }
+
+      it('lists the issues with an open waiting row', async () => {
+        const { make, waitOn, waitingTitles } = await waitingSetup();
+        await waitOn(await make('Held up'), { waitingOnText: 'Legal' });
+        await make('Free');
+
+        expect(await waitingTitles()).toEqual(['Held up']);
+      });
+
+      it('leaves out an issue whose waiting row is cleared', async () => {
+        const { asOwner, make, waitOn, waitingTitles } = await waitingSetup();
+        const id = await make('Was held');
+        await waitOn(id, { waitingOnText: 'Legal' });
+        await asOwner.issues({ issueId: id }).waiting.delete();
+
+        expect(await waitingTitles()).toEqual([]);
+      });
+
+      it('does not filter for any other value', async () => {
+        const { make, waitOn, waitingTitles } = await waitingSetup();
+        await waitOn(await make('Held up'), { waitingOnText: 'Legal' });
+        await make('Free');
+
+        expect((await waitingTitles({ waiting: 'false' })).sort()).toEqual(['Free', 'Held up']);
       });
     });
 

@@ -19,10 +19,14 @@ type FilterField =
   | 'milestone'
   | 'module'
   | 'labels'
+  | 'waiting'
   | 'dueDate'
   | 'startDate'
   | 'created'
   | 'updated';
+
+// A board issue also says whether it waits on someone.
+type FilterIssue = IssueRow & { waiting?: unknown };
 
 type FilterOperator =
   'is' | 'is_not' | 'before' | 'after' | 'is_set' | 'is_not_set' | 'contains' | 'not_contains';
@@ -75,7 +79,7 @@ function toDay(value: string | null): string | null {
 }
 
 function builtinSetValues(
-  issue: IssueRow,
+  issue: FilterIssue,
   field: FilterField,
   columnStateType: Map<number, string>,
 ): FilterValue[] {
@@ -104,6 +108,8 @@ function builtinSetValues(
       return issue.moduleIds.length ? issue.moduleIds : [null];
     case 'labels':
       return issue.labelIds.length ? issue.labelIds : [null];
+    case 'waiting':
+      return [Boolean(issue.waiting)];
     default:
       return [];
   }
@@ -141,7 +147,7 @@ function hasValue(values: FilterValue[]): boolean {
 }
 
 function matchCondition(
-  issue: IssueRow,
+  issue: FilterIssue,
   cond: FilterCondition,
   columnStateType: Map<number, string>,
 ): boolean {
@@ -183,11 +189,11 @@ function matchCondition(
   return cond.op === 'is' ? overlaps : !overlaps;
 }
 
-export function applyFilters(
-  issues: IssueRow[],
+export function applyFilters<T extends FilterIssue>(
+  issues: T[],
   rawFilters: unknown,
   columns: ColumnRow[],
-): IssueRow[] {
+): T[] {
   const active = toFilterSet(rawFilters).conditions.filter(isEffectiveCondition);
   if (active.length === 0) return issues;
   const columnStateType = new Map(columns.map((c) => [c.id, c.stateType]));

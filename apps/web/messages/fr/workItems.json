@@ -19,6 +19,7 @@
   "updatedOn": "Mis à jour {date}",
   "subtasksProgress": "Sous-tâches {done}/{total}",
   "subtasksDone": "{done} sous-tâches terminées sur {total}",
+  "waitingOn": "Waiting on {who}",
   "wip": {
     "reached": "{column} a atteint sa limite de {limit} tickets.",
     "tooltip": "Limite de travaux en cours : {max}",

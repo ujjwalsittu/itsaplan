@@ -172,6 +172,8 @@ export interface BoardIssue extends Issue {
   // only active issues, so an archived subtask shows up nowhere else — and a
   // delete or an archive still has to ask about it.
   subtaskCount: number;
+  // Who the issue waits on while a waiting row is open, else null.
+  waiting: { name: string | null; text: string } | null;
 }
 
 export interface BoardIssues {
