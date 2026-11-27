@@ -3,6 +3,7 @@ import {
   briefVisit,
   db,
   getInstanceSlackConfig,
+  notificationDelivery,
   project,
   team,
   user,
@@ -11,15 +12,15 @@ import {
 } from '@repo/db';
 import { readableProjectIds } from '#shared/access';
 import { escapeMrkdwn } from '#modules/notifications/outbound';
+import { usersWantingDigest } from '#modules/notification-preferences/service';
 import { slackAppsByWorkspace } from '#modules/slack/service';
 import { briefFor, type BriefResponse, type MilestoneDueRow } from './brief';
 import { localDate, type SupervisionIssueRef } from './service';
-import { postSlack as defaultPostSlack, type PostSlack } from './slack-client';
 
 // The daily Slack DMs: the brief once the user's local clock passes 09:00, and an alert on
-// milestones due by tomorrow. Each is sent at most once per user per local day, also with
-// several api replicas: a run claims the day in brief_visit with a conditional UPDATE before
-// it sends, and gives it back when Slack refuses.
+// milestones due by tomorrow. Each is queued in notification_delivery at most once per user
+// per local day, also with several api replicas: a run claims the day in brief_visit with a
+// conditional UPDATE in the transaction that queues the message. The worker sends it.
 
 const BRIEF_HOUR = 9;
 const BATCH = 200;
@@ -143,9 +144,12 @@ function localHour(timezone: string, now: Date): number {
   }
 }
 
+// workspaceId is a workspace the app serves: the queued row names it, and the worker resolves
+// the app from it as it does for the workspace's projects.
 interface SenderApp {
   botToken: string;
   slackTeamId: string;
+  workspaceId: number;
 }
 
 // The app that serves each project, as slackAppForProject resolves it, keyed by its bot
@@ -171,7 +175,7 @@ async function slackTargets() {
     const seen = rank.get(app.botToken);
     if (!seen || order < seen.rank) {
       rank.set(app.botToken, {
-        app: { botToken: app.botToken, slackTeamId: app.slackTeamId },
+        app: { botToken: app.botToken, slackTeamId: app.slackTeamId, workspaceId },
         rank: order,
       });
     }
@@ -181,9 +185,10 @@ async function slackTargets() {
 }
 
 type DayKey = 'slackBriefSentOn' | 'slackAlertsSentOn';
+type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
-async function claimDay(userId: string, key: DayKey, today: string): Promise<boolean> {
-  const claimed = await db
+async function claimDay(tx: Tx, userId: string, key: DayKey, today: string): Promise<boolean> {
+  const claimed = await tx
     .update(briefVisit)
     .set({ [key]: today })
     .where(
@@ -193,22 +198,10 @@ async function claimDay(userId: string, key: DayKey, today: string): Promise<boo
   return claimed.length > 0;
 }
 
-async function releaseDay(userId: string, key: DayKey, today: string, previous: string | null) {
-  await db
-    .update(briefVisit)
-    .set({ [key]: previous })
-    .where(and(eq(briefVisit.userId, userId), eq(briefVisit[key], today)));
-}
-
-export async function runSlackDigest(
-  now: Date = new Date(),
-  deps: { postSlack: PostSlack } = { postSlack: defaultPostSlack },
-): Promise<void> {
+export async function runSlackDigest(now: Date = new Date()): Promise<void> {
   const { projectApp, senders } = await slackTargets();
   if (senders.length === 0) return;
   const appUrl = process.env.APP_URL ?? '';
-  // An app that is rate limited or whose Slack is down sends nothing more in this pass.
-  const paused = new Set<string>();
   const teams = [...new Set(senders.map((app) => app.slackTeamId))];
   let after = '';
   for (;;) {
@@ -246,15 +239,14 @@ export async function runSlackDigest(
           users.map((u) => u.userId),
         ),
       );
+    const wanting = await usersWantingDigest(users.map((u) => u.userId));
     for (const target of users) {
+      if (!wanting.has(target.userId)) continue;
       const slackUserIds = new Map(
         links.filter((l) => l.userId === target.userId).map((l) => [l.slackTeamId, l.slackUserId]),
       );
       try {
-        await digestUser(
-          { ...target, slackUserIds },
-          { now, appUrl, projectApp, senders, paused, postSlack: deps.postSlack },
-        );
+        await digestUser({ ...target, slackUserIds }, { now, appUrl, projectApp, senders });
       } catch (err) {
         console.error('[slack-digest] user failed:', err);
       }
@@ -277,11 +269,9 @@ async function digestUser(
     appUrl: string;
     projectApp: Map<number, string>;
     senders: SenderApp[];
-    paused: Set<string>;
-    postSlack: PostSlack;
   },
 ): Promise<void> {
-  const { now, appUrl, projectApp, paused } = pass;
+  const { now, appUrl, projectApp } = pass;
   const timezone = target.timezone ?? 'UTC';
   if (localHour(timezone, now) < BRIEF_HOUR) return;
   const today = localDate(timezone, now);
@@ -296,7 +286,7 @@ async function digestUser(
       target.slackUserIds.has(a.slackTeamId) &&
       readable.some((id) => projectApp.get(id) === a.botToken),
   );
-  if (!app || paused.has(app.botToken)) return;
+  if (!app) return;
   const channel = target.slackUserIds.get(app.slackTeamId)!;
   await db.insert(briefVisit).values({ userId: target.userId }).onConflictDoNothing();
 
@@ -309,38 +299,29 @@ async function digestUser(
     return brief;
   };
 
-  const sendOnce = async (
+  // The claim and the queued row commit together, so a failed run leaves the day unclaimed.
+  const queueOnce = async (
     key: DayKey,
     previous: string | null,
     build: () => Promise<SlackMessage | null>,
   ) => {
-    if (!due(previous) || paused.has(app.botToken)) return;
-    if (!(await claimDay(target.userId, key, today))) return;
-    try {
-      const message = await build();
-      if (!message) return;
-      const result = await pass.postSlack(app.botToken, 'chat.postMessage', {
-        channel,
-        text: message.text,
-        blocks: message.blocks,
-        unfurl_links: false,
-        unfurl_media: false,
+    if (!due(previous)) return;
+    const message = await build();
+    await db.transaction(async (tx) => {
+      if (!(await claimDay(tx, target.userId, key, today)) || !message) return;
+      await tx.insert(notificationDelivery).values({
+        workspaceId: app.workspaceId,
+        channel: 'slack',
+        recipient: channel,
+        payload: { text: message.text, blocks: message.blocks },
       });
-      if (result.ok) return;
-      console.error(`[slack-digest] ${result.error}`);
-      // A permanent refusal (a missing scope, an unknown channel) would fail on every check.
-      if (!result.retryable) return;
-      paused.add(app.botToken);
-    } catch (err) {
-      console.error('[slack-digest] send failed:', err);
-    }
-    await releaseDay(target.userId, key, today, previous);
+    });
   };
 
-  await sendOnce('slackBriefSentOn', target.briefSentOn, async () =>
+  await queueOnce('slackBriefSentOn', target.briefSentOn, async () =>
     briefBlocks(await loadBrief(), appUrl),
   );
-  await sendOnce('slackAlertsSentOn', target.alertsSentOn, async () =>
+  await queueOnce('slackAlertsSentOn', target.alertsSentOn, async () =>
     milestoneAlertBlocks((await loadBrief()).milestonesDue, today, appUrl),
   );
 }

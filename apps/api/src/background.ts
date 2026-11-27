@@ -27,8 +27,8 @@ export function startBackgroundJobs(): void {
   // token away; once a minute keeps the stored state close to what users see.
   startLoop('share-expiry', expireShares, (jobs) => minutes(jobs.sweeps.shareExpiryMinutes));
   startLoop('agent-traces', pruneTraces, (jobs) => minutes(jobs.sweeps.tracePruneMinutes));
-  // The daily Slack DMs go out on the first pass after 09:00 in each user's zone. Each user
-  // and day is claimed in brief_visit, so replicas send it once.
+  // The daily Slack DMs are queued on the first pass after 09:00 in each user's zone. Each
+  // user and day is claimed in brief_visit, so replicas queue it once.
   startLoop(
     'slack-digest',
     () => runSlackDigest(),

@@ -6,6 +6,8 @@ import {
   appSecret,
   db,
   defaultInstanceEmailConfig,
+  defaultJobSettings,
+  notificationDelivery,
   SLACK_APP_SECRET_KEY,
   project,
   team,
@@ -15,7 +17,8 @@ import {
   writeSecret,
 } from '@repo/db';
 import { eq } from 'drizzle-orm';
-import { deliverNotification } from '../../notification-send';
+import { processNotificationDeliveries } from '../../notification-delivery';
+import { deliverNotification, type DeliveryRow } from '../../notification-send';
 
 // The send reads the credentials itself, so these cover the two decisions it makes
 // before a message can leave: a queued invite email whose invite is gone is dropped
@@ -135,10 +138,11 @@ describe('deliverNotification', () => {
 
     // Answers chat.postMessage and records what was asked.
     async function send(
-      projectId: number,
+      owner: number | Pick<DeliveryRow, 'projectId' | 'workspaceId'>,
       answer: () => Response = () => Response.json({ ok: true }),
       extra: { blocks?: unknown[] } = {},
     ) {
+      const target = typeof owner === 'number' ? { projectId: owner } : owner;
       const realFetch = globalThis.fetch;
       const calls: { url: string; init?: RequestInit }[] = [];
       globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
@@ -148,7 +152,7 @@ describe('deliverNotification', () => {
         return answer();
       }) as typeof fetch;
       const result = await deliverNotification({
-        projectId,
+        ...target,
         channel: 'slack',
         recipient: 'U1',
         payload: {
@@ -211,6 +215,80 @@ describe('deliverNotification', () => {
 
       expect(result).toEqual({ ok: false, retryable: false, error: 'slack not configured' });
       expect(calls).toHaveLength(0);
+    });
+
+    it('sends a row with no project through the app of its workspace', async () => {
+      const { teamId } = await makeProject();
+      await writeSecret(SLACK_APP_SECRET_KEY, { enabled: true, ...app }, {});
+      const workspaceId = await workspaceOf(teamId);
+
+      const viaInstance = await send({ projectId: null, workspaceId });
+      await setWorkspaceSlack(teamId, { enabled: true, own: true, ...app, botToken: 'xoxb-own' });
+      const viaOwn = await send({ projectId: null, workspaceId });
+
+      expect(viaInstance.result).toEqual({ ok: true });
+      expect(new Headers(viaInstance.calls[0]!.init?.headers).get('authorization')).toBe(
+        'Bearer xoxb-instance',
+      );
+      expect(new Headers(viaOwn.calls[0]!.init?.headers).get('authorization')).toBe(
+        'Bearer xoxb-own',
+      );
+    });
+
+    it('fails a row with no project permanently on a channel other than Slack', async () => {
+      const { teamId } = await makeProject();
+
+      const result = await deliverNotification({
+        projectId: null,
+        workspaceId: await workspaceOf(teamId),
+        channel: 'email',
+        recipient: 'member@example.com',
+        payload: { text: 'Hello' },
+      });
+
+      expect(result).toEqual({ ok: false, retryable: false, error: 'no project' });
+    });
+
+    it('drains a queued row with no project and removes it once sent', async () => {
+      const { teamId } = await makeProject();
+      await writeSecret(SLACK_APP_SECRET_KEY, { enabled: true, ...app }, {});
+      const workspaceId = await workspaceOf(teamId);
+      const blocks = [{ type: 'header', text: { type: 'plain_text', text: 'Your brief' } }];
+      const [row] = await db
+        .insert(notificationDelivery)
+        .values({
+          workspaceId,
+          channel: 'slack',
+          recipient: 'U-DIGEST',
+          payload: { text: '1 need you', mrkdwn: '1 need you', blocks },
+        })
+        .returning({ id: notificationDelivery.id });
+      const realFetch = globalThis.fetch;
+      const bodies: Record<string, unknown>[] = [];
+      globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
+        if (!String(input).startsWith('https://slack.com/api/')) return realFetch(input, init);
+        bodies.push(JSON.parse(String(init?.body)));
+        return Response.json({ ok: true });
+      }) as typeof fetch;
+
+      await processNotificationDeliveries(defaultJobSettings().notifications).finally(() => {
+        globalThis.fetch = realFetch;
+      });
+
+      expect(bodies.filter((b) => b.channel === 'U-DIGEST')).toEqual([
+        {
+          channel: 'U-DIGEST',
+          text: '1 need you',
+          blocks,
+          unfurl_links: false,
+          unfurl_media: false,
+        },
+      ]);
+      const left = await db
+        .select()
+        .from(notificationDelivery)
+        .where(eq(notificationDelivery.id, row!.id));
+      expect(left).toEqual([]);
     });
 
     it('tries again when Slack is rate limiting, and not for a refusal', async () => {

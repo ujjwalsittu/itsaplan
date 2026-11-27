@@ -25,7 +25,8 @@ settings in `@repo/db`, read on every pass. The import pipeline: `docs/dev/impor
 - **The webhook timeout is a socket idle timeout.** God mode refuses a lease that is not longer than
   it, but a receiver that keeps sending bytes can still outlast the lease.
 - **Notification credentials are read, never taken from the caller.** A delivery row names its
-  project; credentials come from the owning team and the instance config.
+  project, or for a Slack row with no project its workspace; credentials come from the owning team,
+  the workspace's Slack app and the instance config.
 - **Always send a supplied URL through `pinnedFetch` from `@repo/net`, the SSRF guard.** That covers
   webhook URLs, import source hosts and attachment links.
 - **Pure logic stays free of `@repo/db`.** `backoff.ts`, `reader.ts`, `*-adapter.ts` and

@@ -1,0 +1,4 @@
+ALTER TABLE "notification_delivery" ALTER COLUMN "project_id" DROP NOT NULL;--> statement-breakpoint
+ALTER TABLE "notification_delivery" ADD COLUMN "workspace_id" integer;--> statement-breakpoint
+ALTER TABLE "notification_delivery" ADD CONSTRAINT "notification_delivery_workspace_id_workspace_id_fk" FOREIGN KEY ("workspace_id") REFERENCES "public"."workspace"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "notification_delivery" ADD CONSTRAINT "notification_delivery_owner_check" CHECK ("notification_delivery"."project_id" IS NOT NULL OR "notification_delivery"."workspace_id" IS NOT NULL);

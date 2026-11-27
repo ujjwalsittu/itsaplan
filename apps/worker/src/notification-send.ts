@@ -11,8 +11,10 @@ import {
   getWebPushConfig,
   isInstanceBotUsable,
   slackAppForProject,
+  slackAppForWorkspace,
   type DeliveryPayload,
   type NotificationConfig,
+  type SlackApp,
 } from '@repo/db';
 import { and, eq } from 'drizzle-orm';
 import { sendEmail, emailBody, type EmailConfig, type SendResult } from '@repo/mailer';
@@ -136,8 +138,12 @@ const SLACK_TRANSIENT = new Set([
 // serves the project's workspace now, the same one the member connected through. Slack
 // reports a failure as ok:false with a code; any code but its own outages is permanent
 // (a revoked token, a user the bot cannot reach).
-async function sendSlack(input: SendInput): Promise<SendResult> {
-  const app = await slackAppForProject(input.projectId);
+// The app is the one that serves the row's project, or for a row with no project the app of
+// the workspace it names.
+async function sendSlack(
+  input: Omit<SendInput, 'projectId' | 'config'> & { app: SlackApp | null },
+): Promise<SendResult> {
+  const { app } = input;
   if (!app) return { ok: false, retryable: false, error: 'slack not configured' };
   if (!input.recipient) return { ok: false, retryable: false, error: 'no slack user id' };
   const text =
@@ -278,7 +284,9 @@ export async function sendPush(
 async function sendDelivery(input: SendInput): Promise<SendResult> {
   if (input.channel === 'email') return sendNotificationEmail(input);
   if (input.channel === 'telegram') return sendTelegram(input);
-  if (input.channel === 'slack') return sendSlack(input);
+  if (input.channel === 'slack') {
+    return sendSlack({ ...input, app: await slackAppForProject(input.projectId) });
+  }
   if (input.channel === 'push') return sendPush(input.recipient, input.payload);
   return { ok: false, retryable: false, error: `unknown channel: ${input.channel}` };
 }
@@ -309,13 +317,20 @@ async function teamOf(projectId: number): Promise<number | null> {
 }
 
 export interface DeliveryRow {
-  projectId: number;
+  projectId: number | null;
+  workspaceId?: number | null;
   channel: string;
   recipient: string | null;
   payload: DeliveryPayload;
 }
 
 export async function deliverNotification(row: DeliveryRow): Promise<SendResult> {
+  if (row.projectId == null) {
+    if (row.channel !== 'slack' || row.workspaceId == null) {
+      return { ok: false, retryable: false, error: 'no project' };
+    }
+    return sendSlack({ ...row, app: await slackAppForWorkspace(row.workspaceId) });
+  }
   if (
     row.payload.projectInviteId != null &&
     !(await isInvitePending(row.projectId, row.payload.projectInviteId))

@@ -1353,7 +1353,10 @@ export const pushSubscription = pgTable(
 // Resend from the team config). recipient is the member's email address for email rows,
 // their Telegram chat id for telegram rows, their Slack user id for slack rows, or a
 // push_subscription id for push rows. The Slack app is the one that serves the project's
-// workspace (domains/slack.ts).
+// workspace (domains/slack.ts). A row about no single project, such as the daily Slack
+// digest, has no project_id and names the workspace whose app sends it in workspace_id; only
+// slack rows are queued that way. When the instance app sends, workspace_id is a workspace
+// it serves, so the same lookup resolves it and no instance marker is needed.
 // The stored message on a notification_delivery row, composed at enqueue time by the
 // api and read by the worker that sends it. Email uses `subject` and sends `html` as composed;
 // for a row without `html` the sender appends `url` to `text` and wraps it. Telegram sends
@@ -1382,9 +1385,8 @@ export const notificationDelivery = pgTable(
   'notification_delivery',
   {
     id: serial('id').primaryKey(),
-    projectId: integer('project_id')
-      .notNull()
-      .references(() => project.id, { onDelete: 'cascade' }),
+    projectId: integer('project_id').references(() => project.id, { onDelete: 'cascade' }),
+    workspaceId: integer('workspace_id').references(() => workspace.id, { onDelete: 'cascade' }),
     channel: text('channel').notNull(),
     recipient: text('recipient'),
     payload: jsonb('payload').$type<DeliveryPayload>().notNull(),
@@ -1398,6 +1400,10 @@ export const notificationDelivery = pgTable(
     check(
       'notification_delivery_channel_check',
       sql`${t.channel} IN ('email', 'telegram', 'slack', 'push')`,
+    ),
+    check(
+      'notification_delivery_owner_check',
+      sql`${t.projectId} IS NOT NULL OR ${t.workspaceId} IS NOT NULL`,
     ),
     // Backs the worker's claim query: due pending rows ordered by next_attempt_at.
     index('notification_delivery_due_idx')

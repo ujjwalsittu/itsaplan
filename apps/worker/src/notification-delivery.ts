@@ -10,7 +10,8 @@ import { deliverNotification, type SendResult } from './notification-send';
 
 interface ClaimedNotification {
   id: number;
-  projectId: number;
+  projectId: number | null;
+  workspaceId: number | null;
   channel: string;
   recipient: string | null;
   payload: DeliveryPayload;
@@ -46,6 +47,7 @@ async function claimDueDeliveries({
     RETURNING
       d.id,
       d.project_id AS "projectId",
+      d.workspace_id AS "workspaceId",
       d.channel,
       d.recipient,
       d.payload,

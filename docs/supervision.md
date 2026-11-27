@@ -116,8 +116,10 @@ project.
 
 Each linked person gets at most one direct message a day with the Brief, and one with the
 milestones due by tomorrow, from 09:00 in the timezone set in their preferences. The timezone is
-UTC when none is set. The api checks every 5 minutes and sends on the first check after 09:00. A
-message that would list nothing is not sent.
+UTC when none is set. The api checks every 5 minutes and queues the messages on the first check
+after 09:00. The worker sends them and retries a failed send. A message that would list nothing is
+not sent. The row "Daily brief and milestone alerts" in the notification defaults turns both off.
+It is on by default.
 
 A person gets the direct messages from one app: the instance app first, then the workspace app with
 the lowest workspace id. The messages cover only the projects that app serves.

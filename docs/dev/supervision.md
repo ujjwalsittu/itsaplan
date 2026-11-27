@@ -5,19 +5,18 @@ The code is in `apps/api/src/modules/supervision`. User-facing behaviour is in
 
 ## Daily Slack messages
 
-`slack-digest.ts` runs from the api's background loop every 5 minutes. It sends two messages per
-user per local day: the Brief and the milestone alert. Both go out once the user's local clock
-passes 09:00.
+`slack-digest.ts` runs from the api's background loop every 5 minutes. It queues two messages per
+user per local day in `notification_delivery`: the Brief and the milestone alert. Both are queued
+once the user's local clock passes 09:00. The worker sends them with the retries and backoff of
+every other notification. A user whose default `slackEvents.digest` is off is skipped.
 
-Several api replicas run the loop. A replica claims the day before it sends: a conditional
-`UPDATE` on `brief_visit` sets `slack_brief_sent_on` or `slack_alerts_sent_on` to the local date
-only when it is empty or older. The replica whose update returns a row sends. When the send throws
-or Slack answers with a retryable error, `releaseDay` restores the previous value, so a later pass
-retries. A permanent Slack error (`missing_scope`, `channel_not_found`, `invalid_auth`) keeps the
-claim, so the day is not tried again. A message already accepted by Slack is never restored.
+Several api replicas run the loop. A replica claims the day in the transaction that inserts the
+row: a conditional `UPDATE` on `brief_visit` sets `slack_brief_sent_on` or `slack_alerts_sent_on`
+to the local date only when it is empty or older. Only the replica whose update returns a row
+inserts. A pass that fails before the commit leaves the day unclaimed, so a later pass retries.
 
-When Slack answers with a retryable error such as a rate limit, the app is paused for the rest of
-the pass.
+The row has no `project_id`. Its `workspace_id` is a workspace the chosen app serves, and the
+worker resolves the app from it with `slackAppForWorkspace`.
 
 ## One app per user per day
 
