@@ -134,6 +134,9 @@ whole. Each attempt of a retried run has its own trace, so a run can lose its ol
 The same sweep drops every trace whose team no longer exists or that names no team, also when the
 window is 0.
 
+A Brief summary (`docs/dev/supervision.md`) is traced and counted under the agent's lowest
+readable project.
+
 ## Run time limit
 
 `maxRunSeconds` in the same setting is the longest one queued run may take.

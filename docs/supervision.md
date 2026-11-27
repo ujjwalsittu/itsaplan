@@ -1,0 +1,126 @@
+# Supervision
+
+Supervision shows what is stuck, what waits on you and where each project is heading. It covers the
+Brief, waiting-on, the blocked list, decision requests, project updates, the priority inbox and the
+Slack app.
+
+## The Brief
+
+`/brief` lists, for the projects you can read:
+
+- **Needs me:** open issues assigned to you, issues with an unread mention in the last 14 days, and
+  open decisions asked of you.
+- **Blocked:** the blocked list below.
+- **Done since last seen:** issues completed since your last visit, grouped by project. The window
+  is at most 7 days back. Mark the Brief as seen to move it forward.
+- **Milestones due:** milestones with open issues due within 7 days, overdue ones included.
+- **Projects:** projects with open issues or an update in the last 30 days, with health and
+  predicted finish.
+
+### AI summary
+
+An optional summary tops the Brief. Pick one internal agent in account preferences under Brief
+summary. The agent must have chat on and be attached to a project where you can read agents.
+
+- The agent's own model provider receives the identifiers, titles, states, priorities, dates and
+  reason kinds of the Brief items. It receives no descriptions or comments.
+- It covers only the projects of the agent's team.
+- The agent's run-refusal hook applies. When it refuses, or the call fails, the Brief shows no
+  summary.
+- A summary is cached for an hour for the same items.
+- The call is traced and its tokens are counted in the agent's analytics under the agent's lowest
+  project that you can read.
+
+## Waiting on
+
+An issue can wait on a project member or on free text, with a note. Set it from the issue
+properties, or clear it when the wait is over. An issue has at most one open wait. Only people can
+be named: an AI agent is not a member you can wait on.
+
+## Blocked list
+
+An open issue is listed when any of these hold:
+
+- **blocked_by:** it has a blocker that is not completed or canceled.
+- **waiting_on:** it has an open wait.
+- **stale:** it is in a started column and has had no activity for 7 days.
+
+Each row shows all of its reasons. Archived, completed and canceled issues are never listed.
+
+## Decisions
+
+A decision asks one project member a question about an issue. With options, the answer must be one
+of them. Without options, it is free text.
+
+- **Ask:** anyone who can edit the issue, to another human member of the project. You cannot ask
+  yourself. The member is notified, and the asker follows the issue.
+- **Answer:** only the asked member, once. The answer is posted as a comment on the issue.
+- **Withdraw:** the asker or the asked member, while the decision is open.
+
+When the instance Slack app is set up, the asked member also gets a Slack message. With options it
+has one button per option. A click answers the decision as the linked It's a Plan account.
+
+## Project updates
+
+A project update is a note with a health: `on_track`, `at_risk` or `off_track`. Members who can
+edit work items post them from the project's Updates page. The newest update sets the project's
+health.
+
+Predicted finish is today plus `ceil(open * 14 / done14)` days, where `open` is the open issues and
+`done14` the issues completed in the last 14 days. With no completed issues there is no prediction.
+
+Without an update, health is `at_risk` when the predicted finish is after the target date, and
+`on_track` otherwise. The target date is the latest target date among milestones that still have
+open issues.
+
+## Priority inbox
+
+The inbox filter Priority shows notifications that are unread, not snoozed, and of type mentioned,
+assigned or decision. Mark all as read in that view marks only those.
+
+## Slack app
+
+### Set up
+
+1. Create an app at `api.slack.com/apps` and install it in your Slack workspace.
+2. Under OAuth & Permissions, add the bot scopes `chat:write` and `im:write`, and the redirect URL
+   shown in the settings. Reinstall the app after a scope change.
+3. Under Interactivity & Shortcuts, turn Interactivity on and paste the Interactivity URL shown in
+   the settings. It is `{API_URL}/slack/interactivity`.
+4. Paste the bot token and the signing secret from Basic Information into the settings. An empty
+   signing secret field keeps the stored one.
+5. Each person links their Slack account in account settings. Only linked accounts get messages and
+   can click buttons.
+
+The instance app is set in god mode Slack settings. A workspace can set its own app in its Slack
+settings. A button click is verified with the signing secret of the app that serves the decision's
+project.
+
+### Daily messages
+
+Each linked person gets at most one direct message a day with the Brief, and one with the
+milestones due by tomorrow, from 09:00 in the timezone set in their preferences. The timezone is
+UTC when none is set. The messages are sent within about 5 minutes of 09:00.
+
+A person gets the direct messages from one app: the instance app first, then the workspace app with
+the lowest workspace id. The messages cover only the projects that app serves.
+
+## MCP tools
+
+| Tool                    | Purpose                                     |
+| ----------------------- | ------------------------------------------- |
+| `get_issue_waiting`     | read what an issue waits on                 |
+| `set_issue_waiting`     | set what an issue waits on                  |
+| `clear_issue_waiting`   | clear the wait                              |
+| `list_blocked_issues`   | the blocked list                            |
+| `list_issue_decisions`  | decisions of one issue                      |
+| `ask_decision`          | ask a member a question                     |
+| `answer_decision`       | answer a decision asked of you              |
+| `withdraw_decision`     | withdraw a decision                         |
+| `list_my_decisions`     | decisions asked of you                      |
+| `list_project_updates`  | a project's updates                         |
+| `create_project_update` | post an update                              |
+| `get_project_health`    | health and predicted finish of a project    |
+| `get_brief`             | the Brief                                   |
+
+In an agent run, the list tools cover only the run's project.
