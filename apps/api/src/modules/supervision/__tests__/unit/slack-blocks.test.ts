@@ -28,6 +28,7 @@ const empty: BriefResponse = {
 const milestone = (title: string, targetDate: string): MilestoneDueRow => ({
   id: title.length,
   title,
+  projectId: 1,
   projectKey: 'MKT',
   targetDate,
   open: 2,

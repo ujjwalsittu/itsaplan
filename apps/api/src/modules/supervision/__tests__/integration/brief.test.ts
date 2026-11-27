@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
 import { briefVisit, db, issueStatus } from '@repo/db';
 import { eq } from 'drizzle-orm';
-import { authedApi, type Api, createProject } from '#tests/helpers/app';
+import { authedApi, type Api, createProject, ownWorkspaceId } from '#tests/helpers/app';
 import { signUpTestUser } from '#tests/helpers/auth';
 import { createAgent } from '#tests/helpers/agents';
 import { resetDb } from '#tests/helpers/db';
@@ -160,6 +160,7 @@ describe('brief', () => {
       {
         id: overdue,
         title: 'Overdue',
+        projectId: expect.any(Number),
         projectKey: 'MKT',
         targetDate: new Date(day(-5)),
         open: 1,
@@ -169,6 +170,7 @@ describe('brief', () => {
       {
         id: soon,
         title: 'Soon',
+        projectId: expect.any(Number),
         projectKey: 'MKT',
         targetDate: new Date(day(3)),
         open: 1,
@@ -245,8 +247,18 @@ describe('brief summary', () => {
       projectIds: [task.projectId],
       now: new Date(),
     });
-    return { ...s, task, readable };
+    return { ...s, agentId, task, readable };
   }
+
+  const answer = (text: string) => {
+    const calls: string[] = [];
+    const generate = async (_writer: unknown, system: string, input: string) => {
+      expect(system).toContain('identifiers');
+      calls.push(input);
+      return { text, usage: null };
+    };
+    return { calls, generate };
+  };
 
   it('returns nulls when no agent is chosen', async () => {
     const { api } = await setup();
@@ -254,45 +266,79 @@ describe('brief summary', () => {
     const res = await api.brief.summary.get();
 
     expect(res.status).toBe(200);
-    expect(res.data).toEqual({ text: null, itemIds: [] });
+    expect(res.data).toEqual({ text: null, itemIds: [], teamName: null });
   });
 
-  it('returns nulls when the model call fails, and does not cache the failure', async () => {
-    const { owner, readable } = await withAgent();
+  it('returns nulls when the model call fails or answers nothing, and caches neither', async () => {
+    const { owner, task, readable } = await withAgent();
+    const none = { text: null, itemIds: [], teamName: null };
     const failing = async () => {
       throw new Error('model down');
     };
+    expect(await summarize(owner.userId, readable, { generate: failing })).toEqual(none);
+    const empty = answer('   ');
+    expect(await summarize(owner.userId, readable, empty)).toEqual(none);
 
-    expect(await summarize(owner.userId, readable, { generate: failing })).toEqual({
-      text: null,
-      itemIds: [],
-    });
-    const empty = async () => ({ text: '   ', usage: null });
-    expect(await summarize(owner.userId, readable, { generate: empty })).toEqual({
-      text: null,
-      itemIds: [],
-    });
+    const ok = answer(`Do ${task.identifier}.`);
+    expect((await summarize(owner.userId, readable, ok)).text).toBe(`Do ${task.identifier}.`);
+    expect(ok.calls).toHaveLength(1);
   });
 
   it('keeps the identifiers the brief holds and serves a repeat from the cache', async () => {
     const { owner, task, readable } = await withAgent();
-    const calls: { system: string; input: string }[] = [];
-    const generate = async (_agent: unknown, system: string, input: string) => {
-      calls.push({ system, input });
-      return { text: `Start with ${task.identifier}, then FOO-9.`, usage: null };
-    };
+    const { calls, generate } = answer(`Start with ${task.identifier}, then FOO-9.`);
 
     const first = await summarize(owner.userId, readable, { generate });
-    expect(first).toEqual({
+    expect(first).toMatchObject({
       text: `Start with ${task.identifier}, then FOO-9.`,
       itemIds: [task.identifier],
+      teamName: expect.any(String),
     });
-    expect(calls).toHaveLength(1);
-    expect(calls[0].system).toContain('identifiers');
-    expect(JSON.parse(calls[0].input).needsMe[0]).toMatchObject({ id: task.identifier });
+    expect(JSON.parse(calls[0]).needsMe[0]).toMatchObject({ id: task.identifier });
 
     const later = { ...readable, since: new Date(0).toISOString() };
     expect(await summarize(owner.userId, later, { generate })).toEqual(first);
     expect(calls).toHaveLength(1);
+  });
+
+  it('summarizes only the projects of the agent’s team', async () => {
+    const { api, owner, task } = await withAgent();
+    const other = (
+      await api.teams.post({
+        name: 'Other',
+        slug: 'other',
+        workspaceId: await ownWorkspaceId(api),
+      })
+    ).data!;
+    const elsewhere = (
+      await api.teams({ teamId: other.id }).projects.post({ key: 'FIN', name: 'Finance' })
+    ).data!;
+    const columns = (await api.projects({ projectKey: 'FIN' }).get()).data!.columns;
+    await api.projects({ projectKey: 'FIN' }).issues.post({
+      columnId: columns[0].id,
+      title: 'Other team budget',
+      assigneeUserId: owner.userId,
+    });
+    const full = await briefFor(owner.userId, {
+      projectIds: [task.projectId, elsewhere.id],
+      now: new Date(),
+    });
+    expect(JSON.stringify(full)).toContain('Other team budget');
+    const { calls, generate } = answer('All quiet.');
+
+    await summarize(owner.userId, full, { generate });
+
+    expect(calls[0]).not.toContain('Other team budget');
+    expect(calls[0]).not.toContain('FIN');
+  });
+
+  it('returns nulls once the agent leaves the reader’s projects', async () => {
+    const { api, owner, agentId, readable } = await withAgent();
+    const teamId = (await api.projects.get()).data!.find((p) => p.key === 'MKT')!.teamId;
+    await api.teams({ teamId })['ai-agents']({ agentId }).projects.put({ projectIds: [] });
+    const { calls, generate } = answer('Never written.');
+
+    expect(await summarize(owner.userId, readable, { generate })).toMatchObject({ text: null });
+    expect(calls).toHaveLength(0);
   });
 });

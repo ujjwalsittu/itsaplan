@@ -68,7 +68,7 @@ export const PreferencePatch = t.Object({
   hotkeys: t.Optional(HotkeyCombosSchema),
   briefSummaryAgentId: t.Optional(
     t.Nullable(
-      t.Number({ description: 'An internal agent of one of your teams; null turns it off.' }),
+      t.Number({ description: 'An internal agent you can chat with; null turns it off.' }),
     ),
   ),
 });

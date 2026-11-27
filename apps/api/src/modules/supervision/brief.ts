@@ -62,6 +62,7 @@ export interface DoneGroup {
 export interface MilestoneDueRow {
   id: number;
   title: string;
+  projectId: number;
   projectKey: string;
   targetDate: string;
   open: number;
@@ -252,7 +253,13 @@ async function doneGroups(projectIds: number[], since: Date): Promise<DoneGroup[
         .from(issueActivity)
         .innerJoin(user, eq(user.id, issueActivity.actorUserId))
         .leftJoin(aiAgent, eq(aiAgent.userId, user.id))
-        .where(and(inArray(issueActivity.issueId, ids), eq(issueActivity.action, 'status')))
+        .where(
+          and(
+            inArray(issueActivity.issueId, ids),
+            eq(issueActivity.action, 'status'),
+            sql`${issueActivity.payload}->'to'->>'stateType' = 'completed'`,
+          ),
+        )
         .orderBy(issueActivity.issueId, desc(issueActivity.createdAt), desc(issueActivity.id))
     ).map((m) => [m.issueId!, { id: m.id, name: m.name, isAgent: m.agentId != null }]),
   );
@@ -291,6 +298,7 @@ async function milestonesDueRows(
     .select({
       id: milestone.id,
       title: milestone.title,
+      projectId: milestone.projectId,
       projectKey: project.key,
       targetDate: milestone.targetDate,
       total: sql<number>`count(${issue.id})::int`,

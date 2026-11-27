@@ -147,6 +147,7 @@ export const BriefResponse = t.Object({
     t.Object({
       id: t.Number(),
       title: t.String(),
+      projectId: t.Number(),
       projectKey: t.String(),
       targetDate: t.String(),
       open: t.Number(),
@@ -162,6 +163,9 @@ export const BriefSeenResponse = t.Object({ lastSeenAt: t.String() });
 export const BriefSummaryResponse = t.Object({
   text: t.Nullable(t.String()),
   itemIds: t.Array(t.String()),
+  teamName: t.Nullable(
+    t.String({ description: 'The team of the summary agent: only its projects are summarized.' }),
+  ),
 });
 
 // Slack signs the raw form body, so it is read as text and parsed after the check.

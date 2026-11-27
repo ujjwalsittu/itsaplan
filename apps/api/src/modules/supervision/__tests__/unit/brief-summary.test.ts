@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import type { BriefResponse } from '../../brief';
-import { itemIdsIn, summaryInput } from '../../brief-summary';
+import { itemIdsIn, narrowBrief, summaryInput } from '../../brief-summary';
 
 const issue = {
   id: 1,
@@ -44,6 +44,7 @@ const brief: BriefResponse = {
     {
       id: 5,
       title: 'Beta',
+      projectId: 10,
       projectKey: 'MKT',
       targetDate: '2026-12-01',
       open: 2,
@@ -115,5 +116,18 @@ describe('itemIdsIn', () => {
   it('keeps each identifier the brief holds once, in order of appearance', () => {
     const text = 'MKT-3 shipped; MKT-1 next, then MKT-1 again. OPS-4 and mkt-2 are not items.';
     expect(itemIdsIn(text, brief)).toEqual(['MKT-3', 'MKT-1']);
+  });
+});
+
+describe('narrowBrief', () => {
+  it('drops every item outside the given projects', () => {
+    const other = { ...issue, id: 9, identifier: 'MKT-9', projectId: 20 };
+    const wide: BriefResponse = {
+      ...brief,
+      needsMe: [...brief.needsMe, { ...brief.needsMe[0], issue: other }],
+      milestonesDue: [...brief.milestonesDue, { ...brief.milestonesDue[0], id: 6, projectId: 20 }],
+    };
+    expect(narrowBrief(wide, [10])).toEqual(brief);
+    expect(summaryInput(narrowBrief(wide, [20])).blocked).toEqual([]);
   });
 });

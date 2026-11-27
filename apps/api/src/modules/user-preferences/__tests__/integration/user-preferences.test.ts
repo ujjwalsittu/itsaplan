@@ -4,6 +4,7 @@ import { db, userPreference } from '@repo/db';
 import { api, authedApi, createProject } from '#tests/helpers/app';
 import { signUpTestUser } from '#tests/helpers/auth';
 import { createAgent } from '#tests/helpers/agents';
+import { createRole } from '#tests/helpers/roles';
 import { resetDb } from '#tests/helpers/db';
 
 // Account preferences are self-scoped: a user only ever reads and writes their own
@@ -311,6 +312,37 @@ describe('user preferences', () => {
       const outsider = authedApi((await signUpTestUser()).cookie);
 
       const res = await outsider.account.preferences.patch({ briefSummaryAgentId: agentId });
+
+      expect(res.status).toBe(400);
+    });
+
+    it('rejects an agent the user may not read in any of its projects', async () => {
+      const ownerUser = await signUpTestUser();
+      const owner = authedApi(ownerUser.cookie);
+      const agentId = await agentOf(owner, 'internal');
+      const role = await createRole(owner, 'MKT', {
+        name: 'Work only',
+        permissions: { work_items: { read: true } },
+      });
+      const member = await signUpTestUser();
+      const invite = await owner
+        .projects({ projectKey: 'MKT' })
+        .invites.post({ email: member.email, role: 'member', roleId: role.data!.id });
+      const asMember = authedApi(member.cookie);
+      await asMember.invites({ token: invite.data!.token }).accept.post();
+
+      const res = await asMember.account.preferences.patch({ briefSummaryAgentId: agentId });
+
+      expect(res.status).toBe(400);
+    });
+
+    it('rejects an agent detached from every project', async () => {
+      const client = authedApi((await signUpTestUser()).cookie);
+      const agentId = await agentOf(client, 'internal');
+      const teamId = (await client.projects.get()).data![0].teamId;
+      await client.teams({ teamId })['ai-agents']({ agentId }).projects.put({ projectIds: [] });
+
+      const res = await client.account.preferences.patch({ briefSummaryAgentId: agentId });
 
       expect(res.status).toBe(400);
     });

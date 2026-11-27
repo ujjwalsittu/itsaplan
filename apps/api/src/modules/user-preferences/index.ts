@@ -9,13 +9,12 @@ import { getPreferences, isValidTimezone, updatePreferences } from './service';
 import { usableSummaryAgent } from '#modules/supervision/brief-summary';
 
 // The session user's own interface preferences: timezone, language, theme, how a clicked issue
-// opens, which section the app root lands on, whether the AI chat starts open, where an
-// agent run opens, how an issue's status stats section starts out, whether they are
-// subscribed to the issues they touch, the project they were in last, and the agent that
-// writes their brief summary. Every
-// route is self-scoped to the session user, so no project guard applies — a user
-// only ever reads or writes their own row. Not MCP tools: an agent has no business
-// changing a person's UI settings.
+// opens, which section the app root lands on, whether the AI chat starts open, where an agent
+// run opens, how an issue's status stats section starts out, whether they are subscribed to the
+// issues they touch, the project they were in last, and the agent that writes their brief
+// summary. Every route is self-scoped to the session user, so no project guard applies: a user
+// only ever reads or writes their own row. Not MCP tools: an agent has no business changing a
+// person's UI settings.
 export const userPreferenceRoutes = new Elysia({
   name: 'user-preferences',
   detail: { tags: ['Settings'] },
@@ -53,7 +52,7 @@ export const userPreferenceRoutes = new Elysia({
         body.briefSummaryAgentId != null &&
         !(await usableSummaryAgent(body.briefSummaryAgentId, current.id))
       ) {
-        throw new HttpError(400, 'Choose an internal agent of a team you are in');
+        throw new HttpError(400, 'Choose an internal agent you can chat with');
       }
       return updatePreferences(
         current.id,
