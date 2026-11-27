@@ -208,6 +208,7 @@
       "state_changed": "구독 중인 이슈의 상태 변경",
       "reacted": "내 댓글에 대한 반응",
       "decision": "나에게 요청된 결정",
+      "project_update": "프로젝트 업데이트",
       "digest": "일일 브리핑과 마일스톤 알림"
     },
     "channels": "채널",

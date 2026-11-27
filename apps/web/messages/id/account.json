@@ -208,6 +208,7 @@
       "state_changed": "Perubahan status pada issue yang Anda pantau",
       "reacted": "Reaksi pada komentar Anda",
       "decision": "Keputusan yang diminta dari Anda",
+      "project_update": "Pembaruan proyek",
       "digest": "Ringkasan harian dan peringatan milestone"
     },
     "channels": "Saluran",

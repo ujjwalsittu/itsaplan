@@ -18,7 +18,8 @@
     "commented": "دیدگاه داده",
     "state_changed": "وضعیت تغییر کرد",
     "reacted": "واکنش",
-    "decision": "Decision"
+    "decision": "Decision",
+    "project_update": "Project update"
   },
   "actions": {
     "markRead": "علامت‌گذاری به‌عنوان خوانده‌شده",
@@ -37,7 +38,8 @@
     "stateChanged": "{who} وضعیت را از {from} به {to} تغییر داد",
     "stateChangedPlain": "{who} وضعیت را تغییر داد",
     "reacted": "{who} با {emoji} به دیدگاه شما واکنش نشان داد",
-    "decision": "{who} asked you for a decision"
+    "decision": "{who} asked you for a decision",
+    "project_update": "{who} posted a project update"
   },
   "needsAction": "Needs action"
 }

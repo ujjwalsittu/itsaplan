@@ -9,6 +9,7 @@ export interface NotificationEventToggles {
   state_changed: boolean;
   reacted: boolean;
   decision: boolean;
+  project_update: boolean;
   digest: boolean;
 }
 

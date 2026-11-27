@@ -24,6 +24,7 @@ const TYPES: NotificationType[] = [
   'state_changed',
   'reacted',
   'decision',
+  'project_update',
 ];
 
 // The inbox list header: title with unread count, a type filter, display toggles

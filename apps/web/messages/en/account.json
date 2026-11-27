@@ -208,6 +208,7 @@
       "state_changed": "Status changes on watched issues",
       "reacted": "Reactions to your comments",
       "decision": "Decisions asked of you",
+      "project_update": "Project updates",
       "digest": "Daily brief and milestone alerts"
     },
     "channels": "Channels",

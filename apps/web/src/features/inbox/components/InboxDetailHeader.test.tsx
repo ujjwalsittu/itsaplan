@@ -7,6 +7,7 @@ import { JSDOM } from 'jsdom';
 import documents from '../../../../messages/en/documents.json';
 import inbox from '../../../../messages/en/inbox.json';
 import issue from '../../../../messages/en/issue.json';
+import type { Notification } from '@/lib/api/endpoints/notifications';
 import InboxDetailHeader from './InboxDetailHeader';
 
 const replacedGlobals = [
@@ -27,6 +28,8 @@ function render({
   issueCommentId = null as number | null,
   documentId = null as number | null,
   documentTitle = null as string | null,
+  type = 'mentioned' as Notification['type'],
+  projectName = 'Test',
   isMobile = false,
 } = {}) {
   act(() =>
@@ -34,7 +37,7 @@ function render({
       <NextIntlClientProvider locale="en" messages={{ documents, inbox, issue }} timeZone="UTC">
         <InboxDetailHeader
           projectKey={projectKey}
-          notification={{ issueSeq, issueCommentId, documentId, documentTitle }}
+          notification={{ type, projectName, issueSeq, issueCommentId, documentId, documentTitle }}
           isMobile={isMobile}
           onBack={() => {
             backCalls += 1;
@@ -127,5 +130,11 @@ describe('InboxDetailHeader', () => {
     assert.ok(document.querySelector('#root')?.textContent?.includes('Plan'));
     render({ issueSeq: null, documentId: 12, documentTitle: ' ' });
     assert.ok(document.querySelector('#root')?.textContent?.includes(documents.untitled));
+  });
+
+  it('names a project update by its project and links to the updates page', () => {
+    render({ type: 'project_update', issueSeq: null, projectName: 'Marketing' });
+    assert.equal(document.querySelector('a')?.getAttribute('href'), '/acme/TEST/updates');
+    assert.ok(document.querySelector('#root')?.textContent?.includes('Marketing'));
   });
 });

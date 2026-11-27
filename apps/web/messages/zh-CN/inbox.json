@@ -18,7 +18,8 @@
     "commented": "有新评论",
     "state_changed": "状态已变更",
     "reacted": "有新回应",
-    "decision": "Decision"
+    "decision": "Decision",
+    "project_update": "Project update"
   },
   "actions": {
     "markRead": "标为已读",
@@ -37,7 +38,8 @@
     "stateChanged": "{who} 将状态从 {from} 更改为 {to}",
     "stateChangedPlain": "{who} 更改了状态",
     "reacted": "{who} 用 {emoji} 回应了你的评论",
-    "decision": "{who} asked you for a decision"
+    "decision": "{who} asked you for a decision",
+    "project_update": "{who} posted a project update"
   },
   "needsAction": "Needs action"
 }

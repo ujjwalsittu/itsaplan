@@ -18,7 +18,8 @@
     "commented": "Diberi komentar",
     "state_changed": "Status diubah",
     "reacted": "Reaksi",
-    "decision": "Decision"
+    "decision": "Decision",
+    "project_update": "Project update"
   },
   "actions": {
     "markRead": "Tandai sudah dibaca",
@@ -37,7 +38,8 @@
     "stateChanged": "{who} mengubah status dari {from} ke {to}",
     "stateChangedPlain": "{who} mengubah status",
     "reacted": "{who} bereaksi pada komentar Anda dengan {emoji}",
-    "decision": "{who} asked you for a decision"
+    "decision": "{who} asked you for a decision",
+    "project_update": "{who} posted a project update"
   },
   "needsAction": "Needs action"
 }

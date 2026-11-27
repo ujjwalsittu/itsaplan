@@ -208,6 +208,7 @@
       "state_changed": "Changements d'état des tickets que vous suivez",
       "reacted": "Réactions à vos commentaires",
       "decision": "Décisions qui vous sont demandées",
+      "project_update": "Mises à jour du projet",
       "digest": "Brief quotidien et alertes de jalons"
     },
     "channels": "Canaux",

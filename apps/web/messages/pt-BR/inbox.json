@@ -18,7 +18,8 @@
     "commented": "Comentado",
     "state_changed": "Status alterado",
     "reacted": "Reação",
-    "decision": "Decision"
+    "decision": "Decision",
+    "project_update": "Project update"
   },
   "actions": {
     "markRead": "Marcar como lida",
@@ -37,7 +38,8 @@
     "stateChanged": "{who} alterou o status de {from} para {to}",
     "stateChangedPlain": "{who} alterou o status",
     "reacted": "{who} reagiu ao seu comentário com {emoji}",
-    "decision": "{who} asked you for a decision"
+    "decision": "{who} asked you for a decision",
+    "project_update": "{who} posted a project update"
   },
   "needsAction": "Needs action"
 }

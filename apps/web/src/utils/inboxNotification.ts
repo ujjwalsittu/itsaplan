@@ -1,11 +1,12 @@
 import type { useTranslations } from 'next-intl';
 import type { Notification } from '@/lib/api/endpoints/notifications';
-import { commentPath, documentPath, issuePath } from '@/utils/paths';
+import { commentPath, documentPath, issuePath, updatesPath } from '@/utils/paths';
 
 type EventMessages = ReturnType<typeof useTranslations<'inbox.event'>>;
 
-// What a notification is about: the document, or the issue by its identifier and title.
+// What a notification is about: the project of an update, the document, or the issue by its identifier and title.
 export function notificationSubject(n: Notification, untitled: string): string {
+  if (n.type === 'project_update') return n.projectName;
   return n.documentId != null
     ? [n.documentIcon, n.documentTitle?.trim() || untitled].filter(Boolean).join(' ')
     : `${n.projectKey}-${n.issueSeq} ${n.issueTitle}`;
@@ -21,9 +22,10 @@ export function notificationEventText(n: Notification, te: EventMessages): strin
     : te('stateChangedPlain', { who });
 }
 
-// Where a notification leads: its document, its comment, or its issue. `ref` is the
+// Where a notification leads: the updates page, its document, its comment, or its issue. `ref` is the
 // project's "<teamRef>.<key>", which the notification row does not carry.
 export function notificationPath(n: Notification, ref: string): string | null {
+  if (n.type === 'project_update') return updatesPath(ref);
   if (n.documentId != null) return documentPath(ref, n.documentId);
   if (n.issueSeq == null) return null;
   return n.issueCommentId != null

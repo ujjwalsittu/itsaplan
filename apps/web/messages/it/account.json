@@ -208,6 +208,7 @@
       "state_changed": "Cambi di stato delle issue che segui",
       "reacted": "Reazioni ai tuoi commenti",
       "decision": "Decisioni richieste a te",
+      "project_update": "Aggiornamenti del progetto",
       "digest": "Brief giornaliero e avvisi sulle milestone"
     },
     "channels": "Canali",

@@ -18,7 +18,8 @@
     "commented": "Yorum yapıldı",
     "state_changed": "Durum değişti",
     "reacted": "Tepki",
-    "decision": "Decision"
+    "decision": "Decision",
+    "project_update": "Project update"
   },
   "actions": {
     "markRead": "Okundu olarak işaretle",
@@ -37,7 +38,8 @@
     "stateChanged": "{who} durumu {from} değerinden {to} değerine değiştirdi",
     "stateChangedPlain": "{who} durumu değiştirdi",
     "reacted": "{who}, yorumunuza {emoji} ile tepki verdi",
-    "decision": "{who} asked you for a decision"
+    "decision": "{who} asked you for a decision",
+    "project_update": "{who} posted a project update"
   },
   "needsAction": "Needs action"
 }

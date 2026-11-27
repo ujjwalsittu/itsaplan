@@ -5,8 +5,9 @@ import type { Notification } from '@/lib/api/endpoints/notifications';
 import DocumentView from '@/features/documents/components/page/DocumentView';
 import IssueDetailContent from '@/features/issue/components/detail/IssueDetailContent';
 import InboxDetailHeader from './InboxDetailHeader';
+import InboxProjectUpdate from './InboxProjectUpdate';
 
-// The issue or the document of the selected notification. On a narrow screen it takes
+// The issue, the document or the project update of the selected notification. On a narrow screen it takes
 // the whole inbox and returns to the list through the back button; on a wide one it is
 // the right pane next to the list. A document comment notification opens its thread.
 export default function InboxDetail({
@@ -31,7 +32,9 @@ export default function InboxDetail({
         isMobile={isMobile}
         onBack={onBack}
       />
-      {notification.documentId != null ? (
+      {notification.type === 'project_update' ? (
+        <InboxProjectUpdate projectKey={projectKey} notification={notification} />
+      ) : notification.documentId != null ? (
         <div className="flex min-h-0 flex-1">
           <DocumentView
             projectKey={projectKey}

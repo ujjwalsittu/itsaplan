@@ -5,7 +5,7 @@ import { ChevronLeft, Maximize2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { Notification } from '@/lib/api/endpoints/notifications';
 import { Button } from '@/components/ui/button';
-import { commentPath, documentPath, issuePath, splitProjectRef } from '@/utils/paths';
+import { commentPath, documentPath, issuePath, splitProjectRef, updatesPath } from '@/utils/paths';
 
 export default function InboxDetailHeader({
   projectKey,
@@ -14,7 +14,10 @@ export default function InboxDetailHeader({
   onBack,
 }: {
   projectKey: string;
-  notification: Pick<Notification, 'issueSeq' | 'issueCommentId' | 'documentId' | 'documentTitle'>;
+  notification: Pick<
+    Notification,
+    'type' | 'projectName' | 'issueSeq' | 'issueCommentId' | 'documentId' | 'documentTitle'
+  >;
   isMobile: boolean;
   onBack: () => void;
 }) {
@@ -23,19 +26,23 @@ export default function InboxDetailHeader({
   const tDocuments = useTranslations('documents');
   const openLabel = tIssue('openAsPage');
   const issueHref =
-    n.issueCommentId != null
-      ? commentPath(projectKey, n.issueSeq!, n.issueCommentId)
-      : issuePath(projectKey, n.issueSeq!);
+    n.issueSeq == null
+      ? ''
+      : n.issueCommentId != null
+        ? commentPath(projectKey, n.issueSeq, n.issueCommentId)
+        : issuePath(projectKey, n.issueSeq);
   const { label, href } =
-    n.documentId != null
-      ? {
-          label: n.documentTitle?.trim() || tDocuments('untitled'),
-          href: documentPath(projectKey, n.documentId),
-        }
-      : {
-          label: `${splitProjectRef(projectKey).key}-${n.issueSeq}`,
-          href: issueHref,
-        };
+    n.type === 'project_update'
+      ? { label: n.projectName, href: updatesPath(projectKey) }
+      : n.documentId != null
+        ? {
+            label: n.documentTitle?.trim() || tDocuments('untitled'),
+            href: documentPath(projectKey, n.documentId),
+          }
+        : {
+            label: `${splitProjectRef(projectKey).key}-${n.issueSeq}`,
+            href: issueHref,
+          };
 
   return (
     <div className="flex h-11 shrink-0 items-center gap-2 border-b px-4 sm:px-6 xl:px-10">

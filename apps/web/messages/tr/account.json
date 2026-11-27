@@ -208,6 +208,7 @@
       "state_changed": "Takip ettiğiniz işlerdeki durum değişiklikleri",
       "reacted": "Yorumlarınıza verilen tepkiler",
       "decision": "Sizden istenen kararlar",
+      "project_update": "Proje güncellemeleri",
       "digest": "Günlük özet ve kilometre taşı uyarıları"
     },
     "channels": "Kanallar",

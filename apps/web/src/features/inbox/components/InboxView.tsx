@@ -92,8 +92,8 @@ export default function InboxView({ project }: { project: ProjectDetail }) {
       {selected ? (
         <InboxDetail
           // A document is keyed by the notification: whether its comments open is read
-          // when it mounts.
-          key={selected.documentId != null ? `notification-${selected.id}` : selected.issueId}
+          // when it mounts. So is a project update, which has no issue.
+          key={selected.issueId ?? `notification-${selected.id}`}
           project={project}
           notification={selected}
           isMobile={isMobile}

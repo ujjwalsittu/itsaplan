@@ -7,6 +7,7 @@ import {
   Clock,
   MessageSquare,
   MoreHorizontal,
+  Megaphone,
   Scale,
   SmilePlus,
   UserRound,
@@ -49,6 +50,7 @@ const TYPE_ICON: Record<NotificationType, LucideIcon> = {
   state_changed: CircleDot,
   reacted: SmilePlus,
   decision: Scale,
+  project_update: Megaphone,
 };
 
 const dropdownMenu = {

@@ -1,13 +1,20 @@
 import { request } from '@/lib/api/core/client';
 import type { StateType } from '@/lib/api/endpoints/columns';
+import type { ProjectHealth } from '@/lib/api/endpoints/supervision';
 
 // Inbox notifications. Each row is enriched with the issue or the document and the
 // project it points at, so the list renders without extra calls.
 export type NotificationType =
-  'assigned' | 'mentioned' | 'commented' | 'state_changed' | 'reacted' | 'decision';
+  | 'assigned'
+  | 'mentioned'
+  | 'commented'
+  | 'state_changed'
+  | 'reacted'
+  | 'decision'
+  | 'project_update';
 
 // The issue fields are set on an issue's notification, the document fields on a
-// document's.
+// document's, the project update fields on a project update's.
 export interface Notification {
   id: number;
   type: NotificationType;
@@ -35,6 +42,9 @@ export interface Notification {
   toState: string | null;
   // Only a 'reacted' notification has it.
   reactionEmoji: string | null;
+  // Only a 'project_update' notification has them: the update and its health now.
+  projectUpdateId: number | null;
+  projectUpdateHealth: ProjectHealth | null;
 }
 
 export interface NotificationCursor {

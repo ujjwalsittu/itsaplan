@@ -208,6 +208,7 @@
       "state_changed": "關注的工作項目的狀態變化",
       "reacted": "對你留言的回應",
       "decision": "請你做的決定",
+      "project_update": "專案更新",
       "digest": "每日簡報與里程碑提醒"
     },
     "channels": "管道",

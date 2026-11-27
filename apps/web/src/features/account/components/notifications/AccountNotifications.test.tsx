@@ -38,6 +38,7 @@ const off = {
   state_changed: false,
   reacted: false,
   decision: false,
+  project_update: false,
   digest: false,
 };
 const none: NotificationPreferences = {
@@ -296,6 +297,22 @@ describe('AccountNotificationsPage', () => {
     await click(box(labels.defaults, labels.events.digest, labels.slack));
 
     assert.equal(stored.defaults.slackEvents.digest, true);
+  });
+
+  it('offers project updates on every channel, off until turned on', async () => {
+    slack = [slackTeam({ name: 'Ann', linkedAt: '2026-11-24T00:00:00.000Z' })];
+    await render();
+    await click(button(labels.defaults));
+
+    for (const channel of [labels.email, labels.slack]) {
+      assert.equal(
+        box(labels.defaults, labels.events.project_update, channel)!.getAttribute('aria-checked'),
+        'false',
+      );
+    }
+    await click(box(labels.defaults, labels.events.project_update, labels.email));
+
+    assert.equal(stored.defaults.emailEvents.project_update, true);
   });
 
   it('has no digest row while no Slack account is connected', async () => {

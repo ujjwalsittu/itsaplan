@@ -12,6 +12,7 @@ export const NOTIFICATION_EVENTS: (keyof NotificationEventToggles)[] = [
   'state_changed',
   'reacted',
   'decision',
+  'project_update',
 ];
 
 // The channels in the order of their columns, with the field that holds their events.
@@ -31,6 +32,7 @@ const NO_EVENTS: NotificationEventToggles = {
   state_changed: false,
   reacted: false,
   decision: false,
+  project_update: false,
   digest: false,
 };
 

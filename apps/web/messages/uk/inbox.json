@@ -18,7 +18,8 @@
     "commented": "Прокоментовано",
     "state_changed": "Статус змінено",
     "reacted": "Реакція",
-    "decision": "Decision"
+    "decision": "Decision",
+    "project_update": "Project update"
   },
   "actions": {
     "markRead": "Позначити прочитаним",
@@ -37,7 +38,8 @@
     "stateChanged": "{who} змінив(ла) статус з {from} на {to}",
     "stateChangedPlain": "{who} змінив(ла) статус",
     "reacted": "{who}: реакція {emoji} на ваш коментар",
-    "decision": "{who} asked you for a decision"
+    "decision": "{who} asked you for a decision",
+    "project_update": "{who} posted a project update"
   },
   "needsAction": "Needs action"
 }
