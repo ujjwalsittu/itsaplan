@@ -6,7 +6,7 @@
   "initiatives": "Initiatives",
   "allInitiatives": "Toutes les initiatives",
   "cycles": "Cycles",
-  "milestones": "Milestones",
+  "milestones": "Jalons",
   "modules": "Modules",
   "epics": "Epics",
   "documents": "Documents",
@@ -81,6 +81,6 @@
     "noHiddenProjects": "Aucun projet masqué",
     "hiddenTag": "Masqué"
   },
-  "brief": "Brief",
-  "updates": "Updates"
+  "brief": "Synthèse",
+  "updates": "Mises à jour"
 }

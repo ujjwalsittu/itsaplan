@@ -1,53 +1,53 @@
 {
-  "title": "Modules",
-  "newModule": "New module",
+  "title": "ماژول‌ها",
+  "newModule": "ماژول جدید",
   "status": {
-    "backlog": "Backlog",
-    "planned": "Planned",
-    "in_progress": "In progress",
-    "paused": "Paused",
-    "completed": "Completed",
-    "canceled": "Canceled"
+    "backlog": "بک‌لاگ",
+    "planned": "برنامه‌ریزی‌شده",
+    "in_progress": "در حال انجام",
+    "paused": "متوقف‌شده",
+    "completed": "تکمیل‌شده",
+    "canceled": "لغو‌شده"
   },
-  "emptyTitle": "No modules yet",
-  "emptyDescription": "A module is a feature area of the project. An issue can belong to several modules.",
-  "options": "Module options",
-  "notFound": "Module not found.",
-  "noLead": "No lead",
+  "emptyTitle": "هنوز ماژولی وجود ندارد",
+  "emptyDescription": "ماژول یک حوزه کارکردی از پروژه است. یک تسک می‌تواند به چند ماژول تعلق داشته باشد.",
+  "options": "گزینه‌های ماژول",
+  "notFound": "ماژول پیدا نشد.",
+  "noLead": "بدون مسئول",
   "dates": {
     "range": "{start} – {end}",
-    "starts": "Starts {date}",
-    "target": "Target {date}",
-    "none": "No dates"
+    "starts": "شروع {date}",
+    "target": "هدف {date}",
+    "none": "بدون تاریخ"
   },
   "form": {
-    "editTitle": "Edit module",
-    "newTitle": "New module",
-    "name": "Name",
-    "description": "Description",
-    "descriptionPlaceholder": "What does this module cover?",
-    "status": "Status",
-    "lead": "Lead",
-    "startDate": "Start date",
-    "targetDate": "Target date",
-    "noStartDate": "No start date",
-    "noTargetDate": "No target date",
-    "create": "Create module",
-    "created": "Module created",
-    "saved": "Module saved",
-    "saveFailed": "Could not save the module"
+    "editTitle": "ویرایش ماژول",
+    "newTitle": "ماژول جدید",
+    "name": "نام",
+    "description": "توضیحات",
+    "descriptionPlaceholder": "این ماژول چه چیزی را پوشش می‌دهد؟",
+    "status": "وضعیت",
+    "lead": "مسئول",
+    "startDate": "تاریخ شروع",
+    "targetDate": "تاریخ هدف",
+    "noStartDate": "بدون تاریخ شروع",
+    "noTargetDate": "بدون تاریخ هدف",
+    "create": "ساخت ماژول",
+    "created": "ماژول ساخته شد",
+    "saved": "ماژول ذخیره شد",
+    "saveFailed": "ذخیره ماژول ممکن نشد"
   },
   "delete": {
-    "title": "Delete module",
-    "description": "{module} will be deleted. {count, plural, =0 {It has no issues.} one {# issue stays in the project and leaves the module.} other {# issues stay in the project and leave the module.}}",
-    "deleted": "Module deleted"
+    "title": "حذف ماژول",
+    "description": "{module} حذف می‌شود. {count, plural, =0 {تسکی ندارد.} one {# تسک در پروژه می‌ماند و از ماژول خارج می‌شود.} other {# تسک در پروژه می‌مانند و از ماژول خارج می‌شوند.}}",
+    "deleted": "ماژول حذف شد"
   },
   "issues": {
-    "add": "Add issues",
-    "remove": "Remove issues",
-    "addTitle": "Add issues to the module",
-    "addPrompt": "Search issues to add…",
-    "removeTitle": "Remove issues from the module",
-    "removePrompt": "Search issues to remove…"
+    "add": "افزودن تسک",
+    "remove": "حذف تسک",
+    "addTitle": "افزودن تسک به ماژول",
+    "addPrompt": "جستجوی تسک برای افزودن…",
+    "removeTitle": "حذف تسک از ماژول",
+    "removePrompt": "جستجوی تسک برای حذف…"
   }
 }

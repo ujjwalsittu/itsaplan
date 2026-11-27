@@ -103,7 +103,7 @@
       "aiChat": "Chat et exécutions d'agents",
       "shortcuts": "Raccourcis clavier",
       "shortcutsDescription": "Le bouton de réinitialisation rétablit le raccourci par défaut.",
-      "brief": "Brief"
+      "brief": "Synthèse"
     },
     "theme": "Thème",
     "themeDescription": "Suivre le système reprend le réglage de votre système d'exploitation.",
@@ -162,7 +162,7 @@
       "inbox": "Boîte de réception",
       "dashboard": "Tableaux de bord",
       "initiatives": "Initiatives",
-      "brief": "Brief"
+      "brief": "Synthèse"
     },
     "showStats": "Développer les statistiques",
     "statsView": "Afficher les statistiques en",
@@ -185,9 +185,9 @@
       "full": "Complète",
       "compact": "Compacte"
     },
-    "briefSummary": "Brief summary",
-    "briefSummaryDescription": "An agent you can chat with writes a short summary on top of the Brief. Its model reads the titles in your Brief.",
-    "briefSummaryOff": "Off"
+    "briefSummary": "Résumé de la Synthèse",
+    "briefSummaryDescription": "Un agent avec lequel vous pouvez discuter rédige un court résumé en haut de la Synthèse. Son modèle lit les titres de votre Synthèse.",
+    "briefSummaryOff": "Désactivé"
   },
   "notifications": {
     "label": "Notifications",

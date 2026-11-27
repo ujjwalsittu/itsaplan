@@ -103,7 +103,7 @@
       "aiChat": "채팅 및 에이전트 실행",
       "shortcuts": "키보드 단축키",
       "shortcutsDescription": "초기화 버튼을 누르면 단축키가 기본값으로 돌아갑니다.",
-      "brief": "Brief"
+      "brief": "브리프"
     },
     "theme": "테마",
     "themeDescription": "시스템 테마를 선택하면 운영체제의 테마 설정을 따릅니다.",
@@ -162,7 +162,7 @@
       "inbox": "받은 편지함",
       "dashboard": "대시보드",
       "initiatives": "이니셔티브",
-      "brief": "Brief"
+      "brief": "브리프"
     },
     "showStats": "통계 펼치기",
     "statsView": "통계 보기",
@@ -185,9 +185,9 @@
       "full": "전체",
       "compact": "간단히"
     },
-    "briefSummary": "Brief summary",
-    "briefSummaryDescription": "An agent you can chat with writes a short summary on top of the Brief. Its model reads the titles in your Brief.",
-    "briefSummaryOff": "Off"
+    "briefSummary": "브리프 요약",
+    "briefSummaryDescription": "대화할 수 있는 에이전트가 브리프 상단에 짧은 요약을 작성합니다. 에이전트의 모델이 브리프의 제목을 읽습니다.",
+    "briefSummaryOff": "끔"
   },
   "notifications": {
     "label": "알림",

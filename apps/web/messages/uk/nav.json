@@ -6,9 +6,9 @@
   "initiatives": "Ініціативи",
   "allInitiatives": "Усі ініціативи",
   "cycles": "Цикли",
-  "milestones": "Milestones",
-  "modules": "Modules",
-  "epics": "Epics",
+  "milestones": "Віхи",
+  "modules": "Модулі",
+  "epics": "Епіки",
   "notes": "Нотатки",
   "documents": "Документи",
   "aiTeam": "AI-команда",
@@ -81,6 +81,6 @@
     "noHiddenProjects": "Прихованих проєктів немає",
     "hiddenTag": "Прихований"
   },
-  "brief": "Brief",
-  "updates": "Updates"
+  "brief": "Зведення",
+  "updates": "Оновлення"
 }

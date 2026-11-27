@@ -36,10 +36,10 @@
     "type": "Tür",
     "initiative": "Girişim",
     "cycle": "Döngü",
-    "milestone": "Milestone",
-    "module": "Module",
+    "milestone": "Kilometre taşı",
+    "module": "Modül",
     "labels": "Etiketler",
-    "waiting": "Waiting",
+    "waiting": "Bekleme",
     "dueDate": "Bitiş tarihi",
     "startDate": "Başlangıç tarihi",
     "created": "Oluşturulma",
@@ -51,8 +51,8 @@
     "type": "Tür yok",
     "initiative": "Girişim yok",
     "cycle": "Döngü yok",
-    "milestone": "No milestone",
-    "module": "No module",
+    "milestone": "Kilometre taşı yok",
+    "module": "Modül yok",
     "member": "Değer yok"
   }
 }

@@ -5,10 +5,10 @@
     "duplicates": "Yinelenen",
     "duplicated_by": "Yineleyen",
     "relates": "İlgili",
-    "start_before": "Starts before",
-    "start_after": "Starts after",
-    "finish_before": "Finishes before",
-    "finish_after": "Finishes after"
+    "start_before": "Önce başlar",
+    "start_after": "Sonra başlar",
+    "finish_before": "Önce biter",
+    "finish_after": "Sonra biter"
   },
   "phrases": {
     "blocked_by": "engelleyen:",
@@ -16,9 +16,9 @@
     "duplicates": "yinelemesi:",
     "duplicated_by": "yineleyen:",
     "relates": "ilgili:",
-    "start_before": "starting before",
-    "start_after": "starting after",
-    "finish_before": "finishing before",
-    "finish_after": "finishing after"
+    "start_before": "önce başlayan",
+    "start_after": "sonra başlayan",
+    "finish_before": "önce biten",
+    "finish_after": "sonra biten"
   }
 }

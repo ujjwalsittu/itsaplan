@@ -6,9 +6,9 @@
   "initiatives": "计划",
   "allInitiatives": "所有计划",
   "cycles": "周期",
-  "milestones": "Milestones",
-  "modules": "Modules",
-  "epics": "Epics",
+  "milestones": "里程碑",
+  "modules": "模块",
+  "epics": "史诗",
   "notes": "便签",
   "documents": "文档",
   "aiTeam": "AI 团队",
@@ -81,6 +81,6 @@
     "noHiddenProjects": "没有隐藏的项目",
     "hiddenTag": "已隐藏"
   },
-  "brief": "Brief",
-  "updates": "Updates"
+  "brief": "简报",
+  "updates": "动态"
 }

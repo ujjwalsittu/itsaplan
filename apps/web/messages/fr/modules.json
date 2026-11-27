@@ -1,53 +1,53 @@
 {
   "title": "Modules",
-  "newModule": "New module",
+  "newModule": "Nouveau module",
   "status": {
     "backlog": "Backlog",
-    "planned": "Planned",
-    "in_progress": "In progress",
-    "paused": "Paused",
-    "completed": "Completed",
-    "canceled": "Canceled"
+    "planned": "Planifié",
+    "in_progress": "En cours",
+    "paused": "En pause",
+    "completed": "Terminé",
+    "canceled": "Annulé"
   },
-  "emptyTitle": "No modules yet",
-  "emptyDescription": "A module is a feature area of the project. An issue can belong to several modules.",
-  "options": "Module options",
-  "notFound": "Module not found.",
-  "noLead": "No lead",
+  "emptyTitle": "Aucun module pour l'instant",
+  "emptyDescription": "Un module est un domaine fonctionnel du projet. Un ticket peut appartenir à plusieurs modules.",
+  "options": "Options du module",
+  "notFound": "Module introuvable.",
+  "noLead": "Aucun responsable",
   "dates": {
     "range": "{start} – {end}",
-    "starts": "Starts {date}",
-    "target": "Target {date}",
-    "none": "No dates"
+    "starts": "Début le {date}",
+    "target": "Cible : {date}",
+    "none": "Sans dates"
   },
   "form": {
-    "editTitle": "Edit module",
-    "newTitle": "New module",
-    "name": "Name",
+    "editTitle": "Modifier le module",
+    "newTitle": "Nouveau module",
+    "name": "Nom",
     "description": "Description",
-    "descriptionPlaceholder": "What does this module cover?",
-    "status": "Status",
-    "lead": "Lead",
-    "startDate": "Start date",
-    "targetDate": "Target date",
-    "noStartDate": "No start date",
-    "noTargetDate": "No target date",
-    "create": "Create module",
-    "created": "Module created",
-    "saved": "Module saved",
-    "saveFailed": "Could not save the module"
+    "descriptionPlaceholder": "Que couvre ce module ?",
+    "status": "Statut",
+    "lead": "Responsable",
+    "startDate": "Date de début",
+    "targetDate": "Date cible",
+    "noStartDate": "Sans date de début",
+    "noTargetDate": "Sans date cible",
+    "create": "Créer le module",
+    "created": "Module créé",
+    "saved": "Module enregistré",
+    "saveFailed": "Impossible d'enregistrer le module"
   },
   "delete": {
-    "title": "Delete module",
-    "description": "{module} will be deleted. {count, plural, =0 {It has no issues.} one {# issue stays in the project and leaves the module.} other {# issues stay in the project and leave the module.}}",
-    "deleted": "Module deleted"
+    "title": "Supprimer le module",
+    "description": "{module} sera supprimé. {count, plural, =0 {Il ne contient aucun ticket.} one {# ticket reste dans le projet et quitte le module.} other {# tickets restent dans le projet et quittent le module.}}",
+    "deleted": "Module supprimé"
   },
   "issues": {
-    "add": "Add issues",
-    "remove": "Remove issues",
-    "addTitle": "Add issues to the module",
-    "addPrompt": "Search issues to add…",
-    "removeTitle": "Remove issues from the module",
-    "removePrompt": "Search issues to remove…"
+    "add": "Ajouter des tickets",
+    "remove": "Retirer des tickets",
+    "addTitle": "Ajouter des tickets au module",
+    "addPrompt": "Rechercher des tickets à ajouter…",
+    "removeTitle": "Retirer des tickets du module",
+    "removePrompt": "Rechercher des tickets à retirer…"
   }
 }

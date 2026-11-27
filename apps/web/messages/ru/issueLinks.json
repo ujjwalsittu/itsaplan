@@ -5,10 +5,10 @@
     "duplicates": "Дублирует",
     "duplicated_by": "Продублирована",
     "relates": "Связана",
-    "start_before": "Starts before",
-    "start_after": "Starts after",
-    "finish_before": "Finishes before",
-    "finish_after": "Finishes after"
+    "start_before": "Начинается раньше",
+    "start_after": "Начинается позже",
+    "finish_before": "Заканчивается раньше",
+    "finish_after": "Заканчивается позже"
   },
   "phrases": {
     "blocked_by": "заблокирована",
@@ -16,9 +16,9 @@
     "duplicates": "дублирует",
     "duplicated_by": "продублирована",
     "relates": "связана с",
-    "start_before": "starting before",
-    "start_after": "starting after",
-    "finish_before": "finishing before",
-    "finish_after": "finishing after"
+    "start_before": "начинающаяся раньше",
+    "start_after": "начинающаяся позже",
+    "finish_before": "заканчивающаяся раньше",
+    "finish_after": "заканчивающаяся позже"
   }
 }

@@ -1,32 +1,32 @@
 {
-  "title": "Milestones",
-  "newMilestone": "New milestone",
+  "title": "المعالم",
+  "newMilestone": "معلم جديد",
   "status": {
-    "upcoming": "Upcoming",
-    "overdue": "Overdue",
-    "completed": "Completed"
+    "upcoming": "قادم",
+    "overdue": "متأخر",
+    "completed": "مكتمل"
   },
-  "emptyTitle": "No milestones yet",
-  "emptyDescription": "A milestone is a dated checkpoint. Issues count toward it as they are completed.",
-  "options": "Milestone options",
-  "notFound": "Milestone not found.",
-  "target": "Target {date}",
-  "noTargetDate": "No target date",
+  "emptyTitle": "لا توجد معالم بعد",
+  "emptyDescription": "المعلم نقطة تحقق مؤرّخة. تُحتسب عناصر العمل ضمنه عند اكتمالها.",
+  "options": "خيارات المعلم",
+  "notFound": "لم يتم العثور على المعلم.",
+  "target": "الهدف {date}",
+  "noTargetDate": "بلا تاريخ مستهدف",
   "form": {
-    "editTitle": "Edit milestone",
-    "newTitle": "New milestone",
-    "title": "Title",
-    "description": "Description",
-    "descriptionPlaceholder": "What does this milestone mark?",
-    "targetDate": "Target date",
-    "create": "Create milestone",
-    "created": "Milestone created",
-    "saved": "Milestone saved",
-    "saveFailed": "Could not save the milestone"
+    "editTitle": "تعديل المعلم",
+    "newTitle": "معلم جديد",
+    "title": "العنوان",
+    "description": "الوصف",
+    "descriptionPlaceholder": "ماذا يمثّل هذا المعلم؟",
+    "targetDate": "التاريخ المستهدف",
+    "create": "إنشاء المعلم",
+    "created": "تم إنشاء المعلم",
+    "saved": "تم حفظ المعلم",
+    "saveFailed": "تعذّر حفظ المعلم"
   },
   "delete": {
-    "title": "Delete milestone",
-    "description": "{milestone} will be deleted. {count, plural, =0 {No issues are linked to it.} one {# linked issue stays in the project without a milestone.} other {# linked issues stay in the project without a milestone.}}",
-    "deleted": "Milestone deleted"
+    "title": "حذف المعلم",
+    "description": "سيتم حذف {milestone}. {count, plural, =0 {لا توجد عناصر عمل مرتبطة به.} one {يبقى عنصر عمل مرتبط واحد في المشروع بلا معلم.} two {يبقى عنصرا عمل مرتبطان في المشروع بلا معلم.} few {تبقى # عناصر عمل مرتبطة في المشروع بلا معلم.} many {يبقى # عنصر عمل مرتبطًا في المشروع بلا معلم.} other {يبقى # عنصر عمل مرتبط في المشروع بلا معلم.}}",
+    "deleted": "تم حذف المعلم"
   }
 }

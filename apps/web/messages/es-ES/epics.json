@@ -1,14 +1,14 @@
 {
-  "title": "Epics",
-  "emptyTitle": "No epics yet",
-  "emptyDescription": "Epics are issues of an epic type. Create one and its subtasks count toward its progress.",
-  "noTypeTitle": "No epic type",
-  "noTypeDescription": "Mark an issue type as an epic in the project settings to track larger pieces of work here.",
-  "unassigned": "Unassigned",
+  "title": "Épicas",
+  "emptyTitle": "Aún no hay épicas",
+  "emptyDescription": "Las épicas son elementos de trabajo de un tipo épica. Crea una y sus subtareas cuentan para su progreso.",
+  "noTypeTitle": "Sin tipo épica",
+  "noTypeDescription": "Marca un tipo de elemento de trabajo como épica en los ajustes del proyecto para seguir aquí el trabajo de mayor alcance.",
+  "unassigned": "Sin asignar",
   "dates": {
     "range": "{start} – {end}",
-    "starts": "Starts {date}",
-    "due": "Due {date}",
-    "none": "No dates"
+    "starts": "Empieza el {date}",
+    "due": "Vence el {date}",
+    "none": "Sin fechas"
   }
 }

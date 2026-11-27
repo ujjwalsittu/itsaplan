@@ -36,10 +36,10 @@
     "type": "النوع",
     "initiative": "المبادرة",
     "cycle": "الدورة",
-    "milestone": "Milestone",
-    "module": "Module",
+    "milestone": "المعلم",
+    "module": "الوحدة",
     "labels": "الوسوم",
-    "waiting": "Waiting",
+    "waiting": "بانتظار",
     "dueDate": "تاريخ الاستحقاق",
     "startDate": "تاريخ البدء",
     "created": "تاريخ الإنشاء",
@@ -51,8 +51,8 @@
     "type": "بلا نوع",
     "initiative": "بلا مبادرة",
     "cycle": "بلا دورة",
-    "milestone": "No milestone",
-    "module": "No module",
+    "milestone": "بلا معلم",
+    "module": "بلا وحدة",
     "member": "بدون قيمة"
   }
 }

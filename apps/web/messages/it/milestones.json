@@ -1,32 +1,32 @@
 {
-  "title": "Milestones",
-  "newMilestone": "New milestone",
+  "title": "Traguardi",
+  "newMilestone": "Nuovo traguardo",
   "status": {
-    "upcoming": "Upcoming",
-    "overdue": "Overdue",
-    "completed": "Completed"
+    "upcoming": "In arrivo",
+    "overdue": "In ritardo",
+    "completed": "Completato"
   },
-  "emptyTitle": "No milestones yet",
-  "emptyDescription": "A milestone is a dated checkpoint. Issues count toward it as they are completed.",
-  "options": "Milestone options",
-  "notFound": "Milestone not found.",
-  "target": "Target {date}",
-  "noTargetDate": "No target date",
+  "emptyTitle": "Ancora nessun traguardo",
+  "emptyDescription": "Un traguardo è un punto di controllo con data. Gli elementi di lavoro contano per esso man mano che vengono completati.",
+  "options": "Opzioni del traguardo",
+  "notFound": "Traguardo non trovato.",
+  "target": "Obiettivo {date}",
+  "noTargetDate": "Nessuna data obiettivo",
   "form": {
-    "editTitle": "Edit milestone",
-    "newTitle": "New milestone",
-    "title": "Title",
-    "description": "Description",
-    "descriptionPlaceholder": "What does this milestone mark?",
-    "targetDate": "Target date",
-    "create": "Create milestone",
-    "created": "Milestone created",
-    "saved": "Milestone saved",
-    "saveFailed": "Could not save the milestone"
+    "editTitle": "Modifica traguardo",
+    "newTitle": "Nuovo traguardo",
+    "title": "Titolo",
+    "description": "Descrizione",
+    "descriptionPlaceholder": "Cosa segna questo traguardo?",
+    "targetDate": "Data obiettivo",
+    "create": "Crea traguardo",
+    "created": "Traguardo creato",
+    "saved": "Traguardo salvato",
+    "saveFailed": "Impossibile salvare il traguardo"
   },
   "delete": {
-    "title": "Delete milestone",
-    "description": "{milestone} will be deleted. {count, plural, =0 {No issues are linked to it.} one {# linked issue stays in the project without a milestone.} other {# linked issues stay in the project without a milestone.}}",
-    "deleted": "Milestone deleted"
+    "title": "Elimina traguardo",
+    "description": "{milestone} verrà eliminato. {count, plural, =0 {Nessun elemento di lavoro è collegato.} one {# elemento di lavoro collegato resta nel progetto senza traguardo.} other {# elementi di lavoro collegati restano nel progetto senza traguardo.}}",
+    "deleted": "Traguardo eliminato"
   }
 }

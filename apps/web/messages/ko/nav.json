@@ -6,9 +6,9 @@
   "initiatives": "이니셔티브",
   "allInitiatives": "모든 이니셔티브",
   "cycles": "사이클",
-  "milestones": "Milestones",
-  "modules": "Modules",
-  "epics": "Epics",
+  "milestones": "마일스톤",
+  "modules": "모듈",
+  "epics": "에픽",
   "notes": "노트",
   "documents": "문서",
   "aiTeam": "AI 팀",
@@ -81,6 +81,6 @@
     "noHiddenProjects": "숨긴 프로젝트가 없습니다",
     "hiddenTag": "숨김"
   },
-  "brief": "Brief",
-  "updates": "Updates"
+  "brief": "브리프",
+  "updates": "업데이트"
 }

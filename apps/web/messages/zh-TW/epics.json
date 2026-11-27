@@ -1,14 +1,14 @@
 {
-  "title": "Epics",
-  "emptyTitle": "No epics yet",
-  "emptyDescription": "Epics are issues of an epic type. Create one and its subtasks count toward its progress.",
-  "noTypeTitle": "No epic type",
-  "noTypeDescription": "Mark an issue type as an epic in the project settings to track larger pieces of work here.",
-  "unassigned": "Unassigned",
+  "title": "史詩",
+  "emptyTitle": "尚無史詩",
+  "emptyDescription": "史詩是史詩類型的工作項目。建立一個史詩後，它的子任務會計入其進度。",
+  "noTypeTitle": "沒有史詩類型",
+  "noTypeDescription": "在專案設定中將一種工作項目類型標記為史詩，即可在此追蹤較大的工作。",
+  "unassigned": "未指派",
   "dates": {
     "range": "{start} – {end}",
-    "starts": "Starts {date}",
-    "due": "Due {date}",
-    "none": "No dates"
+    "starts": "開始於 {date}",
+    "due": "截止 {date}",
+    "none": "無日期"
   }
 }

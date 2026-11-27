@@ -1,53 +1,53 @@
 {
-  "title": "Modules",
-  "newModule": "New module",
+  "title": "Modul",
+  "newModule": "Modul baru",
   "status": {
     "backlog": "Backlog",
-    "planned": "Planned",
-    "in_progress": "In progress",
-    "paused": "Paused",
-    "completed": "Completed",
-    "canceled": "Canceled"
+    "planned": "Direncanakan",
+    "in_progress": "Sedang berjalan",
+    "paused": "Dijeda",
+    "completed": "Selesai",
+    "canceled": "Dibatalkan"
   },
-  "emptyTitle": "No modules yet",
-  "emptyDescription": "A module is a feature area of the project. An issue can belong to several modules.",
-  "options": "Module options",
-  "notFound": "Module not found.",
-  "noLead": "No lead",
+  "emptyTitle": "Belum ada modul",
+  "emptyDescription": "Modul adalah area fitur dalam proyek. Sebuah item pekerjaan bisa masuk ke beberapa modul.",
+  "options": "Opsi modul",
+  "notFound": "Modul tidak ditemukan.",
+  "noLead": "Tanpa penanggung jawab",
   "dates": {
     "range": "{start} – {end}",
-    "starts": "Starts {date}",
+    "starts": "Mulai {date}",
     "target": "Target {date}",
-    "none": "No dates"
+    "none": "Tanpa tanggal"
   },
   "form": {
-    "editTitle": "Edit module",
-    "newTitle": "New module",
-    "name": "Name",
-    "description": "Description",
-    "descriptionPlaceholder": "What does this module cover?",
+    "editTitle": "Edit modul",
+    "newTitle": "Modul baru",
+    "name": "Nama",
+    "description": "Deskripsi",
+    "descriptionPlaceholder": "Apa yang dicakup modul ini?",
     "status": "Status",
-    "lead": "Lead",
-    "startDate": "Start date",
-    "targetDate": "Target date",
-    "noStartDate": "No start date",
-    "noTargetDate": "No target date",
-    "create": "Create module",
-    "created": "Module created",
-    "saved": "Module saved",
-    "saveFailed": "Could not save the module"
+    "lead": "Penanggung jawab",
+    "startDate": "Tanggal mulai",
+    "targetDate": "Tanggal target",
+    "noStartDate": "Tanpa tanggal mulai",
+    "noTargetDate": "Tanpa tanggal target",
+    "create": "Buat modul",
+    "created": "Modul dibuat",
+    "saved": "Modul disimpan",
+    "saveFailed": "Modul tidak dapat disimpan"
   },
   "delete": {
-    "title": "Delete module",
-    "description": "{module} will be deleted. {count, plural, =0 {It has no issues.} one {# issue stays in the project and leaves the module.} other {# issues stay in the project and leave the module.}}",
-    "deleted": "Module deleted"
+    "title": "Hapus modul",
+    "description": "{module} akan dihapus. {count, plural, =0 {Tidak ada item pekerjaan di dalamnya.} other {# item pekerjaan tetap berada di proyek dan keluar dari modul.}}",
+    "deleted": "Modul dihapus"
   },
   "issues": {
-    "add": "Add issues",
-    "remove": "Remove issues",
-    "addTitle": "Add issues to the module",
-    "addPrompt": "Search issues to add…",
-    "removeTitle": "Remove issues from the module",
-    "removePrompt": "Search issues to remove…"
+    "add": "Tambah item pekerjaan",
+    "remove": "Hapus item pekerjaan",
+    "addTitle": "Tambahkan item pekerjaan ke modul",
+    "addPrompt": "Cari item pekerjaan untuk ditambahkan…",
+    "removeTitle": "Hapus item pekerjaan dari modul",
+    "removePrompt": "Cari item pekerjaan untuk dihapus…"
   }
 }

@@ -5,10 +5,10 @@
     "duplicates": "與之重複",
     "duplicated_by": "有重複項目",
     "relates": "相關",
-    "start_before": "Starts before",
-    "start_after": "Starts after",
-    "finish_before": "Finishes before",
-    "finish_after": "Finishes after"
+    "start_before": "開始早於",
+    "start_after": "開始晚於",
+    "finish_before": "完成早於",
+    "finish_after": "完成晚於"
   },
   "phrases": {
     "blocked_by": "被以下工作項目阻塞：",
@@ -16,9 +16,9 @@
     "duplicates": "與以下工作項目重複：",
     "duplicated_by": "有以下重複的工作項目：",
     "relates": "與以下工作項目相關：",
-    "start_before": "starting before",
-    "start_after": "starting after",
-    "finish_before": "finishing before",
-    "finish_after": "finishing after"
+    "start_before": "開始早於",
+    "start_after": "開始晚於",
+    "finish_before": "完成早於",
+    "finish_after": "完成晚於"
   }
 }

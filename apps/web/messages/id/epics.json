@@ -1,14 +1,14 @@
 {
-  "title": "Epics",
-  "emptyTitle": "No epics yet",
-  "emptyDescription": "Epics are issues of an epic type. Create one and its subtasks count toward its progress.",
-  "noTypeTitle": "No epic type",
-  "noTypeDescription": "Mark an issue type as an epic in the project settings to track larger pieces of work here.",
-  "unassigned": "Unassigned",
+  "title": "Epic",
+  "emptyTitle": "Belum ada epic",
+  "emptyDescription": "Epic adalah item pekerjaan bertipe epic. Buat satu, dan subtugasnya dihitung dalam progresnya.",
+  "noTypeTitle": "Tidak ada tipe epic",
+  "noTypeDescription": "Tandai tipe item pekerjaan sebagai epic di pengaturan proyek untuk melacak pekerjaan yang lebih besar di sini.",
+  "unassigned": "Belum ditugaskan",
   "dates": {
     "range": "{start} – {end}",
-    "starts": "Starts {date}",
-    "due": "Due {date}",
-    "none": "No dates"
+    "starts": "Mulai {date}",
+    "due": "Tenggat {date}",
+    "none": "Tanpa tanggal"
   }
 }

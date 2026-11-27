@@ -18,8 +18,8 @@
     "commented": "댓글",
     "state_changed": "상태 변경",
     "reacted": "반응",
-    "decision": "Decision",
-    "project_update": "Project update"
+    "decision": "결정",
+    "project_update": "프로젝트 업데이트"
   },
   "actions": {
     "markRead": "읽음으로 표시",
@@ -38,8 +38,8 @@
     "stateChanged": "{who}님이 상태를 {from}에서 {to}(으)로 변경했습니다",
     "stateChangedPlain": "{who}님이 상태를 변경했습니다",
     "reacted": "{who}님이 내 댓글에 {emoji} 반응을 남겼습니다",
-    "decision": "{who} asked you for a decision",
-    "project_update": "{who} posted a project update"
+    "decision": "{who}님이 결정을 요청했습니다",
+    "project_update": "{who}님이 프로젝트 업데이트를 게시했습니다"
   },
-  "needsAction": "Needs action"
+  "needsAction": "조치 필요"
 }

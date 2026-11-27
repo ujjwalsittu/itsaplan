@@ -36,10 +36,10 @@
     "type": "Tipo",
     "initiative": "Iniziativa",
     "cycle": "Ciclo",
-    "milestone": "Milestone",
-    "module": "Module",
+    "milestone": "Traguardo",
+    "module": "Modulo",
     "labels": "Etichette",
-    "waiting": "Waiting",
+    "waiting": "In attesa",
     "dueDate": "Data di scadenza",
     "startDate": "Data di inizio",
     "created": "Creato",
@@ -51,8 +51,8 @@
     "type": "Nessun tipo",
     "initiative": "Nessuna iniziativa",
     "cycle": "Nessun ciclo",
-    "milestone": "No milestone",
-    "module": "No module",
+    "milestone": "Nessun traguardo",
+    "module": "Nessun modulo",
     "member": "Nessun valore"
   }
 }

@@ -5,10 +5,10 @@
     "duplicates": "Дублює",
     "duplicated_by": "Продубльована",
     "relates": "Пов'язана",
-    "start_before": "Starts before",
-    "start_after": "Starts after",
-    "finish_before": "Finishes before",
-    "finish_after": "Finishes after"
+    "start_before": "Починається раніше",
+    "start_after": "Починається пізніше",
+    "finish_before": "Закінчується раніше",
+    "finish_after": "Закінчується пізніше"
   },
   "phrases": {
     "blocked_by": "заблокована",
@@ -16,9 +16,9 @@
     "duplicates": "дублює",
     "duplicated_by": "продубльована",
     "relates": "пов'язана з",
-    "start_before": "starting before",
-    "start_after": "starting after",
-    "finish_before": "finishing before",
-    "finish_after": "finishing after"
+    "start_before": "що починається раніше",
+    "start_after": "що починається пізніше",
+    "finish_before": "що закінчується раніше",
+    "finish_after": "що закінчується пізніше"
   }
 }

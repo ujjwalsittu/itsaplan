@@ -18,8 +18,8 @@
     "commented": "有新留言",
     "state_changed": "狀態已變更",
     "reacted": "有新回應",
-    "decision": "Decision",
-    "project_update": "Project update"
+    "decision": "決策",
+    "project_update": "專案更新"
   },
   "actions": {
     "markRead": "標為已讀",
@@ -38,8 +38,8 @@
     "stateChanged": "{who} 將狀態從 {from} 更改為 {to}",
     "stateChangedPlain": "{who} 更改了狀態",
     "reacted": "{who} 用 {emoji} 回應了你的留言",
-    "decision": "{who} asked you for a decision",
-    "project_update": "{who} posted a project update"
+    "decision": "{who} 請你做一個決策",
+    "project_update": "{who} 發佈了專案更新"
   },
-  "needsAction": "Needs action"
+  "needsAction": "需要處理"
 }

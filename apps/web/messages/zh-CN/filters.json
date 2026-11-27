@@ -36,10 +36,10 @@
     "type": "类型",
     "initiative": "计划",
     "cycle": "周期",
-    "milestone": "Milestone",
-    "module": "Module",
+    "milestone": "里程碑",
+    "module": "模块",
     "labels": "标签",
-    "waiting": "Waiting",
+    "waiting": "等待中",
     "dueDate": "截止日期",
     "startDate": "开始日期",
     "created": "创建时间",
@@ -51,8 +51,8 @@
     "type": "无类型",
     "initiative": "无计划",
     "cycle": "无周期",
-    "milestone": "No milestone",
-    "module": "No module",
+    "milestone": "无里程碑",
+    "module": "无模块",
     "member": "无值"
   }
 }

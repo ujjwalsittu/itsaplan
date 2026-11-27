@@ -17,12 +17,12 @@
     "delegate": "執行代理",
     "watching": "正在關注",
     "type": "類型",
-    "epicBadge": "Epic",
+    "epicBadge": "史詩",
     "labels": "標籤",
     "initiative": "計畫",
     "cycle": "週期",
-    "milestone": "Milestone",
-    "modules": "Modules",
+    "milestone": "里程碑",
+    "modules": "模組",
     "estimatePoints": "故事點",
     "estimateTime": "工時估算",
     "estimateTimePlaceholder": "1h 30m",
@@ -304,16 +304,16 @@
     "none": "無週期"
   },
   "milestoneSelect": {
-    "label": "Milestone",
-    "search": "Add to milestone…",
-    "empty": "No milestones.",
-    "none": "No milestone"
+    "label": "里程碑",
+    "search": "加入里程碑…",
+    "empty": "沒有里程碑。",
+    "none": "無里程碑"
   },
   "moduleSelect": {
-    "label": "Modules",
-    "search": "Add to module…",
-    "empty": "No modules.",
-    "count": "{count} modules"
+    "label": "模組",
+    "search": "加入模組…",
+    "empty": "沒有模組。",
+    "count": "{count} 個模組"
   },
   "cycleHistory": {
     "title": "週期歷史"
@@ -356,12 +356,12 @@
     "cycleRemoved": "從週期 <v>{cycle}</v> 中移除",
     "cycleMoved": "從週期 <v>{from}</v> 移至 <v>{to}</v>",
     "cycleSet": "安排到週期 <v>{cycle}</v>",
-    "milestoneRemoved": "removed from milestone <v>{milestone}</v>",
-    "milestoneMoved": "moved from milestone <v>{from}</v> to <v>{to}</v>",
-    "milestoneSet": "added to milestone <v>{milestone}</v>",
-    "modulesAdded": "added to module <v>{modules}</v>",
-    "modulesRemoved": "removed from module <v>{modules}</v>",
-    "modulesMoved": "moved from module <v>{from}</v> to <v>{to}</v>",
+    "milestoneRemoved": "從里程碑 <v>{milestone}</v> 中移除",
+    "milestoneMoved": "從里程碑 <v>{from}</v> 移到里程碑 <v>{to}</v>",
+    "milestoneSet": "加入里程碑 <v>{milestone}</v>",
+    "modulesAdded": "加入模組 <v>{modules}</v>",
+    "modulesRemoved": "從模組 <v>{modules}</v> 中移除",
+    "modulesMoved": "從模組 <v>{from}</v> 移到模組 <v>{to}</v>",
     "startDateSet": "將開始日期設為 <v>{date}</v>",
     "startDateRemoved": "移除了開始日期",
     "dueDateSet": "將截止日期設為 <v>{date}</v>",

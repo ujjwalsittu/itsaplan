@@ -1,14 +1,14 @@
 {
-  "title": "Epics",
-  "emptyTitle": "No epics yet",
-  "emptyDescription": "Epics are issues of an epic type. Create one and its subtasks count toward its progress.",
-  "noTypeTitle": "No epic type",
-  "noTypeDescription": "Mark an issue type as an epic in the project settings to track larger pieces of work here.",
-  "unassigned": "Unassigned",
+  "title": "اپیک‌ها",
+  "emptyTitle": "هنوز اپیکی وجود ندارد",
+  "emptyDescription": "اپیک‌ها تسک‌هایی از نوع اپیک هستند. یکی بسازید تا زیرتسک‌هایش در پیشرفت آن حساب شوند.",
+  "noTypeTitle": "نوع اپیکی وجود ندارد",
+  "noTypeDescription": "برای دنبال‌کردن کارهای بزرگ‌تر در اینجا، در تنظیمات پروژه یک نوع تسک را به‌عنوان اپیک علامت بزنید.",
+  "unassigned": "تخصیص‌نیافته",
   "dates": {
     "range": "{start} – {end}",
-    "starts": "Starts {date}",
-    "due": "Due {date}",
-    "none": "No dates"
+    "starts": "شروع {date}",
+    "due": "سررسید {date}",
+    "none": "بدون تاریخ"
   }
 }

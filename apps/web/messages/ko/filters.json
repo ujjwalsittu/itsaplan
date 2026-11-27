@@ -36,10 +36,10 @@
     "type": "유형",
     "initiative": "이니셔티브",
     "cycle": "사이클",
-    "milestone": "Milestone",
-    "module": "Module",
+    "milestone": "마일스톤",
+    "module": "모듈",
     "labels": "라벨",
-    "waiting": "Waiting",
+    "waiting": "대기 중",
     "dueDate": "마감일",
     "startDate": "시작일",
     "created": "생성일",
@@ -51,8 +51,8 @@
     "type": "유형 없음",
     "initiative": "이니셔티브 없음",
     "cycle": "사이클 없음",
-    "milestone": "No milestone",
-    "module": "No module",
+    "milestone": "마일스톤 없음",
+    "module": "모듈 없음",
     "member": "값 없음"
   }
 }

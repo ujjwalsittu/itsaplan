@@ -1,53 +1,53 @@
 {
-  "title": "Modules",
-  "newModule": "New module",
+  "title": "Modüller",
+  "newModule": "Yeni modül",
   "status": {
-    "backlog": "Backlog",
-    "planned": "Planned",
-    "in_progress": "In progress",
-    "paused": "Paused",
-    "completed": "Completed",
-    "canceled": "Canceled"
+    "backlog": "İş Havuzu",
+    "planned": "Planlandı",
+    "in_progress": "Devam ediyor",
+    "paused": "Duraklatıldı",
+    "completed": "Tamamlandı",
+    "canceled": "İptal edildi"
   },
-  "emptyTitle": "No modules yet",
-  "emptyDescription": "A module is a feature area of the project. An issue can belong to several modules.",
-  "options": "Module options",
-  "notFound": "Module not found.",
-  "noLead": "No lead",
+  "emptyTitle": "Henüz modül yok",
+  "emptyDescription": "Modül, projenin bir özellik alanıdır. Bir iş maddesi birden fazla modüle ait olabilir.",
+  "options": "Modül seçenekleri",
+  "notFound": "Modül bulunamadı.",
+  "noLead": "Lider yok",
   "dates": {
     "range": "{start} – {end}",
-    "starts": "Starts {date}",
-    "target": "Target {date}",
-    "none": "No dates"
+    "starts": "Başlangıç {date}",
+    "target": "Hedef {date}",
+    "none": "Tarih yok"
   },
   "form": {
-    "editTitle": "Edit module",
-    "newTitle": "New module",
-    "name": "Name",
-    "description": "Description",
-    "descriptionPlaceholder": "What does this module cover?",
-    "status": "Status",
-    "lead": "Lead",
-    "startDate": "Start date",
-    "targetDate": "Target date",
-    "noStartDate": "No start date",
-    "noTargetDate": "No target date",
-    "create": "Create module",
-    "created": "Module created",
-    "saved": "Module saved",
-    "saveFailed": "Could not save the module"
+    "editTitle": "Modülü düzenle",
+    "newTitle": "Yeni modül",
+    "name": "Ad",
+    "description": "Açıklama",
+    "descriptionPlaceholder": "Bu modül neyi kapsıyor?",
+    "status": "Durum",
+    "lead": "Lider",
+    "startDate": "Başlangıç tarihi",
+    "targetDate": "Hedef tarih",
+    "noStartDate": "Başlangıç tarihi yok",
+    "noTargetDate": "Hedef tarih yok",
+    "create": "Modül oluştur",
+    "created": "Modül oluşturuldu",
+    "saved": "Modül kaydedildi",
+    "saveFailed": "Modül kaydedilemedi"
   },
   "delete": {
-    "title": "Delete module",
-    "description": "{module} will be deleted. {count, plural, =0 {It has no issues.} one {# issue stays in the project and leaves the module.} other {# issues stay in the project and leave the module.}}",
-    "deleted": "Module deleted"
+    "title": "Modülü sil",
+    "description": "{module} silinecek. {count, plural, =0 {İş maddesi yok.} one {# iş maddesi projede kalır ve modülden çıkar.} other {# iş maddesi projede kalır ve modülden çıkar.}}",
+    "deleted": "Modül silindi"
   },
   "issues": {
-    "add": "Add issues",
-    "remove": "Remove issues",
-    "addTitle": "Add issues to the module",
-    "addPrompt": "Search issues to add…",
-    "removeTitle": "Remove issues from the module",
-    "removePrompt": "Search issues to remove…"
+    "add": "İş maddesi ekle",
+    "remove": "İş maddesi çıkar",
+    "addTitle": "Modüle iş maddesi ekle",
+    "addPrompt": "Eklenecek iş maddelerini ara…",
+    "removeTitle": "Modülden iş maddesi çıkar",
+    "removePrompt": "Çıkarılacak iş maddelerini ara…"
   }
 }

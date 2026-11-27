@@ -6,9 +6,9 @@
   "initiatives": "المبادرات (initiatives)",
   "allInitiatives": "كل المبادرات",
   "cycles": "الدورات (cycles)",
-  "milestones": "Milestones",
-  "modules": "Modules",
-  "epics": "Epics",
+  "milestones": "المعالم",
+  "modules": "الوحدات",
+  "epics": "الملاحم",
   "notes": "الملاحظات",
   "documents": "المستندات",
   "aiTeam": "فريق الذكاء الاصطناعي",
@@ -81,6 +81,6 @@
     "noHiddenProjects": "لا توجد مشاريع مخفية",
     "hiddenTag": "مخفي"
   },
-  "brief": "Brief",
-  "updates": "Updates"
+  "brief": "الموجز",
+  "updates": "التحديثات"
 }

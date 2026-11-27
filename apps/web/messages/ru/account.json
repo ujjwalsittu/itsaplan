@@ -103,7 +103,7 @@
       "aiChat": "Чат и запуски агентов",
       "shortcuts": "Сочетания клавиш",
       "shortcutsDescription": "Кнопка сброса возвращает сочетание к значению по умолчанию.",
-      "brief": "Brief"
+      "brief": "Сводка"
     },
     "theme": "Тема",
     "themeDescription": "«Как в системе» следует настройке вашей операционной системы.",
@@ -162,7 +162,7 @@
       "inbox": "Входящие",
       "dashboard": "Дашборды",
       "initiatives": "Инициативы",
-      "brief": "Brief"
+      "brief": "Сводка"
     },
     "showStats": "Разворачивать статистику",
     "statsView": "Вид статистики",
@@ -185,9 +185,9 @@
       "full": "Полный",
       "compact": "Компактный"
     },
-    "briefSummary": "Brief summary",
-    "briefSummaryDescription": "An agent you can chat with writes a short summary on top of the Brief. Its model reads the titles in your Brief.",
-    "briefSummaryOff": "Off"
+    "briefSummary": "Краткое содержание Сводки",
+    "briefSummaryDescription": "ИИ-агент, с которым можно общаться, пишет краткое содержание в начале Сводки. Его модель читает заголовки из вашей Сводки.",
+    "briefSummaryOff": "Выкл."
   },
   "notifications": {
     "label": "Уведомления",

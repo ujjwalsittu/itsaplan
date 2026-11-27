@@ -188,8 +188,8 @@
   "features": {
     "initiatives": "Girişimler",
     "cycles": "Döngüler",
-    "milestones": "Milestones",
-    "modules": "Modules",
+    "milestones": "Kilometre Taşları",
+    "modules": "Modüller",
     "dashboards": "Panolar",
     "documents": "Belgeler",
     "notes": "Notlar",
@@ -342,16 +342,16 @@
     "redirectUrlHint": "Slack'te OAuth & Permissions → Redirect URLs altına ekleyin.",
     "workspace": "Slack çalışma alanı",
     "workspaceHint": "Uygulamanın yüklü olduğu Slack çalışma alanı. Yalnızca bu çalışma alanındaki hesaplar bağlanabilir.",
-    "signingSecret": "Signing secret",
-    "signingSecretHint": "Under Basic Information. Slack uses it to verify button clicks. Leave it empty to keep the stored one.",
-    "signingSecretSet": "Set",
-    "signingSecretNotSet": "Not set",
-    "interactivityUrl": "Interactivity URL",
-    "interactivityUrlHint": "Paste it in the Slack app under Interactivity & Shortcuts, Request URL. The app needs the chat:write and im:write scopes."
+    "signingSecret": "İmza sırrı",
+    "signingSecretHint": "Basic Information altında. Slack, düğme tıklamalarını doğrulamak için kullanır. Kayıtlı olanı korumak için boş bırakın.",
+    "signingSecretSet": "Ayarlandı",
+    "signingSecretNotSet": "Ayarlanmadı",
+    "interactivityUrl": "Etkileşim URL'si",
+    "interactivityUrlHint": "Slack uygulamasında Interactivity & Shortcuts, Request URL altına yapıştırın. Uygulamanın chat:write ve im:write kapsamlarına ihtiyacı var."
   },
   "projectHealth": {
-    "on_track": "On track",
-    "at_risk": "At risk",
-    "off_track": "Off track"
+    "on_track": "Yolunda",
+    "at_risk": "Risk altında",
+    "off_track": "Yolunda değil"
   }
 }

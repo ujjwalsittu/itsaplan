@@ -5,10 +5,10 @@
     "duplicates": "Menduplikasi",
     "duplicated_by": "Diduplikasi oleh",
     "relates": "Terkait",
-    "start_before": "Starts before",
-    "start_after": "Starts after",
-    "finish_before": "Finishes before",
-    "finish_after": "Finishes after"
+    "start_before": "Mulai sebelum",
+    "start_after": "Mulai setelah",
+    "finish_before": "Selesai sebelum",
+    "finish_after": "Selesai setelah"
   },
   "phrases": {
     "blocked_by": "diblokir oleh",
@@ -16,9 +16,9 @@
     "duplicates": "duplikat dari",
     "duplicated_by": "diduplikasi oleh",
     "relates": "terkait dengan",
-    "start_before": "starting before",
-    "start_after": "starting after",
-    "finish_before": "finishing before",
-    "finish_after": "finishing after"
+    "start_before": "mulai sebelum",
+    "start_after": "mulai setelah",
+    "finish_before": "selesai sebelum",
+    "finish_after": "selesai setelah"
   }
 }

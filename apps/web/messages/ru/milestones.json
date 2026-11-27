@@ -1,32 +1,32 @@
 {
-  "title": "Milestones",
-  "newMilestone": "New milestone",
+  "title": "Вехи",
+  "newMilestone": "Новая веха",
   "status": {
-    "upcoming": "Upcoming",
-    "overdue": "Overdue",
-    "completed": "Completed"
+    "upcoming": "Предстоящая",
+    "overdue": "Просрочена",
+    "completed": "Завершена"
   },
-  "emptyTitle": "No milestones yet",
-  "emptyDescription": "A milestone is a dated checkpoint. Issues count toward it as they are completed.",
-  "options": "Milestone options",
-  "notFound": "Milestone not found.",
-  "target": "Target {date}",
-  "noTargetDate": "No target date",
+  "emptyTitle": "Вех пока нет",
+  "emptyDescription": "Веха — это контрольная точка с датой. Задачи засчитываются в неё по мере завершения.",
+  "options": "Параметры вехи",
+  "notFound": "Веха не найдена.",
+  "target": "Цель: {date}",
+  "noTargetDate": "Нет целевой даты",
   "form": {
-    "editTitle": "Edit milestone",
-    "newTitle": "New milestone",
-    "title": "Title",
-    "description": "Description",
-    "descriptionPlaceholder": "What does this milestone mark?",
-    "targetDate": "Target date",
-    "create": "Create milestone",
-    "created": "Milestone created",
-    "saved": "Milestone saved",
-    "saveFailed": "Could not save the milestone"
+    "editTitle": "Редактировать веху",
+    "newTitle": "Новая веха",
+    "title": "Название",
+    "description": "Описание",
+    "descriptionPlaceholder": "Что отмечает эта веха?",
+    "targetDate": "Целевая дата",
+    "create": "Создать веху",
+    "created": "Веха создана",
+    "saved": "Веха сохранена",
+    "saveFailed": "Не удалось сохранить веху"
   },
   "delete": {
-    "title": "Delete milestone",
-    "description": "{milestone} will be deleted. {count, plural, =0 {No issues are linked to it.} one {# linked issue stays in the project without a milestone.} other {# linked issues stay in the project without a milestone.}}",
-    "deleted": "Milestone deleted"
+    "title": "Удалить веху",
+    "description": "Веха {milestone} будет удалена. {count, plural, =0 {С ней не связано ни одной задачи.} one {# связанная задача останется в проекте без вехи.} few {# связанные задачи останутся в проекте без вехи.} many {# связанных задач останутся в проекте без вехи.} other {# связанных задач останутся в проекте без вехи.}}",
+    "deleted": "Веха удалена"
   }
 }

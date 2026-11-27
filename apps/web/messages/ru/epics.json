@@ -1,14 +1,14 @@
 {
-  "title": "Epics",
-  "emptyTitle": "No epics yet",
-  "emptyDescription": "Epics are issues of an epic type. Create one and its subtasks count toward its progress.",
-  "noTypeTitle": "No epic type",
-  "noTypeDescription": "Mark an issue type as an epic in the project settings to track larger pieces of work here.",
-  "unassigned": "Unassigned",
+  "title": "Эпики",
+  "emptyTitle": "Эпиков пока нет",
+  "emptyDescription": "Эпики — это задачи типа «эпик». Создайте эпик, и его подзадачи будут учитываться в его прогрессе.",
+  "noTypeTitle": "Нет типа «эпик»",
+  "noTypeDescription": "Отметьте тип задач как эпик в настройках проекта, чтобы отслеживать здесь крупные работы.",
+  "unassigned": "Не назначено",
   "dates": {
     "range": "{start} – {end}",
-    "starts": "Starts {date}",
-    "due": "Due {date}",
-    "none": "No dates"
+    "starts": "Начало: {date}",
+    "due": "Срок: {date}",
+    "none": "Без дат"
   }
 }

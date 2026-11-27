@@ -1,32 +1,32 @@
 {
-  "title": "Milestones",
-  "newMilestone": "New milestone",
+  "title": "Hitos",
+  "newMilestone": "Nuevo hito",
   "status": {
-    "upcoming": "Upcoming",
-    "overdue": "Overdue",
-    "completed": "Completed"
+    "upcoming": "Próximo",
+    "overdue": "Vencido",
+    "completed": "Completado"
   },
-  "emptyTitle": "No milestones yet",
-  "emptyDescription": "A milestone is a dated checkpoint. Issues count toward it as they are completed.",
-  "options": "Milestone options",
-  "notFound": "Milestone not found.",
-  "target": "Target {date}",
-  "noTargetDate": "No target date",
+  "emptyTitle": "Aún no hay hitos",
+  "emptyDescription": "Un hito es un punto de control con fecha. Los elementos de trabajo cuentan para él a medida que se completan.",
+  "options": "Opciones del hito",
+  "notFound": "Hito no encontrado.",
+  "target": "Objetivo: {date}",
+  "noTargetDate": "Sin fecha objetivo",
   "form": {
-    "editTitle": "Edit milestone",
-    "newTitle": "New milestone",
-    "title": "Title",
-    "description": "Description",
-    "descriptionPlaceholder": "What does this milestone mark?",
-    "targetDate": "Target date",
-    "create": "Create milestone",
-    "created": "Milestone created",
-    "saved": "Milestone saved",
-    "saveFailed": "Could not save the milestone"
+    "editTitle": "Editar hito",
+    "newTitle": "Nuevo hito",
+    "title": "Título",
+    "description": "Descripción",
+    "descriptionPlaceholder": "¿Qué marca este hito?",
+    "targetDate": "Fecha objetivo",
+    "create": "Crear hito",
+    "created": "Hito creado",
+    "saved": "Hito guardado",
+    "saveFailed": "No se pudo guardar el hito"
   },
   "delete": {
-    "title": "Delete milestone",
-    "description": "{milestone} will be deleted. {count, plural, =0 {No issues are linked to it.} one {# linked issue stays in the project without a milestone.} other {# linked issues stay in the project without a milestone.}}",
-    "deleted": "Milestone deleted"
+    "title": "Eliminar hito",
+    "description": "Se eliminará {milestone}. {count, plural, =0 {No tiene elementos de trabajo vinculados.} one {# elemento de trabajo vinculado seguirá en el proyecto sin hito.} other {# elementos de trabajo vinculados seguirán en el proyecto sin hito.}}",
+    "deleted": "Hito eliminado"
   }
 }

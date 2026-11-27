@@ -5,10 +5,10 @@
     "duplicates": "중복",
     "duplicated_by": "중복됨",
     "relates": "연관됨",
-    "start_before": "Starts before",
-    "start_after": "Starts after",
-    "finish_before": "Finishes before",
-    "finish_after": "Finishes after"
+    "start_before": "시작이 먼저",
+    "start_after": "시작이 나중",
+    "finish_before": "종료가 먼저",
+    "finish_after": "종료가 나중"
   },
   "phrases": {
     "blocked_by": "차단 관계",
@@ -16,9 +16,9 @@
     "duplicates": "중복 관계",
     "duplicated_by": "중복 관계",
     "relates": "연관 관계",
-    "start_before": "starting before",
-    "start_after": "starting after",
-    "finish_before": "finishing before",
-    "finish_after": "finishing after"
+    "start_before": "시작이 먼저인",
+    "start_after": "시작이 나중인",
+    "finish_before": "종료가 먼저인",
+    "finish_after": "종료가 나중인"
   }
 }

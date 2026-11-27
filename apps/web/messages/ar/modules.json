@@ -1,53 +1,53 @@
 {
-  "title": "Modules",
-  "newModule": "New module",
+  "title": "الوحدات",
+  "newModule": "وحدة جديدة",
   "status": {
-    "backlog": "Backlog",
-    "planned": "Planned",
-    "in_progress": "In progress",
-    "paused": "Paused",
-    "completed": "Completed",
-    "canceled": "Canceled"
+    "backlog": "قائمة الانتظار",
+    "planned": "مخطّطة",
+    "in_progress": "قيد التنفيذ",
+    "paused": "متوقفة مؤقتًا",
+    "completed": "مكتملة",
+    "canceled": "ملغاة"
   },
-  "emptyTitle": "No modules yet",
-  "emptyDescription": "A module is a feature area of the project. An issue can belong to several modules.",
-  "options": "Module options",
-  "notFound": "Module not found.",
-  "noLead": "No lead",
+  "emptyTitle": "لا توجد وحدات بعد",
+  "emptyDescription": "الوحدة مجال وظيفي في المشروع. يمكن أن ينتمي عنصر العمل إلى عدة وحدات.",
+  "options": "خيارات الوحدة",
+  "notFound": "لم يتم العثور على الوحدة.",
+  "noLead": "بلا قائد",
   "dates": {
     "range": "{start} – {end}",
-    "starts": "Starts {date}",
-    "target": "Target {date}",
-    "none": "No dates"
+    "starts": "يبدأ في {date}",
+    "target": "الهدف {date}",
+    "none": "بلا تواريخ"
   },
   "form": {
-    "editTitle": "Edit module",
-    "newTitle": "New module",
-    "name": "Name",
-    "description": "Description",
-    "descriptionPlaceholder": "What does this module cover?",
-    "status": "Status",
-    "lead": "Lead",
-    "startDate": "Start date",
-    "targetDate": "Target date",
-    "noStartDate": "No start date",
-    "noTargetDate": "No target date",
-    "create": "Create module",
-    "created": "Module created",
-    "saved": "Module saved",
-    "saveFailed": "Could not save the module"
+    "editTitle": "تعديل الوحدة",
+    "newTitle": "وحدة جديدة",
+    "name": "الاسم",
+    "description": "الوصف",
+    "descriptionPlaceholder": "ماذا تغطي هذه الوحدة؟",
+    "status": "الحالة",
+    "lead": "القائد",
+    "startDate": "تاريخ البدء",
+    "targetDate": "التاريخ المستهدف",
+    "noStartDate": "بلا تاريخ بدء",
+    "noTargetDate": "بلا تاريخ مستهدف",
+    "create": "إنشاء الوحدة",
+    "created": "تم إنشاء الوحدة",
+    "saved": "تم حفظ الوحدة",
+    "saveFailed": "تعذّر حفظ الوحدة"
   },
   "delete": {
-    "title": "Delete module",
-    "description": "{module} will be deleted. {count, plural, =0 {It has no issues.} one {# issue stays in the project and leaves the module.} other {# issues stay in the project and leave the module.}}",
-    "deleted": "Module deleted"
+    "title": "حذف الوحدة",
+    "description": "سيتم حذف {module}. {count, plural, =0 {لا تحتوي على عناصر عمل.} one {يبقى عنصر عمل واحد في المشروع ويخرج من الوحدة.} two {يبقى عنصرا عمل في المشروع ويخرجان من الوحدة.} few {تبقى # عناصر عمل في المشروع وتخرج من الوحدة.} many {يبقى # عنصر عمل في المشروع ويخرج من الوحدة.} other {يبقى # عنصر عمل في المشروع ويخرج من الوحدة.}}",
+    "deleted": "تم حذف الوحدة"
   },
   "issues": {
-    "add": "Add issues",
-    "remove": "Remove issues",
-    "addTitle": "Add issues to the module",
-    "addPrompt": "Search issues to add…",
-    "removeTitle": "Remove issues from the module",
-    "removePrompt": "Search issues to remove…"
+    "add": "إضافة عناصر عمل",
+    "remove": "إزالة عناصر عمل",
+    "addTitle": "إضافة عناصر عمل إلى الوحدة",
+    "addPrompt": "ابحث عن عناصر عمل لإضافتها…",
+    "removeTitle": "إزالة عناصر عمل من الوحدة",
+    "removePrompt": "ابحث عن عناصر عمل لإزالتها…"
   }
 }

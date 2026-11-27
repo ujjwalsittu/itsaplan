@@ -103,7 +103,7 @@
       "aiChat": "聊天與代理執行",
       "shortcuts": "鍵盤快捷鍵",
       "shortcutsDescription": "重設按鈕會將快捷鍵恢復為預設值。",
-      "brief": "Brief"
+      "brief": "簡報"
     },
     "theme": "主題",
     "themeDescription": "「跟隨系統」會使用作業系統的主題設定。",
@@ -162,7 +162,7 @@
       "inbox": "收件匣",
       "dashboard": "儀表板",
       "initiatives": "計畫",
-      "brief": "Brief"
+      "brief": "簡報"
     },
     "showStats": "展開統計",
     "statsView": "統計顯示方式",
@@ -185,9 +185,9 @@
       "full": "完整",
       "compact": "精簡"
     },
-    "briefSummary": "Brief summary",
-    "briefSummaryDescription": "An agent you can chat with writes a short summary on top of the Brief. Its model reads the titles in your Brief.",
-    "briefSummaryOff": "Off"
+    "briefSummary": "簡報摘要",
+    "briefSummaryDescription": "一個可以與你聊天的代理會在簡報頂部寫一段簡短摘要。它的模型會讀取你簡報中的標題。",
+    "briefSummaryOff": "關閉"
   },
   "notifications": {
     "label": "通知",

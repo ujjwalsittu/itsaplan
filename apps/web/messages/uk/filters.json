@@ -36,10 +36,10 @@
     "type": "Тип",
     "initiative": "Ініціатива",
     "cycle": "Цикл",
-    "milestone": "Milestone",
-    "module": "Module",
+    "milestone": "Віха",
+    "module": "Модуль",
     "labels": "Мітки",
-    "waiting": "Waiting",
+    "waiting": "Очікування",
     "dueDate": "Дедлайн",
     "startDate": "Дата початку",
     "created": "Створено",
@@ -51,8 +51,8 @@
     "type": "Без типу",
     "initiative": "Без ініціативи",
     "cycle": "Без циклу",
-    "milestone": "No milestone",
-    "module": "No module",
+    "milestone": "Без віхи",
+    "module": "Без модуля",
     "member": "Не задано"
   }
 }

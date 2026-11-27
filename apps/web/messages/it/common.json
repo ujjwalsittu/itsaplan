@@ -188,8 +188,8 @@
   "features": {
     "initiatives": "Iniziative",
     "cycles": "Cicli",
-    "milestones": "Milestones",
-    "modules": "Modules",
+    "milestones": "Traguardi",
+    "modules": "Moduli",
     "dashboards": "Dashboard",
     "documents": "Documenti",
     "notes": "Note",
@@ -342,16 +342,16 @@
     "redirectUrlHint": "Aggiungilo in Slack in OAuth & Permissions → Redirect URLs.",
     "workspace": "Workspace Slack",
     "workspaceHint": "Il workspace Slack in cui è installata l'app. Solo gli account di quel workspace possono connettersi.",
-    "signingSecret": "Signing secret",
-    "signingSecretHint": "Under Basic Information. Slack uses it to verify button clicks. Leave it empty to keep the stored one.",
-    "signingSecretSet": "Set",
-    "signingSecretNotSet": "Not set",
-    "interactivityUrl": "Interactivity URL",
-    "interactivityUrlHint": "Paste it in the Slack app under Interactivity & Shortcuts, Request URL. The app needs the chat:write and im:write scopes."
+    "signingSecret": "Segreto di firma",
+    "signingSecretHint": "In Basic Information. Slack lo usa per verificare i clic sui pulsanti. Lascia vuoto per mantenere quello salvato.",
+    "signingSecretSet": "Impostato",
+    "signingSecretNotSet": "Non impostato",
+    "interactivityUrl": "URL di interattività",
+    "interactivityUrlHint": "Incollalo nell'app Slack, in Interactivity & Shortcuts, Request URL. L'app richiede gli scope chat:write e im:write."
   },
   "projectHealth": {
-    "on_track": "On track",
-    "at_risk": "At risk",
-    "off_track": "Off track"
+    "on_track": "In linea",
+    "at_risk": "A rischio",
+    "off_track": "Fuori rotta"
   }
 }

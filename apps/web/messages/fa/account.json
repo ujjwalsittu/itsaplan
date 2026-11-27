@@ -103,7 +103,7 @@
       "aiChat": "گفتگو و اجراهای ایجنت",
       "shortcuts": "میان‌برهای صفحه‌کلید",
       "shortcutsDescription": "دکمهٔ بازنشانی میانبر را به پیش‌فرض برمی‌گرداند.",
-      "brief": "Brief"
+      "brief": "خلاصه"
     },
     "theme": "پوسته",
     "themeDescription": "هماهنگ با سیستم از تنظیم سیستم‌عامل شما پیروی می‌کند.",
@@ -162,7 +162,7 @@
       "inbox": "صندوق ورودی",
       "dashboard": "داشبوردها",
       "initiatives": "ابتکارها",
-      "brief": "Brief"
+      "brief": "خلاصه"
     },
     "showStats": "باز کردن آمار",
     "statsView": "نمایش آمار به‌صورت",
@@ -185,9 +185,9 @@
       "full": "کامل",
       "compact": "فشرده"
     },
-    "briefSummary": "Brief summary",
-    "briefSummaryDescription": "An agent you can chat with writes a short summary on top of the Brief. Its model reads the titles in your Brief.",
-    "briefSummaryOff": "Off"
+    "briefSummary": "چکیده خلاصه",
+    "briefSummaryDescription": "یک ایجنت که می‌توانید با آن گفتگو کنید، چکیده‌ای کوتاه بالای خلاصه می‌نویسد. مدل آن عنوان‌های خلاصه شما را می‌خواند.",
+    "briefSummaryOff": "خاموش"
   },
   "notifications": {
     "label": "اعلان‌ها",

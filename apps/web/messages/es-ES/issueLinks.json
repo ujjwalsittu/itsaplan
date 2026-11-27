@@ -5,10 +5,10 @@
     "duplicates": "Duplicados",
     "duplicated_by": "Duplicada por",
     "relates": "Relacionada",
-    "start_before": "Starts before",
-    "start_after": "Starts after",
-    "finish_before": "Finishes before",
-    "finish_after": "Finishes after"
+    "start_before": "Empieza antes que",
+    "start_after": "Empieza después de",
+    "finish_before": "Termina antes que",
+    "finish_after": "Termina después de"
   },
   "phrases": {
     "blocked_by": "bloqueada por",
@@ -16,9 +16,9 @@
     "duplicates": "un duplicado de",
     "duplicated_by": "duplicada por",
     "relates": "relacionada con",
-    "start_before": "starting before",
-    "start_after": "starting after",
-    "finish_before": "finishing before",
-    "finish_after": "finishing after"
+    "start_before": "empezando antes que",
+    "start_after": "empezando después de",
+    "finish_before": "terminando antes que",
+    "finish_after": "terminando después de"
   }
 }

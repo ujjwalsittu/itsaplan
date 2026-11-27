@@ -1,53 +1,53 @@
 {
-  "title": "Modules",
-  "newModule": "New module",
+  "title": "模块",
+  "newModule": "新建模块",
   "status": {
-    "backlog": "Backlog",
-    "planned": "Planned",
-    "in_progress": "In progress",
-    "paused": "Paused",
-    "completed": "Completed",
-    "canceled": "Canceled"
+    "backlog": "待办",
+    "planned": "已计划",
+    "in_progress": "进行中",
+    "paused": "已暂停",
+    "completed": "已完成",
+    "canceled": "已取消"
   },
-  "emptyTitle": "No modules yet",
-  "emptyDescription": "A module is a feature area of the project. An issue can belong to several modules.",
-  "options": "Module options",
-  "notFound": "Module not found.",
-  "noLead": "No lead",
+  "emptyTitle": "暂无模块",
+  "emptyDescription": "模块是项目中的一个功能领域。一个工作项可以属于多个模块。",
+  "options": "模块选项",
+  "notFound": "未找到模块。",
+  "noLead": "无负责人",
   "dates": {
     "range": "{start} – {end}",
-    "starts": "Starts {date}",
-    "target": "Target {date}",
-    "none": "No dates"
+    "starts": "开始于 {date}",
+    "target": "目标 {date}",
+    "none": "无日期"
   },
   "form": {
-    "editTitle": "Edit module",
-    "newTitle": "New module",
-    "name": "Name",
-    "description": "Description",
-    "descriptionPlaceholder": "What does this module cover?",
-    "status": "Status",
-    "lead": "Lead",
-    "startDate": "Start date",
-    "targetDate": "Target date",
-    "noStartDate": "No start date",
-    "noTargetDate": "No target date",
-    "create": "Create module",
-    "created": "Module created",
-    "saved": "Module saved",
-    "saveFailed": "Could not save the module"
+    "editTitle": "编辑模块",
+    "newTitle": "新建模块",
+    "name": "名称",
+    "description": "描述",
+    "descriptionPlaceholder": "这个模块涵盖什么？",
+    "status": "状态",
+    "lead": "负责人",
+    "startDate": "开始日期",
+    "targetDate": "目标日期",
+    "noStartDate": "无开始日期",
+    "noTargetDate": "无目标日期",
+    "create": "创建模块",
+    "created": "模块已创建",
+    "saved": "模块已保存",
+    "saveFailed": "无法保存模块"
   },
   "delete": {
-    "title": "Delete module",
-    "description": "{module} will be deleted. {count, plural, =0 {It has no issues.} one {# issue stays in the project and leaves the module.} other {# issues stay in the project and leave the module.}}",
-    "deleted": "Module deleted"
+    "title": "删除模块",
+    "description": "将删除 {module}。{count, plural, =0 {它没有工作项。} other {# 个工作项将保留在项目中，并从模块中移出。}}",
+    "deleted": "模块已删除"
   },
   "issues": {
-    "add": "Add issues",
-    "remove": "Remove issues",
-    "addTitle": "Add issues to the module",
-    "addPrompt": "Search issues to add…",
-    "removeTitle": "Remove issues from the module",
-    "removePrompt": "Search issues to remove…"
+    "add": "添加工作项",
+    "remove": "移除工作项",
+    "addTitle": "将工作项添加到模块",
+    "addPrompt": "搜索要添加的工作项…",
+    "removeTitle": "从模块中移除工作项",
+    "removePrompt": "搜索要移除的工作项…"
   }
 }

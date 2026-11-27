@@ -1,32 +1,32 @@
 {
-  "title": "Milestones",
-  "newMilestone": "New milestone",
+  "title": "Jalons",
+  "newMilestone": "Nouveau jalon",
   "status": {
-    "upcoming": "Upcoming",
-    "overdue": "Overdue",
-    "completed": "Completed"
+    "upcoming": "À venir",
+    "overdue": "En retard",
+    "completed": "Terminé"
   },
-  "emptyTitle": "No milestones yet",
-  "emptyDescription": "A milestone is a dated checkpoint. Issues count toward it as they are completed.",
-  "options": "Milestone options",
-  "notFound": "Milestone not found.",
-  "target": "Target {date}",
-  "noTargetDate": "No target date",
+  "emptyTitle": "Aucun jalon pour l'instant",
+  "emptyDescription": "Un jalon est un point de contrôle daté. Les tickets y comptent au fur et à mesure qu'ils sont terminés.",
+  "options": "Options du jalon",
+  "notFound": "Jalon introuvable.",
+  "target": "Cible : {date}",
+  "noTargetDate": "Sans date cible",
   "form": {
-    "editTitle": "Edit milestone",
-    "newTitle": "New milestone",
-    "title": "Title",
+    "editTitle": "Modifier le jalon",
+    "newTitle": "Nouveau jalon",
+    "title": "Titre",
     "description": "Description",
-    "descriptionPlaceholder": "What does this milestone mark?",
-    "targetDate": "Target date",
-    "create": "Create milestone",
-    "created": "Milestone created",
-    "saved": "Milestone saved",
-    "saveFailed": "Could not save the milestone"
+    "descriptionPlaceholder": "Que marque ce jalon ?",
+    "targetDate": "Date cible",
+    "create": "Créer le jalon",
+    "created": "Jalon créé",
+    "saved": "Jalon enregistré",
+    "saveFailed": "Impossible d'enregistrer le jalon"
   },
   "delete": {
-    "title": "Delete milestone",
-    "description": "{milestone} will be deleted. {count, plural, =0 {No issues are linked to it.} one {# linked issue stays in the project without a milestone.} other {# linked issues stay in the project without a milestone.}}",
-    "deleted": "Milestone deleted"
+    "title": "Supprimer le jalon",
+    "description": "{milestone} sera supprimé. {count, plural, =0 {Aucun ticket n'y est lié.} one {# ticket lié reste dans le projet sans jalon.} other {# tickets liés restent dans le projet sans jalon.}}",
+    "deleted": "Jalon supprimé"
   }
 }

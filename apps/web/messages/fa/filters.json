@@ -36,10 +36,10 @@
     "type": "نوع",
     "initiative": "ابتکار",
     "cycle": "سیکل",
-    "milestone": "Milestone",
-    "module": "Module",
+    "milestone": "نقطه عطف",
+    "module": "ماژول",
     "labels": "برچسب‌ها",
-    "waiting": "Waiting",
+    "waiting": "در انتظار",
     "dueDate": "تاریخ سررسید",
     "startDate": "تاریخ شروع",
     "created": "ایجادشده",
@@ -51,8 +51,8 @@
     "type": "بدون نوع",
     "initiative": "بدون ابتکار",
     "cycle": "بدون سیکل",
-    "milestone": "No milestone",
-    "module": "No module",
+    "milestone": "بدون نقطه عطف",
+    "module": "بدون ماژول",
     "member": "بدون مقدار"
   }
 }

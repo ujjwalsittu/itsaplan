@@ -188,8 +188,8 @@
   "features": {
     "initiatives": "计划",
     "cycles": "周期",
-    "milestones": "Milestones",
-    "modules": "Modules",
+    "milestones": "里程碑",
+    "modules": "模块",
     "dashboards": "仪表盘",
     "documents": "文档",
     "notes": "便签",
@@ -342,16 +342,16 @@
     "redirectUrlHint": "在 Slack 的 OAuth & Permissions → Redirect URLs 中添加它。",
     "workspace": "Slack 工作区",
     "workspaceHint": "应用所安装的 Slack 工作区。只有该工作区的账号可以连接。",
-    "signingSecret": "Signing secret",
-    "signingSecretHint": "Under Basic Information. Slack uses it to verify button clicks. Leave it empty to keep the stored one.",
-    "signingSecretSet": "Set",
-    "signingSecretNotSet": "Not set",
-    "interactivityUrl": "Interactivity URL",
-    "interactivityUrlHint": "Paste it in the Slack app under Interactivity & Shortcuts, Request URL. The app needs the chat:write and im:write scopes."
+    "signingSecret": "签名密钥",
+    "signingSecretHint": "位于 Basic Information 下。Slack 用它来验证按钮点击。留空则保留已存储的值。",
+    "signingSecretSet": "已设置",
+    "signingSecretNotSet": "未设置",
+    "interactivityUrl": "交互 URL",
+    "interactivityUrlHint": "粘贴到 Slack 应用的 Interactivity & Shortcuts 下的 Request URL。该应用需要 chat:write 和 im:write 权限范围。"
   },
   "projectHealth": {
-    "on_track": "On track",
-    "at_risk": "At risk",
-    "off_track": "Off track"
+    "on_track": "正常",
+    "at_risk": "有风险",
+    "off_track": "已偏离"
   }
 }

@@ -6,9 +6,9 @@
   "initiatives": "Iniziative",
   "allInitiatives": "Tutte le iniziative",
   "cycles": "Cicli",
-  "milestones": "Milestones",
-  "modules": "Modules",
-  "epics": "Epics",
+  "milestones": "Traguardi",
+  "modules": "Moduli",
+  "epics": "Epic",
   "notes": "Note",
   "documents": "Documenti",
   "aiTeam": "Team AI",
@@ -81,6 +81,6 @@
     "noHiddenProjects": "Nessun progetto nascosto",
     "hiddenTag": "Nascosto"
   },
-  "brief": "Brief",
-  "updates": "Updates"
+  "brief": "Riepilogo",
+  "updates": "Aggiornamenti"
 }

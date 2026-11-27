@@ -5,10 +5,10 @@
     "duplicates": "Doublon de",
     "duplicated_by": "Dupliqué par",
     "relates": "Lié à",
-    "start_before": "Starts before",
-    "start_after": "Starts after",
-    "finish_before": "Finishes before",
-    "finish_after": "Finishes after"
+    "start_before": "Commence avant",
+    "start_after": "Commence après",
+    "finish_before": "Se termine avant",
+    "finish_after": "Se termine après"
   },
   "phrases": {
     "blocked_by": "bloqué par",
@@ -16,9 +16,9 @@
     "duplicates": "un doublon de",
     "duplicated_by": "dupliqué par",
     "relates": "lié à",
-    "start_before": "starting before",
-    "start_after": "starting after",
-    "finish_before": "finishing before",
-    "finish_after": "finishing after"
+    "start_before": "commençant avant",
+    "start_after": "commençant après",
+    "finish_before": "se terminant avant",
+    "finish_after": "se terminant après"
   }
 }

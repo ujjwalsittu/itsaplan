@@ -103,7 +103,7 @@
       "aiChat": "المحادثة وتشغيلات الوكلاء",
       "shortcuts": "اختصارات لوحة المفاتيح",
       "shortcutsDescription": "يعيد زر إعادة التعيين الاختصار إلى قيمته الافتراضية.",
-      "brief": "Brief"
+      "brief": "الموجز"
     },
     "theme": "المظهر",
     "themeDescription": "مطابقة النظام بتمشي على إعداد نظام التشغيل اللي عندك.",
@@ -162,7 +162,7 @@
       "inbox": "صندوق الوارد",
       "dashboard": "لوحات المعلومات",
       "initiatives": "المبادرات",
-      "brief": "Brief"
+      "brief": "الموجز"
     },
     "showStats": "توسيع الإحصاءات",
     "statsView": "إظهار الإحصاءات كـ",
@@ -185,9 +185,9 @@
       "full": "كامل",
       "compact": "مضغوط"
     },
-    "briefSummary": "Brief summary",
-    "briefSummaryDescription": "An agent you can chat with writes a short summary on top of the Brief. Its model reads the titles in your Brief.",
-    "briefSummaryOff": "Off"
+    "briefSummary": "ملخّص الموجز",
+    "briefSummaryDescription": "يكتب وكيل يمكنك الدردشة معه ملخصًا قصيرًا أعلى الموجز. يقرأ نموذجه العناوين الموجودة في موجزك.",
+    "briefSummaryOff": "متوقف"
   },
   "notifications": {
     "label": "الإشعارات",

@@ -6,9 +6,9 @@
   "initiatives": "Inisiatif",
   "allInitiatives": "Semua inisiatif",
   "cycles": "Cycle",
-  "milestones": "Milestones",
-  "modules": "Modules",
-  "epics": "Epics",
+  "milestones": "Milestone",
+  "modules": "Modul",
+  "epics": "Epic",
   "notes": "Catatan",
   "documents": "Dokumen",
   "aiTeam": "Tim AI",
@@ -81,6 +81,6 @@
     "noHiddenProjects": "Tidak ada proyek tersembunyi",
     "hiddenTag": "Disembunyikan"
   },
-  "brief": "Brief",
-  "updates": "Updates"
+  "brief": "Ringkasan",
+  "updates": "Pembaruan"
 }

@@ -6,9 +6,9 @@
   "initiatives": "計畫",
   "allInitiatives": "所有計畫",
   "cycles": "週期",
-  "milestones": "Milestones",
-  "modules": "Modules",
-  "epics": "Epics",
+  "milestones": "里程碑",
+  "modules": "模組",
+  "epics": "史詩",
   "notes": "筆記",
   "documents": "文件",
   "aiTeam": "AI 團隊",
@@ -81,6 +81,6 @@
     "noHiddenProjects": "沒有隱藏的專案",
     "hiddenTag": "已隱藏"
   },
-  "brief": "Brief",
-  "updates": "Updates"
+  "brief": "簡報",
+  "updates": "動態"
 }

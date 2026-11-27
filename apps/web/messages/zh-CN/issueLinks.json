@@ -5,10 +5,10 @@
     "duplicates": "与之重复",
     "duplicated_by": "被其重复",
     "relates": "相关",
-    "start_before": "Starts before",
-    "start_after": "Starts after",
-    "finish_before": "Finishes before",
-    "finish_after": "Finishes after"
+    "start_before": "开始早于",
+    "start_after": "开始晚于",
+    "finish_before": "完成早于",
+    "finish_after": "完成晚于"
   },
   "phrases": {
     "blocked_by": "被以下工作项阻塞：",
@@ -16,9 +16,9 @@
     "duplicates": "与以下工作项重复：",
     "duplicated_by": "被以下工作项重复：",
     "relates": "与以下工作项相关：",
-    "start_before": "starting before",
-    "start_after": "starting after",
-    "finish_before": "finishing before",
-    "finish_after": "finishing after"
+    "start_before": "开始早于",
+    "start_after": "开始晚于",
+    "finish_before": "完成早于",
+    "finish_after": "完成晚于"
   }
 }

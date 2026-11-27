@@ -103,7 +103,7 @@
       "aiChat": "Чат і запуски агентів",
       "shortcuts": "Клавіатурні скорочення",
       "shortcutsDescription": "Кнопка скидання повертає скорочення до типового значення.",
-      "brief": "Brief"
+      "brief": "Зведення"
     },
     "theme": "Тема",
     "themeDescription": "«Як у системі» слідує налаштуванню вашої операційної системи.",
@@ -162,7 +162,7 @@
       "inbox": "Вхідні",
       "dashboard": "Дашборди",
       "initiatives": "Ініціативи",
-      "brief": "Brief"
+      "brief": "Зведення"
     },
     "showStats": "Розгортати статистику",
     "statsView": "Вигляд статистики",
@@ -185,9 +185,9 @@
       "full": "Повний",
       "compact": "Компактний"
     },
-    "briefSummary": "Brief summary",
-    "briefSummaryDescription": "An agent you can chat with writes a short summary on top of the Brief. Its model reads the titles in your Brief.",
-    "briefSummaryOff": "Off"
+    "briefSummary": "Короткий зміст Зведення",
+    "briefSummaryDescription": "ШІ-агент, з яким можна спілкуватися, пише короткий зміст на початку Зведення. Його модель читає заголовки з вашого Зведення.",
+    "briefSummaryOff": "Вимк."
   },
   "notifications": {
     "label": "Сповіщення",

@@ -1,32 +1,32 @@
 {
-  "title": "Milestones",
-  "newMilestone": "New milestone",
+  "title": "里程碑",
+  "newMilestone": "新建里程碑",
   "status": {
-    "upcoming": "Upcoming",
-    "overdue": "Overdue",
-    "completed": "Completed"
+    "upcoming": "即將到來",
+    "overdue": "已逾期",
+    "completed": "已完成"
   },
-  "emptyTitle": "No milestones yet",
-  "emptyDescription": "A milestone is a dated checkpoint. Issues count toward it as they are completed.",
-  "options": "Milestone options",
-  "notFound": "Milestone not found.",
-  "target": "Target {date}",
-  "noTargetDate": "No target date",
+  "emptyTitle": "尚無里程碑",
+  "emptyDescription": "里程碑是帶日期的檢查點。工作項目完成後會計入其中。",
+  "options": "里程碑選項",
+  "notFound": "找不到里程碑。",
+  "target": "目標 {date}",
+  "noTargetDate": "無目標日期",
   "form": {
-    "editTitle": "Edit milestone",
-    "newTitle": "New milestone",
-    "title": "Title",
-    "description": "Description",
-    "descriptionPlaceholder": "What does this milestone mark?",
-    "targetDate": "Target date",
-    "create": "Create milestone",
-    "created": "Milestone created",
-    "saved": "Milestone saved",
-    "saveFailed": "Could not save the milestone"
+    "editTitle": "編輯里程碑",
+    "newTitle": "新建里程碑",
+    "title": "標題",
+    "description": "說明",
+    "descriptionPlaceholder": "這個里程碑標誌著什麼？",
+    "targetDate": "目標日期",
+    "create": "建立里程碑",
+    "created": "里程碑已建立",
+    "saved": "里程碑已儲存",
+    "saveFailed": "無法儲存里程碑"
   },
   "delete": {
-    "title": "Delete milestone",
-    "description": "{milestone} will be deleted. {count, plural, =0 {No issues are linked to it.} one {# linked issue stays in the project without a milestone.} other {# linked issues stay in the project without a milestone.}}",
-    "deleted": "Milestone deleted"
+    "title": "刪除里程碑",
+    "description": "將刪除 {milestone}。{count, plural, =0 {沒有關聯的工作項目。} other {# 個關聯的工作項目將保留在專案中，但不再屬於任何里程碑。}}",
+    "deleted": "里程碑已刪除"
   }
 }

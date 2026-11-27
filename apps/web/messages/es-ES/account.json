@@ -103,7 +103,7 @@
       "aiChat": "Chat y ejecuciones de agentes",
       "shortcuts": "Atajos de teclado",
       "shortcutsDescription": "El botón de restablecer devuelve el atajo a su valor predeterminado.",
-      "brief": "Brief"
+      "brief": "Informe"
     },
     "theme": "Tema",
     "themeDescription": "Igualar al sistema sigue la definición de tu sistema operativo.",
@@ -162,7 +162,7 @@
       "inbox": "Bandeja de entrada",
       "dashboard": "Paneles",
       "initiatives": "Iniciativas",
-      "brief": "Brief"
+      "brief": "Informe"
     },
     "showStats": "Expandir estadísticas",
     "statsView": "Mostrar las estadísticas como",
@@ -185,9 +185,9 @@
       "full": "Completa",
       "compact": "Compacta"
     },
-    "briefSummary": "Brief summary",
-    "briefSummaryDescription": "An agent you can chat with writes a short summary on top of the Brief. Its model reads the titles in your Brief.",
-    "briefSummaryOff": "Off"
+    "briefSummary": "Resumen del Informe",
+    "briefSummaryDescription": "Un agente con el que puedes chatear escribe un breve resumen al inicio del Informe. Su modelo lee los títulos de tu Informe.",
+    "briefSummaryOff": "Desactivado"
   },
   "notifications": {
     "label": "Notificaciones",

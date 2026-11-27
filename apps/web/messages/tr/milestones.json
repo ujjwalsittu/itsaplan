@@ -1,32 +1,32 @@
 {
-  "title": "Milestones",
-  "newMilestone": "New milestone",
+  "title": "Kilometre Taşları",
+  "newMilestone": "Yeni kilometre taşı",
   "status": {
-    "upcoming": "Upcoming",
-    "overdue": "Overdue",
-    "completed": "Completed"
+    "upcoming": "Yaklaşan",
+    "overdue": "Gecikmiş",
+    "completed": "Tamamlandı"
   },
-  "emptyTitle": "No milestones yet",
-  "emptyDescription": "A milestone is a dated checkpoint. Issues count toward it as they are completed.",
-  "options": "Milestone options",
-  "notFound": "Milestone not found.",
-  "target": "Target {date}",
-  "noTargetDate": "No target date",
+  "emptyTitle": "Henüz kilometre taşı yok",
+  "emptyDescription": "Kilometre taşı, tarihli bir kontrol noktasıdır. İş maddeleri tamamlandıkça ona sayılır.",
+  "options": "Kilometre taşı seçenekleri",
+  "notFound": "Kilometre taşı bulunamadı.",
+  "target": "Hedef {date}",
+  "noTargetDate": "Hedef tarih yok",
   "form": {
-    "editTitle": "Edit milestone",
-    "newTitle": "New milestone",
-    "title": "Title",
-    "description": "Description",
-    "descriptionPlaceholder": "What does this milestone mark?",
-    "targetDate": "Target date",
-    "create": "Create milestone",
-    "created": "Milestone created",
-    "saved": "Milestone saved",
-    "saveFailed": "Could not save the milestone"
+    "editTitle": "Kilometre taşını düzenle",
+    "newTitle": "Yeni kilometre taşı",
+    "title": "Başlık",
+    "description": "Açıklama",
+    "descriptionPlaceholder": "Bu kilometre taşı neyi işaretliyor?",
+    "targetDate": "Hedef tarih",
+    "create": "Kilometre taşı oluştur",
+    "created": "Kilometre taşı oluşturuldu",
+    "saved": "Kilometre taşı kaydedildi",
+    "saveFailed": "Kilometre taşı kaydedilemedi"
   },
   "delete": {
-    "title": "Delete milestone",
-    "description": "{milestone} will be deleted. {count, plural, =0 {No issues are linked to it.} one {# linked issue stays in the project without a milestone.} other {# linked issues stay in the project without a milestone.}}",
-    "deleted": "Milestone deleted"
+    "title": "Kilometre taşını sil",
+    "description": "{milestone} silinecek. {count, plural, =0 {Ona bağlı iş maddesi yok.} one {Bağlı # iş maddesi kilometre taşı olmadan projede kalır.} other {Bağlı # iş maddesi kilometre taşı olmadan projede kalır.}}",
+    "deleted": "Kilometre taşı silindi"
   }
 }

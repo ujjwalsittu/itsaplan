@@ -188,8 +188,8 @@
   "features": {
     "initiatives": "Inisiatif",
     "cycles": "Cycle",
-    "milestones": "Milestones",
-    "modules": "Modules",
+    "milestones": "Milestone",
+    "modules": "Modul",
     "dashboards": "Dasbor",
     "documents": "Dokumen",
     "notes": "Catatan",
@@ -343,15 +343,15 @@
     "workspace": "Workspace Slack",
     "workspaceHint": "Workspace Slack tempat aplikasi dipasang. Hanya akun di workspace ini yang dapat terhubung.",
     "signingSecret": "Signing secret",
-    "signingSecretHint": "Under Basic Information. Slack uses it to verify button clicks. Leave it empty to keep the stored one.",
-    "signingSecretSet": "Set",
-    "signingSecretNotSet": "Not set",
-    "interactivityUrl": "Interactivity URL",
-    "interactivityUrlHint": "Paste it in the Slack app under Interactivity & Shortcuts, Request URL. The app needs the chat:write and im:write scopes."
+    "signingSecretHint": "Ada di Basic Information. Slack memakainya untuk memverifikasi klik tombol. Kosongkan untuk mempertahankan yang tersimpan.",
+    "signingSecretSet": "Sudah diatur",
+    "signingSecretNotSet": "Belum diatur",
+    "interactivityUrl": "URL interaktivitas",
+    "interactivityUrlHint": "Tempel di aplikasi Slack pada Interactivity & Shortcuts, Request URL. Aplikasi memerlukan scope chat:write dan im:write."
   },
   "projectHealth": {
-    "on_track": "On track",
-    "at_risk": "At risk",
-    "off_track": "Off track"
+    "on_track": "Sesuai rencana",
+    "at_risk": "Berisiko",
+    "off_track": "Menyimpang dari rencana"
   }
 }

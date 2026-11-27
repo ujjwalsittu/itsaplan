@@ -5,10 +5,10 @@
     "duplicates": "تکراری از",
     "duplicated_by": "تکراری‌شده توسط",
     "relates": "مرتبط",
-    "start_before": "Starts before",
-    "start_after": "Starts after",
-    "finish_before": "Finishes before",
-    "finish_after": "Finishes after"
+    "start_before": "شروع پیش از",
+    "start_after": "شروع پس از",
+    "finish_before": "پایان پیش از",
+    "finish_after": "پایان پس از"
   },
   "phrases": {
     "blocked_by": "مسدود شده توسط",
@@ -16,9 +16,9 @@
     "duplicates": "یک نسخه تکراری از",
     "duplicated_by": "تکراری‌شده توسط",
     "relates": "مرتبط با",
-    "start_before": "starting before",
-    "start_after": "starting after",
-    "finish_before": "finishing before",
-    "finish_after": "finishing after"
+    "start_before": "شروع‌شونده پیش از",
+    "start_after": "شروع‌شونده پس از",
+    "finish_before": "پایان‌یابنده پیش از",
+    "finish_after": "پایان‌یابنده پس از"
   }
 }

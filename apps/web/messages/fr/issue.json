@@ -21,7 +21,7 @@
     "labels": "Étiquettes",
     "initiative": "Initiative",
     "cycle": "Cycle",
-    "milestone": "Milestone",
+    "milestone": "Jalon",
     "modules": "Modules",
     "estimatePoints": "Story points",
     "estimateTime": "Estimation de temps",
@@ -304,15 +304,15 @@
     "none": "Aucun cycle"
   },
   "milestoneSelect": {
-    "label": "Milestone",
-    "search": "Add to milestone…",
-    "empty": "No milestones.",
-    "none": "No milestone"
+    "label": "Jalon",
+    "search": "Ajouter au jalon…",
+    "empty": "Aucun jalon.",
+    "none": "Aucun jalon"
   },
   "moduleSelect": {
     "label": "Modules",
-    "search": "Add to module…",
-    "empty": "No modules.",
+    "search": "Ajouter au module…",
+    "empty": "Aucun module.",
     "count": "{count} modules"
   },
   "cycleHistory": {
@@ -356,12 +356,12 @@
     "cycleRemoved": "a retiré du cycle <v>{cycle}</v>",
     "cycleMoved": "a déplacé du cycle <v>{from}</v> vers <v>{to}</v>",
     "cycleSet": "a planifié dans le cycle <v>{cycle}</v>",
-    "milestoneRemoved": "removed from milestone <v>{milestone}</v>",
-    "milestoneMoved": "moved from milestone <v>{from}</v> to <v>{to}</v>",
-    "milestoneSet": "added to milestone <v>{milestone}</v>",
-    "modulesAdded": "added to module <v>{modules}</v>",
-    "modulesRemoved": "removed from module <v>{modules}</v>",
-    "modulesMoved": "moved from module <v>{from}</v> to <v>{to}</v>",
+    "milestoneRemoved": "a retiré du jalon <v>{milestone}</v>",
+    "milestoneMoved": "a déplacé du jalon <v>{from}</v> vers le jalon <v>{to}</v>",
+    "milestoneSet": "a ajouté au jalon <v>{milestone}</v>",
+    "modulesAdded": "a ajouté au module <v>{modules}</v>",
+    "modulesRemoved": "a retiré du module <v>{modules}</v>",
+    "modulesMoved": "a déplacé du module <v>{from}</v> vers le module <v>{to}</v>",
     "startDateSet": "a défini la date de début au <v>{date}</v>",
     "startDateRemoved": "a retiré la date de début",
     "dueDateSet": "a défini l'échéance au <v>{date}</v>",

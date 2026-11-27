@@ -1,32 +1,32 @@
 {
-  "title": "Milestones",
-  "newMilestone": "New milestone",
+  "title": "نقاط عطف",
+  "newMilestone": "نقطه عطف جدید",
   "status": {
-    "upcoming": "Upcoming",
-    "overdue": "Overdue",
-    "completed": "Completed"
+    "upcoming": "پیش‌رو",
+    "overdue": "دیرکرددار",
+    "completed": "تکمیل‌شده"
   },
-  "emptyTitle": "No milestones yet",
-  "emptyDescription": "A milestone is a dated checkpoint. Issues count toward it as they are completed.",
-  "options": "Milestone options",
-  "notFound": "Milestone not found.",
-  "target": "Target {date}",
-  "noTargetDate": "No target date",
+  "emptyTitle": "هنوز نقطه عطفی وجود ندارد",
+  "emptyDescription": "نقطه عطف یک نقطه بررسی تاریخ‌دار است. تسک‌ها با تکمیل‌شدن در آن حساب می‌شوند.",
+  "options": "گزینه‌های نقطه عطف",
+  "notFound": "نقطه عطف پیدا نشد.",
+  "target": "هدف {date}",
+  "noTargetDate": "بدون تاریخ هدف",
   "form": {
-    "editTitle": "Edit milestone",
-    "newTitle": "New milestone",
-    "title": "Title",
-    "description": "Description",
-    "descriptionPlaceholder": "What does this milestone mark?",
-    "targetDate": "Target date",
-    "create": "Create milestone",
-    "created": "Milestone created",
-    "saved": "Milestone saved",
-    "saveFailed": "Could not save the milestone"
+    "editTitle": "ویرایش نقطه عطف",
+    "newTitle": "نقطه عطف جدید",
+    "title": "عنوان",
+    "description": "توضیحات",
+    "descriptionPlaceholder": "این نقطه عطف چه چیزی را نشان می‌دهد؟",
+    "targetDate": "تاریخ هدف",
+    "create": "ساخت نقطه عطف",
+    "created": "نقطه عطف ساخته شد",
+    "saved": "نقطه عطف ذخیره شد",
+    "saveFailed": "ذخیره نقطه عطف ممکن نشد"
   },
   "delete": {
-    "title": "Delete milestone",
-    "description": "{milestone} will be deleted. {count, plural, =0 {No issues are linked to it.} one {# linked issue stays in the project without a milestone.} other {# linked issues stay in the project without a milestone.}}",
-    "deleted": "Milestone deleted"
+    "title": "حذف نقطه عطف",
+    "description": "{milestone} حذف می‌شود. {count, plural, =0 {هیچ تسکی به آن وصل نیست.} one {# تسک وصل‌شده بدون نقطه عطف در پروژه می‌ماند.} other {# تسک وصل‌شده بدون نقطه عطف در پروژه می‌مانند.}}",
+    "deleted": "نقطه عطف حذف شد"
   }
 }

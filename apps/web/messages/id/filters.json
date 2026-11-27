@@ -37,9 +37,9 @@
     "initiative": "Inisiatif",
     "cycle": "Cycle",
     "milestone": "Milestone",
-    "module": "Module",
+    "module": "Modul",
     "labels": "Label",
-    "waiting": "Waiting",
+    "waiting": "Menunggu",
     "dueDate": "Tenggat waktu",
     "startDate": "Tanggal mulai",
     "created": "Dibuat",
@@ -51,8 +51,8 @@
     "type": "Tanpa tipe",
     "initiative": "Tanpa inisiatif",
     "cycle": "Tanpa cycle",
-    "milestone": "No milestone",
-    "module": "No module",
+    "milestone": "Tanpa milestone",
+    "module": "Tanpa modul",
     "member": "Tanpa nilai"
   }
 }

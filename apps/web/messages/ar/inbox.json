@@ -18,8 +18,8 @@
     "commented": "تعليق",
     "state_changed": "تغيّرت الحالة",
     "reacted": "تفاعل",
-    "decision": "Decision",
-    "project_update": "Project update"
+    "decision": "قرار",
+    "project_update": "تحديث المشروع"
   },
   "actions": {
     "markRead": "تعليم كمقروء",
@@ -38,8 +38,8 @@
     "stateChanged": "{who} غيّر الحالة من {from} لـ {to}",
     "stateChangedPlain": "غيّر {who} الحالة",
     "reacted": "تفاعل {who} مع تعليقك بـ {emoji}",
-    "decision": "{who} asked you for a decision",
-    "project_update": "{who} posted a project update"
+    "decision": "طلب منك {who} اتخاذ قرار",
+    "project_update": "نشر {who} تحديثًا للمشروع"
   },
-  "needsAction": "Needs action"
+  "needsAction": "يتطلب إجراءً"
 }

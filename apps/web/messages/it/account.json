@@ -103,7 +103,7 @@
       "aiChat": "Chat ed esecuzioni degli agenti",
       "shortcuts": "Scorciatoie da tastiera",
       "shortcutsDescription": "Il pulsante di reset riporta la scorciatoia al valore predefinito.",
-      "brief": "Brief"
+      "brief": "Riepilogo"
     },
     "theme": "Tema",
     "themeDescription": "Come il sistema segue l'impostazione del tuo sistema operativo.",
@@ -162,7 +162,7 @@
       "inbox": "Inbox",
       "dashboard": "Dashboard",
       "initiatives": "Iniziative",
-      "brief": "Brief"
+      "brief": "Riepilogo"
     },
     "showStats": "Espandi statistiche",
     "statsView": "Mostra le statistiche come",
@@ -185,9 +185,9 @@
       "full": "Completa",
       "compact": "Compatta"
     },
-    "briefSummary": "Brief summary",
-    "briefSummaryDescription": "An agent you can chat with writes a short summary on top of the Brief. Its model reads the titles in your Brief.",
-    "briefSummaryOff": "Off"
+    "briefSummary": "Sintesi del Riepilogo",
+    "briefSummaryDescription": "Un agente con cui puoi chattare scrive una breve sintesi in cima al Riepilogo. Il suo modello legge i titoli del tuo Riepilogo.",
+    "briefSummaryOff": "Disattivata"
   },
   "notifications": {
     "label": "Notifiche",

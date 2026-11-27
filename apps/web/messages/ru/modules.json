@@ -1,53 +1,53 @@
 {
-  "title": "Modules",
-  "newModule": "New module",
+  "title": "Модули",
+  "newModule": "Новый модуль",
   "status": {
-    "backlog": "Backlog",
-    "planned": "Planned",
-    "in_progress": "In progress",
-    "paused": "Paused",
-    "completed": "Completed",
-    "canceled": "Canceled"
+    "backlog": "Бэклог",
+    "planned": "Запланирован",
+    "in_progress": "В работе",
+    "paused": "Приостановлен",
+    "completed": "Завершён",
+    "canceled": "Отменён"
   },
-  "emptyTitle": "No modules yet",
-  "emptyDescription": "A module is a feature area of the project. An issue can belong to several modules.",
-  "options": "Module options",
-  "notFound": "Module not found.",
-  "noLead": "No lead",
+  "emptyTitle": "Модулей пока нет",
+  "emptyDescription": "Модуль — это функциональная область проекта. Задача может относиться к нескольким модулям.",
+  "options": "Параметры модуля",
+  "notFound": "Модуль не найден.",
+  "noLead": "Нет руководителя",
   "dates": {
     "range": "{start} – {end}",
-    "starts": "Starts {date}",
-    "target": "Target {date}",
-    "none": "No dates"
+    "starts": "Начало: {date}",
+    "target": "Цель: {date}",
+    "none": "Без дат"
   },
   "form": {
-    "editTitle": "Edit module",
-    "newTitle": "New module",
-    "name": "Name",
-    "description": "Description",
-    "descriptionPlaceholder": "What does this module cover?",
-    "status": "Status",
-    "lead": "Lead",
-    "startDate": "Start date",
-    "targetDate": "Target date",
-    "noStartDate": "No start date",
-    "noTargetDate": "No target date",
-    "create": "Create module",
-    "created": "Module created",
-    "saved": "Module saved",
-    "saveFailed": "Could not save the module"
+    "editTitle": "Редактировать модуль",
+    "newTitle": "Новый модуль",
+    "name": "Название",
+    "description": "Описание",
+    "descriptionPlaceholder": "Что охватывает этот модуль?",
+    "status": "Статус",
+    "lead": "Руководитель",
+    "startDate": "Дата начала",
+    "targetDate": "Целевая дата",
+    "noStartDate": "Нет даты начала",
+    "noTargetDate": "Нет целевой даты",
+    "create": "Создать модуль",
+    "created": "Модуль создан",
+    "saved": "Модуль сохранён",
+    "saveFailed": "Не удалось сохранить модуль"
   },
   "delete": {
-    "title": "Delete module",
-    "description": "{module} will be deleted. {count, plural, =0 {It has no issues.} one {# issue stays in the project and leaves the module.} other {# issues stay in the project and leave the module.}}",
-    "deleted": "Module deleted"
+    "title": "Удалить модуль",
+    "description": "Модуль {module} будет удалён. {count, plural, =0 {В нём нет задач.} one {# задача останется в проекте и выйдет из модуля.} few {# задачи останутся в проекте и выйдут из модуля.} many {# задач останутся в проекте и выйдут из модуля.} other {# задач останутся в проекте и выйдут из модуля.}}",
+    "deleted": "Модуль удалён"
   },
   "issues": {
-    "add": "Add issues",
-    "remove": "Remove issues",
-    "addTitle": "Add issues to the module",
-    "addPrompt": "Search issues to add…",
-    "removeTitle": "Remove issues from the module",
-    "removePrompt": "Search issues to remove…"
+    "add": "Добавить задачи",
+    "remove": "Убрать задачи",
+    "addTitle": "Добавить задачи в модуль",
+    "addPrompt": "Найти задачи для добавления…",
+    "removeTitle": "Убрать задачи из модуля",
+    "removePrompt": "Найти задачи для удаления…"
   }
 }

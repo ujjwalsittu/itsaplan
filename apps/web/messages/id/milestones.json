@@ -1,32 +1,32 @@
 {
-  "title": "Milestones",
-  "newMilestone": "New milestone",
+  "title": "Milestone",
+  "newMilestone": "Milestone baru",
   "status": {
-    "upcoming": "Upcoming",
-    "overdue": "Overdue",
-    "completed": "Completed"
+    "upcoming": "Mendatang",
+    "overdue": "Terlambat",
+    "completed": "Selesai"
   },
-  "emptyTitle": "No milestones yet",
-  "emptyDescription": "A milestone is a dated checkpoint. Issues count toward it as they are completed.",
-  "options": "Milestone options",
-  "notFound": "Milestone not found.",
+  "emptyTitle": "Belum ada milestone",
+  "emptyDescription": "Milestone adalah titik pemeriksaan bertanggal. Item pekerjaan dihitung ke dalamnya saat selesai.",
+  "options": "Opsi milestone",
+  "notFound": "Milestone tidak ditemukan.",
   "target": "Target {date}",
-  "noTargetDate": "No target date",
+  "noTargetDate": "Tanpa tanggal target",
   "form": {
     "editTitle": "Edit milestone",
-    "newTitle": "New milestone",
-    "title": "Title",
-    "description": "Description",
-    "descriptionPlaceholder": "What does this milestone mark?",
-    "targetDate": "Target date",
-    "create": "Create milestone",
-    "created": "Milestone created",
-    "saved": "Milestone saved",
-    "saveFailed": "Could not save the milestone"
+    "newTitle": "Milestone baru",
+    "title": "Judul",
+    "description": "Deskripsi",
+    "descriptionPlaceholder": "Apa yang ditandai milestone ini?",
+    "targetDate": "Tanggal target",
+    "create": "Buat milestone",
+    "created": "Milestone dibuat",
+    "saved": "Milestone disimpan",
+    "saveFailed": "Milestone tidak dapat disimpan"
   },
   "delete": {
-    "title": "Delete milestone",
-    "description": "{milestone} will be deleted. {count, plural, =0 {No issues are linked to it.} one {# linked issue stays in the project without a milestone.} other {# linked issues stay in the project without a milestone.}}",
-    "deleted": "Milestone deleted"
+    "title": "Hapus milestone",
+    "description": "{milestone} akan dihapus. {count, plural, =0 {Tidak ada item pekerjaan yang terhubung.} other {# item pekerjaan terhubung tetap berada di proyek tanpa milestone.}}",
+    "deleted": "Milestone dihapus"
   }
 }

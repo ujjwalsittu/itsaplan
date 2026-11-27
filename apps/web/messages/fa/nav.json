@@ -6,9 +6,9 @@
   "initiatives": "ابتکارها",
   "allInitiatives": "همه ابتکارها",
   "cycles": "سیکل‌ها",
-  "milestones": "Milestones",
-  "modules": "Modules",
-  "epics": "Epics",
+  "milestones": "نقاط عطف",
+  "modules": "ماژول‌ها",
+  "epics": "اپیک‌ها",
   "notes": "یادداشت‌ها",
   "documents": "مستندات",
   "aiTeam": "تیم AI",
@@ -81,6 +81,6 @@
     "noHiddenProjects": "پروژهٔ مخفی‌ای وجود ندارد",
     "hiddenTag": "مخفی"
   },
-  "brief": "Brief",
-  "updates": "Updates"
+  "brief": "خلاصه",
+  "updates": "به‌روزرسانی‌ها"
 }

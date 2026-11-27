@@ -103,7 +103,7 @@
       "aiChat": "聊天和代理运行",
       "shortcuts": "键盘快捷键",
       "shortcutsDescription": "重置按钮会将快捷键恢复为默认值。",
-      "brief": "Brief"
+      "brief": "简报"
     },
     "theme": "主题",
     "themeDescription": "“跟随系统”会使用操作系统的主题设置。",
@@ -162,7 +162,7 @@
       "inbox": "收件箱",
       "dashboard": "仪表盘",
       "initiatives": "计划",
-      "brief": "Brief"
+      "brief": "简报"
     },
     "showStats": "展开统计",
     "statsView": "统计显示方式",
@@ -185,9 +185,9 @@
       "full": "完整",
       "compact": "紧凑"
     },
-    "briefSummary": "Brief summary",
-    "briefSummaryDescription": "An agent you can chat with writes a short summary on top of the Brief. Its model reads the titles in your Brief.",
-    "briefSummaryOff": "Off"
+    "briefSummary": "简报摘要",
+    "briefSummaryDescription": "一个可以与你聊天的代理会在简报顶部写一段简短摘要。它的模型会读取你简报中的标题。",
+    "briefSummaryOff": "关闭"
   },
   "notifications": {
     "label": "通知",

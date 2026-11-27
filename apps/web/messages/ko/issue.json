@@ -17,12 +17,12 @@
     "delegate": "위임 대상",
     "watching": "구독 중",
     "type": "유형",
-    "epicBadge": "Epic",
+    "epicBadge": "에픽",
     "labels": "라벨",
     "initiative": "이니셔티브",
     "cycle": "사이클",
-    "milestone": "Milestone",
-    "modules": "Modules",
+    "milestone": "마일스톤",
+    "modules": "모듈",
     "estimatePoints": "스토리 포인트",
     "estimateTime": "예상 시간",
     "estimateTimePlaceholder": "1h 30m",
@@ -304,16 +304,16 @@
     "none": "사이클 없음"
   },
   "milestoneSelect": {
-    "label": "Milestone",
-    "search": "Add to milestone…",
-    "empty": "No milestones.",
-    "none": "No milestone"
+    "label": "마일스톤",
+    "search": "마일스톤에 추가…",
+    "empty": "마일스톤이 없습니다.",
+    "none": "마일스톤 없음"
   },
   "moduleSelect": {
-    "label": "Modules",
-    "search": "Add to module…",
-    "empty": "No modules.",
-    "count": "{count} modules"
+    "label": "모듈",
+    "search": "모듈에 추가…",
+    "empty": "모듈이 없습니다.",
+    "count": "모듈 {count}개"
   },
   "cycleHistory": {
     "title": "사이클 기록"
@@ -356,12 +356,12 @@
     "cycleRemoved": "님이 <v>{cycle}</v> 사이클에서 제거하였습니다",
     "cycleMoved": "님이 <v>{from}</v> 사이클에서 <v>{to}</v> 사이클로 이동하였습니다",
     "cycleSet": "님이 <v>{cycle}</v> 사이클에 계획하였습니다",
-    "milestoneRemoved": "removed from milestone <v>{milestone}</v>",
-    "milestoneMoved": "moved from milestone <v>{from}</v> to <v>{to}</v>",
-    "milestoneSet": "added to milestone <v>{milestone}</v>",
-    "modulesAdded": "added to module <v>{modules}</v>",
-    "modulesRemoved": "removed from module <v>{modules}</v>",
-    "modulesMoved": "moved from module <v>{from}</v> to <v>{to}</v>",
+    "milestoneRemoved": "마일스톤 <v>{milestone}</v>에서 제거함",
+    "milestoneMoved": "마일스톤 <v>{from}</v>에서 <v>{to}</v>(으)로 이동함",
+    "milestoneSet": "마일스톤 <v>{milestone}</v>에 추가함",
+    "modulesAdded": "모듈 <v>{modules}</v>에 추가함",
+    "modulesRemoved": "모듈 <v>{modules}</v>에서 제거함",
+    "modulesMoved": "모듈 <v>{from}</v>에서 <v>{to}</v>(으)로 이동함",
     "startDateSet": "님이 시작일을 <v>{date}</v>(으)로 설정하였습니다",
     "startDateRemoved": "님이 시작일을 제거하였습니다",
     "dueDateSet": "님이 마감일을 <v>{date}</v>(으)로 설정하였습니다",

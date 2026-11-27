@@ -17,12 +17,12 @@
     "delegate": "Делегат",
     "watching": "Стеження",
     "type": "Тип",
-    "epicBadge": "Epic",
+    "epicBadge": "Епік",
     "labels": "Мітки",
     "initiative": "Ініціатива",
     "cycle": "Цикл",
-    "milestone": "Milestone",
-    "modules": "Modules",
+    "milestone": "Віха",
+    "modules": "Модулі",
     "estimatePoints": "Сторі-поїнти",
     "estimateTime": "Оцінка за часом",
     "estimateTimePlaceholder": "1h 30m",
@@ -304,16 +304,16 @@
     "none": "Без циклу"
   },
   "milestoneSelect": {
-    "label": "Milestone",
-    "search": "Add to milestone…",
-    "empty": "No milestones.",
-    "none": "No milestone"
+    "label": "Віха",
+    "search": "Додати до віхи…",
+    "empty": "Віх немає.",
+    "none": "Без віхи"
   },
   "moduleSelect": {
-    "label": "Modules",
-    "search": "Add to module…",
-    "empty": "No modules.",
-    "count": "{count} modules"
+    "label": "Модулі",
+    "search": "Додати до модуля…",
+    "empty": "Модулів немає.",
+    "count": "Модулів: {count}"
   },
   "cycleHistory": {
     "title": "Історія циклів"
@@ -356,12 +356,12 @@
     "cycleRemoved": "прибрав(-ла) з циклу <v>{cycle}</v>",
     "cycleMoved": "перемістив(-ла) з циклу <v>{from}</v> до <v>{to}</v>",
     "cycleSet": "запланував(-ла) в цикл <v>{cycle}</v>",
-    "milestoneRemoved": "removed from milestone <v>{milestone}</v>",
-    "milestoneMoved": "moved from milestone <v>{from}</v> to <v>{to}</v>",
-    "milestoneSet": "added to milestone <v>{milestone}</v>",
-    "modulesAdded": "added to module <v>{modules}</v>",
-    "modulesRemoved": "removed from module <v>{modules}</v>",
-    "modulesMoved": "moved from module <v>{from}</v> to <v>{to}</v>",
+    "milestoneRemoved": "прибрав(ла) з віхи <v>{milestone}</v>",
+    "milestoneMoved": "перемістив(ла) з віхи <v>{from}</v> до віхи <v>{to}</v>",
+    "milestoneSet": "додав(ла) до віхи <v>{milestone}</v>",
+    "modulesAdded": "додав(ла) до модуля <v>{modules}</v>",
+    "modulesRemoved": "прибрав(ла) з модуля <v>{modules}</v>",
+    "modulesMoved": "перемістив(ла) з модуля <v>{from}</v> до модуля <v>{to}</v>",
     "startDateSet": "встановив(-ла) дату початку <v>{date}</v>",
     "startDateRemoved": "прибрав(-ла) дату початку",
     "dueDateSet": "встановив(-ла) дедлайн <v>{date}</v>",

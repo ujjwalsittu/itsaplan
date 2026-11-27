@@ -1,53 +1,53 @@
 {
-  "title": "Modules",
-  "newModule": "New module",
+  "title": "Moduli",
+  "newModule": "Nuovo modulo",
   "status": {
     "backlog": "Backlog",
-    "planned": "Planned",
-    "in_progress": "In progress",
-    "paused": "Paused",
-    "completed": "Completed",
-    "canceled": "Canceled"
+    "planned": "Pianificato",
+    "in_progress": "In corso",
+    "paused": "In pausa",
+    "completed": "Completato",
+    "canceled": "Annullato"
   },
-  "emptyTitle": "No modules yet",
-  "emptyDescription": "A module is a feature area of the project. An issue can belong to several modules.",
-  "options": "Module options",
-  "notFound": "Module not found.",
-  "noLead": "No lead",
+  "emptyTitle": "Ancora nessun modulo",
+  "emptyDescription": "Un modulo è un'area funzionale del progetto. Un elemento di lavoro può appartenere a più moduli.",
+  "options": "Opzioni del modulo",
+  "notFound": "Modulo non trovato.",
+  "noLead": "Nessun responsabile",
   "dates": {
     "range": "{start} – {end}",
-    "starts": "Starts {date}",
-    "target": "Target {date}",
-    "none": "No dates"
+    "starts": "Inizia il {date}",
+    "target": "Obiettivo {date}",
+    "none": "Nessuna data"
   },
   "form": {
-    "editTitle": "Edit module",
-    "newTitle": "New module",
-    "name": "Name",
-    "description": "Description",
-    "descriptionPlaceholder": "What does this module cover?",
-    "status": "Status",
-    "lead": "Lead",
-    "startDate": "Start date",
-    "targetDate": "Target date",
-    "noStartDate": "No start date",
-    "noTargetDate": "No target date",
-    "create": "Create module",
-    "created": "Module created",
-    "saved": "Module saved",
-    "saveFailed": "Could not save the module"
+    "editTitle": "Modifica modulo",
+    "newTitle": "Nuovo modulo",
+    "name": "Nome",
+    "description": "Descrizione",
+    "descriptionPlaceholder": "Cosa copre questo modulo?",
+    "status": "Stato",
+    "lead": "Responsabile",
+    "startDate": "Data di inizio",
+    "targetDate": "Data obiettivo",
+    "noStartDate": "Nessuna data di inizio",
+    "noTargetDate": "Nessuna data obiettivo",
+    "create": "Crea modulo",
+    "created": "Modulo creato",
+    "saved": "Modulo salvato",
+    "saveFailed": "Impossibile salvare il modulo"
   },
   "delete": {
-    "title": "Delete module",
-    "description": "{module} will be deleted. {count, plural, =0 {It has no issues.} one {# issue stays in the project and leaves the module.} other {# issues stay in the project and leave the module.}}",
-    "deleted": "Module deleted"
+    "title": "Elimina modulo",
+    "description": "{module} verrà eliminato. {count, plural, =0 {Non contiene elementi di lavoro.} one {# elemento di lavoro resta nel progetto ed esce dal modulo.} other {# elementi di lavoro restano nel progetto ed escono dal modulo.}}",
+    "deleted": "Modulo eliminato"
   },
   "issues": {
-    "add": "Add issues",
-    "remove": "Remove issues",
-    "addTitle": "Add issues to the module",
-    "addPrompt": "Search issues to add…",
-    "removeTitle": "Remove issues from the module",
-    "removePrompt": "Search issues to remove…"
+    "add": "Aggiungi elementi di lavoro",
+    "remove": "Rimuovi elementi di lavoro",
+    "addTitle": "Aggiungi elementi di lavoro al modulo",
+    "addPrompt": "Cerca elementi di lavoro da aggiungere…",
+    "removeTitle": "Rimuovi elementi di lavoro dal modulo",
+    "removePrompt": "Cerca elementi di lavoro da rimuovere…"
   }
 }

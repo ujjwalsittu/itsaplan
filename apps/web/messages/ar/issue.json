@@ -17,12 +17,12 @@
     "delegate": "المفوَّض",
     "watching": "المتابعة",
     "type": "النوع",
-    "epicBadge": "Epic",
+    "epicBadge": "ملحمة",
     "labels": "الوسوم",
     "initiative": "المبادرة",
     "cycle": "الدورة",
-    "milestone": "Milestone",
-    "modules": "Modules",
+    "milestone": "المعلم",
+    "modules": "الوحدات",
     "estimatePoints": "نقاط القصة",
     "estimateTime": "تقدير الوقت",
     "estimateTimePlaceholder": "1h 30m",
@@ -304,16 +304,16 @@
     "none": "بلا دورة"
   },
   "milestoneSelect": {
-    "label": "Milestone",
-    "search": "Add to milestone…",
-    "empty": "No milestones.",
-    "none": "No milestone"
+    "label": "المعلم",
+    "search": "الإضافة إلى معلم…",
+    "empty": "لا توجد معالم.",
+    "none": "بلا معلم"
   },
   "moduleSelect": {
-    "label": "Modules",
-    "search": "Add to module…",
-    "empty": "No modules.",
-    "count": "{count} modules"
+    "label": "الوحدات",
+    "search": "الإضافة إلى وحدة…",
+    "empty": "لا توجد وحدات.",
+    "count": "{count} وحدات"
   },
   "cycleHistory": {
     "title": "سجل الدورات"
@@ -356,12 +356,12 @@
     "cycleRemoved": "أزالها من الدورة <v>{cycle}</v>",
     "cycleMoved": "نقلها من الدورة <v>{from}</v> إلى <v>{to}</v>",
     "cycleSet": "خطّط لها ضمن الدورة <v>{cycle}</v>",
-    "milestoneRemoved": "removed from milestone <v>{milestone}</v>",
-    "milestoneMoved": "moved from milestone <v>{from}</v> to <v>{to}</v>",
-    "milestoneSet": "added to milestone <v>{milestone}</v>",
-    "modulesAdded": "added to module <v>{modules}</v>",
-    "modulesRemoved": "removed from module <v>{modules}</v>",
-    "modulesMoved": "moved from module <v>{from}</v> to <v>{to}</v>",
+    "milestoneRemoved": "أزال من المعلم <v>{milestone}</v>",
+    "milestoneMoved": "نقل من المعلم <v>{from}</v> إلى المعلم <v>{to}</v>",
+    "milestoneSet": "أضاف إلى المعلم <v>{milestone}</v>",
+    "modulesAdded": "أضاف إلى الوحدة <v>{modules}</v>",
+    "modulesRemoved": "أزال من الوحدة <v>{modules}</v>",
+    "modulesMoved": "نقل من الوحدة <v>{from}</v> إلى الوحدة <v>{to}</v>",
     "startDateSet": "عيّن تاريخ البدء إلى <v>{date}</v>",
     "startDateRemoved": "أزال تاريخ البدء",
     "dueDateSet": "عيّن تاريخ الاستحقاق إلى <v>{date}</v>",

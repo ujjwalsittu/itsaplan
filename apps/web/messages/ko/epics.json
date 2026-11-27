@@ -1,14 +1,14 @@
 {
-  "title": "Epics",
-  "emptyTitle": "No epics yet",
-  "emptyDescription": "Epics are issues of an epic type. Create one and its subtasks count toward its progress.",
-  "noTypeTitle": "No epic type",
-  "noTypeDescription": "Mark an issue type as an epic in the project settings to track larger pieces of work here.",
-  "unassigned": "Unassigned",
+  "title": "에픽",
+  "emptyTitle": "아직 에픽이 없습니다",
+  "emptyDescription": "에픽은 에픽 유형의 작업입니다. 에픽을 만들면 하위 작업이 에픽의 진행률에 반영됩니다.",
+  "noTypeTitle": "에픽 유형 없음",
+  "noTypeDescription": "더 큰 작업을 여기에서 추적하려면 프로젝트 설정에서 작업 유형 하나를 에픽으로 지정하세요.",
+  "unassigned": "담당자 없음",
   "dates": {
     "range": "{start} – {end}",
-    "starts": "Starts {date}",
-    "due": "Due {date}",
-    "none": "No dates"
+    "starts": "시작 {date}",
+    "due": "마감 {date}",
+    "none": "날짜 없음"
   }
 }

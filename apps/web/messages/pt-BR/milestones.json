@@ -1,32 +1,32 @@
 {
-  "title": "Milestones",
-  "newMilestone": "New milestone",
+  "title": "Marcos",
+  "newMilestone": "Novo marco",
   "status": {
-    "upcoming": "Upcoming",
-    "overdue": "Overdue",
-    "completed": "Completed"
+    "upcoming": "Próximo",
+    "overdue": "Atrasado",
+    "completed": "Concluído"
   },
-  "emptyTitle": "No milestones yet",
-  "emptyDescription": "A milestone is a dated checkpoint. Issues count toward it as they are completed.",
-  "options": "Milestone options",
-  "notFound": "Milestone not found.",
-  "target": "Target {date}",
-  "noTargetDate": "No target date",
+  "emptyTitle": "Nenhum marco ainda",
+  "emptyDescription": "Um marco é um ponto de controle com data. Os itens de trabalho contam para ele conforme são concluídos.",
+  "options": "Opções do marco",
+  "notFound": "Marco não encontrado.",
+  "target": "Meta {date}",
+  "noTargetDate": "Sem data-alvo",
   "form": {
-    "editTitle": "Edit milestone",
-    "newTitle": "New milestone",
-    "title": "Title",
-    "description": "Description",
-    "descriptionPlaceholder": "What does this milestone mark?",
-    "targetDate": "Target date",
-    "create": "Create milestone",
-    "created": "Milestone created",
-    "saved": "Milestone saved",
-    "saveFailed": "Could not save the milestone"
+    "editTitle": "Editar marco",
+    "newTitle": "Novo marco",
+    "title": "Título",
+    "description": "Descrição",
+    "descriptionPlaceholder": "O que este marco marca?",
+    "targetDate": "Data-alvo",
+    "create": "Criar marco",
+    "created": "Marco criado",
+    "saved": "Marco salvo",
+    "saveFailed": "Não foi possível salvar o marco"
   },
   "delete": {
-    "title": "Delete milestone",
-    "description": "{milestone} will be deleted. {count, plural, =0 {No issues are linked to it.} one {# linked issue stays in the project without a milestone.} other {# linked issues stay in the project without a milestone.}}",
-    "deleted": "Milestone deleted"
+    "title": "Excluir marco",
+    "description": "{milestone} será excluído. {count, plural, =0 {Nenhum item de trabalho está vinculado a ele.} one {# item de trabalho vinculado permanece no projeto sem marco.} other {# itens de trabalho vinculados permanecem no projeto sem marco.}}",
+    "deleted": "Marco excluído"
   }
 }

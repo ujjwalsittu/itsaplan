@@ -1,14 +1,14 @@
 {
-  "title": "Epics",
-  "emptyTitle": "No epics yet",
-  "emptyDescription": "Epics are issues of an epic type. Create one and its subtasks count toward its progress.",
-  "noTypeTitle": "No epic type",
-  "noTypeDescription": "Mark an issue type as an epic in the project settings to track larger pieces of work here.",
-  "unassigned": "Unassigned",
+  "title": "الملاحم",
+  "emptyTitle": "لا توجد ملاحم بعد",
+  "emptyDescription": "الملاحم هي عناصر عمل من نوع ملحمة. أنشئ واحدة وستُحتسب مهامها الفرعية ضمن تقدمها.",
+  "noTypeTitle": "لا يوجد نوع ملحمة",
+  "noTypeDescription": "حدّد نوع عنصر عمل على أنه ملحمة في إعدادات المشروع لتتبّع الأعمال الأكبر هنا.",
+  "unassigned": "غير مُسنَد",
   "dates": {
     "range": "{start} – {end}",
-    "starts": "Starts {date}",
-    "due": "Due {date}",
-    "none": "No dates"
+    "starts": "يبدأ في {date}",
+    "due": "الاستحقاق {date}",
+    "none": "بلا تواريخ"
   }
 }

@@ -1,32 +1,32 @@
 {
-  "title": "Milestones",
-  "newMilestone": "New milestone",
+  "title": "Віхи",
+  "newMilestone": "Нова віха",
   "status": {
-    "upcoming": "Upcoming",
-    "overdue": "Overdue",
-    "completed": "Completed"
+    "upcoming": "Майбутня",
+    "overdue": "Прострочена",
+    "completed": "Завершена"
   },
-  "emptyTitle": "No milestones yet",
-  "emptyDescription": "A milestone is a dated checkpoint. Issues count toward it as they are completed.",
-  "options": "Milestone options",
-  "notFound": "Milestone not found.",
-  "target": "Target {date}",
-  "noTargetDate": "No target date",
+  "emptyTitle": "Віх поки немає",
+  "emptyDescription": "Віха — це контрольна точка з датою. Задачі зараховуються до неї в міру завершення.",
+  "options": "Параметри віхи",
+  "notFound": "Віху не знайдено.",
+  "target": "Ціль: {date}",
+  "noTargetDate": "Немає цільової дати",
   "form": {
-    "editTitle": "Edit milestone",
-    "newTitle": "New milestone",
-    "title": "Title",
-    "description": "Description",
-    "descriptionPlaceholder": "What does this milestone mark?",
-    "targetDate": "Target date",
-    "create": "Create milestone",
-    "created": "Milestone created",
-    "saved": "Milestone saved",
-    "saveFailed": "Could not save the milestone"
+    "editTitle": "Редагувати віху",
+    "newTitle": "Нова віха",
+    "title": "Назва",
+    "description": "Опис",
+    "descriptionPlaceholder": "Що позначає ця віха?",
+    "targetDate": "Цільова дата",
+    "create": "Створити віху",
+    "created": "Віху створено",
+    "saved": "Віху збережено",
+    "saveFailed": "Не вдалося зберегти віху"
   },
   "delete": {
-    "title": "Delete milestone",
-    "description": "{milestone} will be deleted. {count, plural, =0 {No issues are linked to it.} one {# linked issue stays in the project without a milestone.} other {# linked issues stay in the project without a milestone.}}",
-    "deleted": "Milestone deleted"
+    "title": "Видалити віху",
+    "description": "Віху {milestone} буде видалено. {count, plural, =0 {З нею не пов’язано жодної задачі.} one {# пов’язана задача залишиться в проєкті без віхи.} few {# пов’язані задачі залишаться в проєкті без віхи.} many {# пов’язаних задач залишаться в проєкті без віхи.} other {# пов’язаних задач залишаться в проєкті без віхи.}}",
+    "deleted": "Віху видалено"
   }
 }

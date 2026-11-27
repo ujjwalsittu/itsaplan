@@ -17,12 +17,12 @@
     "delegate": "Delegado",
     "watching": "Acompanhando",
     "type": "Tipo",
-    "epicBadge": "Epic",
+    "epicBadge": "Épico",
     "labels": "Etiquetas",
     "initiative": "Iniciativa",
     "cycle": "Ciclo",
-    "milestone": "Milestone",
-    "modules": "Modules",
+    "milestone": "Marco",
+    "modules": "Módulos",
     "estimatePoints": "Pontos de história",
     "estimateTime": "Estimativa de tempo",
     "estimateTimePlaceholder": "1h 30m",
@@ -304,16 +304,16 @@
     "none": "Nenhum ciclo"
   },
   "milestoneSelect": {
-    "label": "Milestone",
-    "search": "Add to milestone…",
-    "empty": "No milestones.",
-    "none": "No milestone"
+    "label": "Marco",
+    "search": "Adicionar ao marco…",
+    "empty": "Nenhum marco.",
+    "none": "Sem marco"
   },
   "moduleSelect": {
-    "label": "Modules",
-    "search": "Add to module…",
-    "empty": "No modules.",
-    "count": "{count} modules"
+    "label": "Módulos",
+    "search": "Adicionar ao módulo…",
+    "empty": "Nenhum módulo.",
+    "count": "{count} módulos"
   },
   "cycleHistory": {
     "title": "Histórico de ciclos"
@@ -356,12 +356,12 @@
     "cycleRemoved": "removeu do ciclo <v>{cycle}</v>",
     "cycleMoved": "moveu do ciclo <v>{from}</v> para <v>{to}</v>",
     "cycleSet": "planejou no ciclo <v>{cycle}</v>",
-    "milestoneRemoved": "removed from milestone <v>{milestone}</v>",
-    "milestoneMoved": "moved from milestone <v>{from}</v> to <v>{to}</v>",
-    "milestoneSet": "added to milestone <v>{milestone}</v>",
-    "modulesAdded": "added to module <v>{modules}</v>",
-    "modulesRemoved": "removed from module <v>{modules}</v>",
-    "modulesMoved": "moved from module <v>{from}</v> to <v>{to}</v>",
+    "milestoneRemoved": "removeu do marco <v>{milestone}</v>",
+    "milestoneMoved": "moveu do marco <v>{from}</v> para o marco <v>{to}</v>",
+    "milestoneSet": "adicionou ao marco <v>{milestone}</v>",
+    "modulesAdded": "adicionou ao módulo <v>{modules}</v>",
+    "modulesRemoved": "removeu do módulo <v>{modules}</v>",
+    "modulesMoved": "moveu do módulo <v>{from}</v> para o módulo <v>{to}</v>",
     "startDateSet": "definiu a data de início para <v>{date}</v>",
     "startDateRemoved": "removeu a data de início",
     "dueDateSet": "definiu a data de vencimento para <v>{date}</v>",

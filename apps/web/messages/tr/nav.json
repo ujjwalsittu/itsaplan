@@ -6,9 +6,9 @@
   "initiatives": "Girişimler",
   "allInitiatives": "Tüm girişimler",
   "cycles": "Döngüler",
-  "milestones": "Milestones",
-  "modules": "Modules",
-  "epics": "Epics",
+  "milestones": "Kilometre Taşları",
+  "modules": "Modüller",
+  "epics": "Epikler",
   "notes": "Notlar",
   "documents": "Belgeler",
   "aiTeam": "Yapay Zekâ Takımı",
@@ -81,6 +81,6 @@
     "noHiddenProjects": "Gizli proje yok",
     "hiddenTag": "Gizli"
   },
-  "brief": "Brief",
-  "updates": "Updates"
+  "brief": "Özet",
+  "updates": "Güncellemeler"
 }

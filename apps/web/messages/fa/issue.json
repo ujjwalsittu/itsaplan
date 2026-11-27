@@ -17,12 +17,12 @@
     "delegate": "واگذارشده",
     "watching": "ناظران",
     "type": "نوع",
-    "epicBadge": "Epic",
+    "epicBadge": "اپیک",
     "labels": "برچسب‌ها",
     "initiative": "ابتکار",
     "cycle": "سیکل",
-    "milestone": "Milestone",
-    "modules": "Modules",
+    "milestone": "نقطه عطف",
+    "modules": "ماژول‌ها",
     "estimatePoints": "استوری پوینت",
     "estimateTime": "برآورد زمان",
     "estimateTimePlaceholder": "1h 30m",
@@ -304,16 +304,16 @@
     "none": "بدون سیکل"
   },
   "milestoneSelect": {
-    "label": "Milestone",
-    "search": "Add to milestone…",
-    "empty": "No milestones.",
-    "none": "No milestone"
+    "label": "نقطه عطف",
+    "search": "افزودن به نقطه عطف…",
+    "empty": "نقطه عطفی وجود ندارد.",
+    "none": "بدون نقطه عطف"
   },
   "moduleSelect": {
-    "label": "Modules",
-    "search": "Add to module…",
-    "empty": "No modules.",
-    "count": "{count} modules"
+    "label": "ماژول‌ها",
+    "search": "افزودن به ماژول…",
+    "empty": "ماژولی وجود ندارد.",
+    "count": "{count} ماژول"
   },
   "cycleHistory": {
     "title": "تاریخچه سیکل"
@@ -356,12 +356,12 @@
     "cycleRemoved": "از سیکل <v>{cycle}</v> حذف شد",
     "cycleMoved": "از سیکل <v>{from}</v> به <v>{to}</v> منتقل شد",
     "cycleSet": "در سیکل <v>{cycle}</v> برنامه‌ریزی شد",
-    "milestoneRemoved": "removed from milestone <v>{milestone}</v>",
-    "milestoneMoved": "moved from milestone <v>{from}</v> to <v>{to}</v>",
-    "milestoneSet": "added to milestone <v>{milestone}</v>",
-    "modulesAdded": "added to module <v>{modules}</v>",
-    "modulesRemoved": "removed from module <v>{modules}</v>",
-    "modulesMoved": "moved from module <v>{from}</v> to <v>{to}</v>",
+    "milestoneRemoved": "از نقطه عطف <v>{milestone}</v> حذف کرد",
+    "milestoneMoved": "از نقطه عطف <v>{from}</v> به نقطه عطف <v>{to}</v> منتقل کرد",
+    "milestoneSet": "به نقطه عطف <v>{milestone}</v> اضافه کرد",
+    "modulesAdded": "به ماژول <v>{modules}</v> اضافه کرد",
+    "modulesRemoved": "از ماژول <v>{modules}</v> حذف کرد",
+    "modulesMoved": "از ماژول <v>{from}</v> به ماژول <v>{to}</v> منتقل کرد",
     "startDateSet": "تاریخ شروع را روی <v>{date}</v> تنظیم کرد",
     "startDateRemoved": "تاریخ شروع را حذف کرد",
     "dueDateSet": "تاریخ سررسید را روی <v>{date}</v> تنظیم کرد",

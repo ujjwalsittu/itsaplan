@@ -103,7 +103,7 @@
       "aiChat": "Obrolan dan eksekusi agen",
       "shortcuts": "Pintasan keyboard",
       "shortcutsDescription": "Tombol atur ulang mengembalikan pintasan ke bawaan.",
-      "brief": "Brief"
+      "brief": "Ringkasan"
     },
     "theme": "Tema",
     "themeDescription": "Gunakan pengaturan sistem operasi Anda.",
@@ -162,7 +162,7 @@
       "inbox": "Kotak masuk",
       "dashboard": "Dasbor",
       "initiatives": "Inisiatif",
-      "brief": "Brief"
+      "brief": "Ringkasan"
     },
     "showStats": "Luaskan statistik",
     "statsView": "Tampilkan statistik sebagai",
@@ -185,9 +185,9 @@
       "full": "Penuh",
       "compact": "Ringkas"
     },
-    "briefSummary": "Brief summary",
-    "briefSummaryDescription": "An agent you can chat with writes a short summary on top of the Brief. Its model reads the titles in your Brief.",
-    "briefSummaryOff": "Off"
+    "briefSummary": "Rangkuman Ringkasan",
+    "briefSummaryDescription": "Agen yang bisa Anda ajak chat menulis rangkuman singkat di atas Ringkasan. Modelnya membaca judul di Ringkasan Anda.",
+    "briefSummaryOff": "Mati"
   },
   "notifications": {
     "label": "Notifikasi",

@@ -1,14 +1,14 @@
 {
-  "title": "Epics",
-  "emptyTitle": "No epics yet",
-  "emptyDescription": "Epics are issues of an epic type. Create one and its subtasks count toward its progress.",
-  "noTypeTitle": "No epic type",
-  "noTypeDescription": "Mark an issue type as an epic in the project settings to track larger pieces of work here.",
-  "unassigned": "Unassigned",
+  "title": "Epikler",
+  "emptyTitle": "Henüz epik yok",
+  "emptyDescription": "Epikler, epik türündeki iş maddeleridir. Bir tane oluşturun; alt görevleri onun ilerlemesine sayılır.",
+  "noTypeTitle": "Epik türü yok",
+  "noTypeDescription": "Daha büyük işleri burada izlemek için proje ayarlarında bir iş maddesi türünü epik olarak işaretleyin.",
+  "unassigned": "Atanmamış",
   "dates": {
     "range": "{start} – {end}",
-    "starts": "Starts {date}",
-    "due": "Due {date}",
-    "none": "No dates"
+    "starts": "Başlangıç {date}",
+    "due": "Bitiş {date}",
+    "none": "Tarih yok"
   }
 }

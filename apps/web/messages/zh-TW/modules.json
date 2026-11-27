@@ -1,53 +1,53 @@
 {
-  "title": "Modules",
-  "newModule": "New module",
+  "title": "模組",
+  "newModule": "新建模組",
   "status": {
-    "backlog": "Backlog",
-    "planned": "Planned",
-    "in_progress": "In progress",
-    "paused": "Paused",
-    "completed": "Completed",
-    "canceled": "Canceled"
+    "backlog": "待辦",
+    "planned": "已規劃",
+    "in_progress": "進行中",
+    "paused": "已暫停",
+    "completed": "已完成",
+    "canceled": "已取消"
   },
-  "emptyTitle": "No modules yet",
-  "emptyDescription": "A module is a feature area of the project. An issue can belong to several modules.",
-  "options": "Module options",
-  "notFound": "Module not found.",
-  "noLead": "No lead",
+  "emptyTitle": "尚無模組",
+  "emptyDescription": "模組是專案中的一個功能領域。一個工作項目可以屬於多個模組。",
+  "options": "模組選項",
+  "notFound": "找不到模組。",
+  "noLead": "無負責人",
   "dates": {
     "range": "{start} – {end}",
-    "starts": "Starts {date}",
-    "target": "Target {date}",
-    "none": "No dates"
+    "starts": "開始於 {date}",
+    "target": "目標 {date}",
+    "none": "無日期"
   },
   "form": {
-    "editTitle": "Edit module",
-    "newTitle": "New module",
-    "name": "Name",
-    "description": "Description",
-    "descriptionPlaceholder": "What does this module cover?",
-    "status": "Status",
-    "lead": "Lead",
-    "startDate": "Start date",
-    "targetDate": "Target date",
-    "noStartDate": "No start date",
-    "noTargetDate": "No target date",
-    "create": "Create module",
-    "created": "Module created",
-    "saved": "Module saved",
-    "saveFailed": "Could not save the module"
+    "editTitle": "編輯模組",
+    "newTitle": "新建模組",
+    "name": "名稱",
+    "description": "說明",
+    "descriptionPlaceholder": "這個模組涵蓋什麼？",
+    "status": "狀態",
+    "lead": "負責人",
+    "startDate": "開始日期",
+    "targetDate": "目標日期",
+    "noStartDate": "無開始日期",
+    "noTargetDate": "無目標日期",
+    "create": "建立模組",
+    "created": "模組已建立",
+    "saved": "模組已儲存",
+    "saveFailed": "無法儲存模組"
   },
   "delete": {
-    "title": "Delete module",
-    "description": "{module} will be deleted. {count, plural, =0 {It has no issues.} one {# issue stays in the project and leaves the module.} other {# issues stay in the project and leave the module.}}",
-    "deleted": "Module deleted"
+    "title": "刪除模組",
+    "description": "將刪除 {module}。{count, plural, =0 {它沒有工作項目。} other {# 個工作項目將保留在專案中，並從模組中移出。}}",
+    "deleted": "模組已刪除"
   },
   "issues": {
-    "add": "Add issues",
-    "remove": "Remove issues",
-    "addTitle": "Add issues to the module",
-    "addPrompt": "Search issues to add…",
-    "removeTitle": "Remove issues from the module",
-    "removePrompt": "Search issues to remove…"
+    "add": "新增工作項目",
+    "remove": "移除工作項目",
+    "addTitle": "將工作項目加入模組",
+    "addPrompt": "搜尋要加入的工作項目…",
+    "removeTitle": "從模組中移除工作項目",
+    "removePrompt": "搜尋要移除的工作項目…"
   }
 }
