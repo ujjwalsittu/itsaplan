@@ -8,6 +8,7 @@ import {
   useInstanceApiKeySettingsQuery,
   useInstanceAuthSettingsQuery,
   useInstanceEmbedSitesQuery,
+  useInstanceMcpSettingsQuery,
   useInstanceProjectDefaultsQuery,
   useInstanceSharingSettingsQuery,
 } from './services/god.service';
@@ -20,13 +21,14 @@ export default function GodGeneralPage() {
   const sharing = useInstanceSharingSettingsQuery().data;
   const apiDocs = useInstanceApiDocsSettingsQuery().data;
   const apiKeys = useInstanceApiKeySettingsQuery().data;
+  const mcp = useInstanceMcpSettingsQuery().data;
 
   return (
     <GodSettingsGate
       slug="general"
       data={
-        defaults && auth && agents && embed && sharing && apiDocs && apiKeys
-          ? { defaults, auth, agents, embed, sharing, apiDocs, apiKeys }
+        defaults && auth && agents && embed && sharing && apiDocs && apiKeys && mcp
+          ? { defaults, auth, agents, embed, sharing, apiDocs, apiKeys, mcp }
           : undefined
       }
     >

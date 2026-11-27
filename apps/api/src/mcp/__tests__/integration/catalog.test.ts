@@ -74,7 +74,7 @@ describe('MCP catalog mode', () => {
     expect(client.getInstructions()).toBe(SERVER_INSTRUCTIONS);
 
     const { tools } = await client.listTools();
-    const table = routeTools(app);
+    const table = routeTools(app).filter((t) => !t.admin);
     expect(tools.map((t) => t.name)).toEqual(table.map((t) => t.name));
     const route = table.find((t) => t.name === 'delete_label')!;
     expect<unknown>(tools.find((t) => t.name === 'delete_label')).toEqual({
@@ -335,7 +335,7 @@ describe('MCP catalog mode', () => {
     const { key } = await auth.api.createApiKey({ body: { userId: user.userId, name: 'mode' } });
 
     const all = await resultOf(await post('', key, 'tools/list'));
-    expect(all.tools).toHaveLength(routeTools(app).length);
+    expect(all.tools).toHaveLength(routeTools(app).filter((tool) => !tool.admin).length);
 
     const catalog = await resultOf(await post('?tools=catalog', key, 'tools/list'));
     expect(catalog.tools.map((t: { name: string }) => t.name)).toEqual([

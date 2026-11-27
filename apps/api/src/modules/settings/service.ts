@@ -1,4 +1,7 @@
+import { eq } from 'drizzle-orm';
 import {
+  db,
+  user,
   getSetting,
   setSetting,
   STORAGE_SETTING_KEY,
@@ -187,6 +190,32 @@ export async function getSharingSettings(): Promise<SharingSettings> {
 export async function setSharingSettings(settings: SharingSettings): Promise<SharingSettings> {
   await setSetting(SHARING_SETTINGS_KEY, settings);
   return settings;
+}
+
+// Whether the instance owner's MCP clients get the instance admin tools (app_setting key
+// 'mcp'). Off by default: an agent holding the owner's key could otherwise deactivate and
+// delete accounts.
+
+const MCP_SETTINGS_KEY = 'mcp';
+
+export interface McpSettings {
+  mcpAdminTools: boolean;
+}
+
+export async function getMcpSettings(): Promise<McpSettings> {
+  return (await getSetting<McpSettings>(MCP_SETTINGS_KEY)) ?? { mcpAdminTools: false };
+}
+
+export async function setMcpSettings(settings: McpSettings): Promise<McpSettings> {
+  await setSetting(MCP_SETTINGS_KEY, settings);
+  return settings;
+}
+
+// Read on every MCP request, so turning the setting off takes effect on the next call.
+export async function mcpAdminToolsFor(userId: string): Promise<boolean> {
+  const [row] = await db.select({ role: user.role }).from(user).where(eq(user.id, userId));
+  if (row?.role !== 'god') return false;
+  return (await getMcpSettings()).mcpAdminTools;
 }
 
 // Who may read the API docs (app_setting key 'apiDocs'): the entry and the page in the app, and

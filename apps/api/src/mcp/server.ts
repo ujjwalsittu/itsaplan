@@ -1,6 +1,7 @@
 import { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
-import { agentTeam } from '#modules/agents/core/service';
+import { agentTeam, isAgentUser } from '#modules/agents/core/service';
+import { mcpAdminToolsFor } from '#modules/settings/service';
 import { actFor, namedRunWork, type AgentWork } from '#modules/agents/core/run-initiator';
 import { listTeams } from '#modules/teams/service';
 import type { McpApp } from './types';
@@ -60,7 +61,12 @@ export async function buildMcpServer(
     },
   );
 
-  const table = routeTools(app);
+  // The instance admin tools exist for this request only when the setting is on and the
+  // caller is the instance owner in person. Left out of the table, they are neither listed,
+  // found by discover, nor run: a call answers as for an unknown tool.
+  const allTools = routeTools(app);
+  const adminTools = (await mcpAdminToolsFor(userId)) && !(await isAgentUser(userId));
+  const table = adminTools ? allTools : allTools.filter((t) => !t.admin);
   const byName = new Map(table.map((t) => [t.name, t]));
   const teamId = await callerTeam(userId);
   const needsTeam = (tool: McpRouteTool) => tool.pathParams.includes(TEAM_PARAM);
@@ -73,7 +79,7 @@ export async function buildMcpServer(
 
   const catalogDefs = catalog ? catalogTools() : [];
   const listed = catalog ? PRIMARY_TOOLS.flatMap((name) => byName.get(name) ?? []) : table;
-  const taken = new Set([...byName.keys(), ...catalogDefs.map((t) => t.name)]);
+  const taken = new Set([...allTools.map((t) => t.name), ...catalogDefs.map((t) => t.name)]);
   const configured = () => agentMcpTools(userId, taken, clientRequest);
   // An external agent's calls in a run work for that run's initiator (see run-initiator.ts).
   let work: Promise<AgentWork | null> | undefined;

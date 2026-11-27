@@ -406,6 +406,7 @@ export const qk = {
   instanceSharingSettings: ['instanceSharingSettings'] as const,
   instanceApiDocsSettings: ['instanceApiDocsSettings'] as const,
   instanceApiKeySettings: ['instanceApiKeySettings'] as const,
+  instanceMcpSettings: ['instanceMcpSettings'] as const,
   apiDocsVisibility: ['apiDocsVisibility'] as const,
   apiSpec: ['apiSpec'] as const,
   instanceEmbedSites: ['instanceEmbedSites'] as const,

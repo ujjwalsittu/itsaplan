@@ -439,6 +439,19 @@ export const updateInstanceApiKeySettings = (body: ApiKeySettings) =>
     body: JSON.stringify(body),
   });
 
+// Whether the instance owner's MCP clients get the instance admin tools.
+export interface McpSettings {
+  mcpAdminTools: boolean;
+}
+
+export const getInstanceMcpSettings = () => request<McpSettings>('/god/mcp-settings');
+
+export const updateInstanceMcpSettings = (body: McpSettings) =>
+  request<McpSettings>('/god/mcp-settings', {
+    method: 'PUT',
+    body: JSON.stringify(body),
+  });
+
 // The sites that may show the shared work items and views, and the public pages, in a frame.
 export interface EmbedSites {
   origins: string[];

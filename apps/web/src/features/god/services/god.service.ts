@@ -24,6 +24,7 @@ import {
   type SharingSettings,
   type ApiDocsSettings,
   type ApiKeySettings,
+  type McpSettings,
   type JobSettingsPatch,
   getInstanceAuthSettings,
   updateInstanceAuthSettings,
@@ -53,6 +54,8 @@ import {
   updateInstanceApiDocsSettings,
   getInstanceApiKeySettings,
   updateInstanceApiKeySettings,
+  getInstanceMcpSettings,
+  updateInstanceMcpSettings,
   getInstanceEmbedSites,
   updateInstanceEmbedSites,
   getInstanceStorageSettings,
@@ -267,6 +270,21 @@ export function useUpdateInstanceApiKeySettings() {
   return useMutation({
     mutationFn: (body: ApiKeySettings) => updateInstanceApiKeySettings(body),
     onSuccess: (data) => qc.setQueryData(qk.instanceApiKeySettings, data),
+  });
+}
+
+export function useInstanceMcpSettingsQuery() {
+  return useQuery({
+    queryKey: qk.instanceMcpSettings,
+    queryFn: () => getInstanceMcpSettings(),
+  });
+}
+
+export function useUpdateInstanceMcpSettings() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: McpSettings) => updateInstanceMcpSettings(body),
+    onSuccess: (data) => qc.setQueryData(qk.instanceMcpSettings, data),
   });
 }
 

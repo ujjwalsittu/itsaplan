@@ -49,6 +49,14 @@ export const ApiKeySettingsSchema = t.Object({
   }),
 });
 
+export const McpSettingsSchema = t.Object({
+  mcpAdminTools: t.Boolean({
+    description:
+      "Whether the instance owner's MCP clients get the instance admin tools. Other " +
+      'accounts and agent keys never get them.',
+  }),
+});
+
 export const AgentSettingsSchema = t.Object({
   traceRetentionDays: t.Integer({
     minimum: 0,

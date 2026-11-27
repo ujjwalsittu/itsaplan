@@ -43,6 +43,8 @@ export interface McpRouteTool {
   annotations: McpToolAnnotations;
   // Set by mcpImageTool.
   images: boolean;
+  // Set by mcpAdminTool.
+  admin: boolean;
   // The cell of the role matrix the route's guard asserts, published by the guard as
   // `x-permission` on the route's detail. Absent on a route that asks only for
   // project membership.
@@ -68,6 +70,15 @@ export function mcpTool(
   annotations?: McpToolAnnotations,
 ): { 'x-mcp': { tool: string; annotations?: McpToolAnnotations } } {
   return { 'x-mcp': { tool, annotations } };
+}
+
+// Marks a god-mode route as an MCP tool. buildMcpServer offers it only to the instance owner,
+// and only while the instance setting mcpAdminTools is on; an internal agent never gets it.
+export function mcpAdminTool(
+  tool: string,
+  annotations?: McpToolAnnotations,
+): { 'x-mcp': { tool: string; annotations?: McpToolAnnotations; admin: true } } {
+  return { 'x-mcp': { tool, annotations, admin: true } };
 }
 
 // Marks a route answering in the shape of ViewAttachmentsResponse as an MCP tool whose images
@@ -213,19 +224,26 @@ function generateRouteTools(app: McpApp): McpRouteTool[] {
       | {
           summary?: string;
           description?: string;
-          'x-mcp'?: { tool?: string; annotations?: McpToolAnnotations; images?: boolean };
+          'x-mcp'?: {
+            tool?: string;
+            annotations?: McpToolAnnotations;
+            images?: boolean;
+            admin?: boolean;
+          };
           'x-permission'?: Permission;
         }
       | undefined;
     const tool = detail?.['x-mcp']?.tool;
     if (!tool) continue;
     const pathParams = extractPathParams(route.path);
+    const admin = detail?.['x-mcp']?.admin === true;
+    // The MCP tool description is the full text an LLM reads to pick a tool.
+    // Prefer the route's `description` (the long explanation); fall back to the
+    // short `summary` (the OpenAPI title) and then the tool name.
+    const description = detail?.description ?? detail?.summary ?? tool;
     tools.push({
       name: tool,
-      // The MCP tool description is the full text an LLM reads to pick a tool.
-      // Prefer the route's `description` (the long explanation); fall back to the
-      // short `summary` (the OpenAPI title) and then the tool name.
-      description: detail?.description ?? detail?.summary ?? tool,
+      description: admin ? `Instance admin only. ${description}` : description,
       method: route.method,
       path: route.path,
       pathParams,
@@ -234,6 +252,7 @@ function generateRouteTools(app: McpApp): McpRouteTool[] {
       outputSchema: outputSchema(hooks.response),
       permission: detail?.['x-permission'],
       images: detail?.['x-mcp']?.images === true,
+      admin,
       // Every tool acts on this tracker's own data and reaches nothing outside it,
       // so openWorldHint is false throughout; the route may still override it.
       annotations: {

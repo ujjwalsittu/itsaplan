@@ -122,7 +122,7 @@ export function buildNamedRouteTools(
   const wanted = new Set(names);
   const tools: Record<string, ReturnType<typeof createTool>> = {};
   for (const route of routeTools(getMcpApp())) {
-    if (!wanted.has(route.name)) continue;
+    if (!wanted.has(route.name) || route.admin) continue;
     tools[route.name] = buildOne(route, project, apiKey, work);
   }
   return tools;

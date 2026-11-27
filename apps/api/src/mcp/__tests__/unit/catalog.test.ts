@@ -11,8 +11,9 @@ import {
 import { routeTools, type McpInputSchema, type McpRouteTool } from '../../generate';
 import { DISCOVER_QUERIES } from './discover-queries';
 
-// The real route table, read from the assembled app: no session and no query.
-const table = routeTools(app);
+// The real route table, read from the assembled app: no session and no query. The instance
+// admin tools are left out, as they are for nearly every caller.
+const table = routeTools(app).filter((tool) => !tool.admin);
 
 function tool(name: string, description = '', properties: string[] = []): McpRouteTool {
   const inputSchema: McpInputSchema = {

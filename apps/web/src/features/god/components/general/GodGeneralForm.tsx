@@ -11,6 +11,7 @@ import GodAgentsSection from './GodAgentsSection';
 import GodApiDocsSection from './GodApiDocsSection';
 import GodApiKeysSection from './GodApiKeysSection';
 import GodEmbedSitesSection from './GodEmbedSitesSection';
+import GodMcpSection from './GodMcpSection';
 import GodSharingSection from './GodSharingSection';
 import {
   useUpdateInstanceAuthSettings,
@@ -22,6 +23,7 @@ import type {
   ApiKeySettings,
   EmbedSites,
   InstanceAuthSettings,
+  McpSettings,
   SharingSettings,
 } from '@/lib/api/endpoints/god';
 import type { ProjectDefaults } from '@/lib/api/endpoints/projects';
@@ -36,6 +38,7 @@ export default function GodGeneralForm({
   sharing,
   apiDocs,
   apiKeys,
+  mcp,
 }: {
   defaults: ProjectDefaults;
   auth: InstanceAuthSettings;
@@ -44,6 +47,7 @@ export default function GodGeneralForm({
   sharing: SharingSettings;
   apiDocs: ApiDocsSettings;
   apiKeys: ApiKeySettings;
+  mcp: McpSettings;
 }) {
   const t = useTranslations('god.general');
   const update = useUpdateInstanceProjectDefaults();
@@ -135,6 +139,8 @@ export default function GodGeneralForm({
         <GodApiDocsSection settings={apiDocs} />
 
         <GodApiKeysSection settings={apiKeys} />
+
+        <GodMcpSection settings={mcp} />
 
         <GodEmbedSitesSection sites={embed} />
       </div>

@@ -27,6 +27,7 @@ import { HttpError, rethrowDuplicate } from '#shared/lib';
 import { accessErrors, commonErrors, errors } from '#shared/responses';
 import { paginate } from '#shared/pagination';
 import { noContent } from '#shared/http';
+import { mcpAdminTool } from '#mcp/generate';
 import { deleteProject } from '#modules/projects/service';
 import { SCIM_BASE_URL } from '#modules/scim/resource';
 import {
@@ -117,6 +118,8 @@ import {
   setApiDocsSettings,
   getApiKeySettings,
   setApiKeySettings,
+  getMcpSettings,
+  setMcpSettings,
 } from '#modules/settings/service';
 import { getUpdateStatus } from '#modules/settings/updates';
 import { RoleResponse, createRoleBody, updateRoleBody } from '#modules/roles/model';
@@ -137,6 +140,7 @@ import {
   HotkeyCombosSchema,
   JobSettingsBody,
   JobSettingsSchema,
+  McpSettingsSchema,
   ProjectDefaultsSchema,
   SharingSettingsSchema,
   StorageSettingsSchema,
@@ -198,6 +202,7 @@ export const godRoutes = new Elysia({ name: 'god', detail: { tags: ['God'] } })
       response: { 200: AuthSettingsResponse, ...errors(401, 403) },
       detail: {
         summary: 'Get authentication settings',
+        ...mcpAdminTool('get_instance_auth_settings'),
         description:
           'Get the instance registration mode, allowed email domains, invite lifetime, email-dependent auth options and the sign-in rate limits.',
       },
@@ -484,6 +489,7 @@ export const godRoutes = new Elysia({ name: 'god', detail: { tags: ['God'] } })
     response: { 200: StorageSettingsSchema, ...errors(401, 403) },
     detail: {
       summary: 'Get storage limits',
+      ...mcpAdminTool('get_instance_storage_settings'),
       description: 'Get the instance upload limits: file sizes, accepted types, and project quota.',
     },
   })
@@ -502,6 +508,7 @@ export const godRoutes = new Elysia({ name: 'god', detail: { tags: ['God'] } })
     response: { 200: ProjectDefaultsSchema, ...errors(401, 403) },
     detail: {
       summary: 'Get project defaults',
+      ...mcpAdminTool('get_instance_project_defaults'),
       description: 'Get what a newly created project starts with on this instance.',
     },
   })
@@ -520,6 +527,7 @@ export const godRoutes = new Elysia({ name: 'god', detail: { tags: ['God'] } })
     response: { 200: AgentSettingsSchema, ...errors(401, 403) },
     detail: {
       summary: 'Get instance agent settings',
+      ...mcpAdminTool('get_instance_agent_settings'),
       description: "Get what applies to every team's agents on this instance.",
     },
   })
@@ -539,6 +547,7 @@ export const godRoutes = new Elysia({ name: 'god', detail: { tags: ['God'] } })
     response: { 200: JobSettingsSchema, ...errors(401, 403) },
     detail: {
       summary: 'Get background job settings',
+      ...mcpAdminTool('get_instance_job_settings'),
       description:
         'Get how the background jobs run: poll intervals, batch sizes, leases, attempts and cleanup intervals.',
     },
@@ -560,6 +569,7 @@ export const godRoutes = new Elysia({ name: 'god', detail: { tags: ['God'] } })
     response: { 200: SharingSettingsSchema, ...errors(401, 403) },
     detail: {
       summary: 'Get instance sharing settings',
+      ...mcpAdminTool('get_instance_sharing_settings'),
       description: 'Get whether public links work on this instance.',
     },
   })
@@ -599,6 +609,7 @@ export const godRoutes = new Elysia({ name: 'god', detail: { tags: ['God'] } })
     response: { 200: ApiKeySettingsSchema, ...errors(401, 403) },
     detail: {
       summary: 'Get the API key rate limit',
+      ...mcpAdminTool('get_instance_api_key_settings'),
       description: 'Get how many requests one API key may send per minute.',
     },
   })
@@ -611,6 +622,26 @@ export const godRoutes = new Elysia({ name: 'god', detail: { tags: ['God'] } })
       description:
         'Set how many requests one API key may send per minute. A key over the limit is ' +
         'answered with 429 and a Retry-After header. 0 sets no limit.',
+    },
+  })
+
+  // Not an MCP tool: an agent must not be able to turn on its own admin tools.
+  .get('/god/mcp-settings', () => getMcpSettings(), {
+    response: { 200: McpSettingsSchema, ...errors(401, 403) },
+    detail: {
+      summary: 'Get the MCP settings',
+      description: "Get whether the instance owner's MCP clients get the instance admin tools.",
+    },
+  })
+
+  .put('/god/mcp-settings', ({ body }) => setMcpSettings(body), {
+    body: McpSettingsSchema,
+    response: { 200: McpSettingsSchema, ...errors(400, 401, 403) },
+    detail: {
+      summary: 'Update the MCP settings',
+      description:
+        "Set whether the instance owner's MCP clients get the instance admin tools: the user, " +
+        'project, team and system role administration of god mode.',
     },
   })
 
@@ -741,6 +772,7 @@ export const godRoutes = new Elysia({ name: 'god', detail: { tags: ['God'] } })
       response: { 200: InstanceUserPageResponse, ...errors(400, 401, 403) },
       detail: {
         summary: 'List instance users',
+        ...mcpAdminTool('list_instance_users'),
         description:
           'One page of accounts, with the global role and sign-in state of each, plus how many match the filters.',
       },
@@ -759,6 +791,7 @@ export const godRoutes = new Elysia({ name: 'god', detail: { tags: ['God'] } })
       response: { 200: InstanceUserDetailResponse, ...accessErrors },
       detail: {
         summary: 'Get an instance user',
+        ...mcpAdminTool('get_instance_user'),
         description:
           'Get one account with the projects it can reach and the permissions its membership resolves to.',
       },
@@ -777,6 +810,7 @@ export const godRoutes = new Elysia({ name: 'god', detail: { tags: ['God'] } })
       response: { 200: InstanceUserDetailResponse, ...accessErrors },
       detail: {
         summary: 'Confirm a user email address',
+        ...mcpAdminTool('verify_instance_user_email'),
         description:
           'Mark an account as email-confirmed without the user opening a confirmation link.',
       },
@@ -798,6 +832,7 @@ export const godRoutes = new Elysia({ name: 'god', detail: { tags: ['God'] } })
       response: { 200: InstanceUserDetailResponse, ...errors(401, 403, 404, 409) },
       detail: {
         summary: 'Deactivate a user',
+        ...mcpAdminTool('deactivate_instance_user', { destructiveHint: true }),
         description:
           'Cut off an account without deleting it: end its sessions, revoke its MCP OAuth ' +
           'tokens and pending invites, and refuse its sign-ins and API keys until it is ' +
@@ -821,6 +856,7 @@ export const godRoutes = new Elysia({ name: 'god', detail: { tags: ['God'] } })
       response: { 200: InstanceUserDetailResponse, ...errors(401, 403, 404, 409) },
       detail: {
         summary: 'Reactivate a user',
+        ...mcpAdminTool('reactivate_instance_user'),
         description:
           'Lift a deactivation so the account can sign in again and its API keys work. ' +
           'Refused with 409 while a SCIM provider manages accounts.',
@@ -866,6 +902,7 @@ export const godRoutes = new Elysia({ name: 'god', detail: { tags: ['God'] } })
       response: { 204: t.Void(), ...commonErrors },
       detail: {
         summary: 'Delete a user',
+        ...mcpAdminTool('delete_instance_user'),
         description:
           'Remove an account from the instance, with its sessions, memberships and preferences. Optionally deletes the projects it owns alone; a workspace it owns goes with it while it holds no project or AI agent, and passes to the instance owner otherwise.',
       },
@@ -881,6 +918,7 @@ export const godRoutes = new Elysia({ name: 'god', detail: { tags: ['God'] } })
       response: { 200: InstanceProjectPageResponse, ...errors(400, 401, 403) },
       detail: {
         summary: 'List instance projects',
+        ...mcpAdminTool('list_instance_projects'),
         description: 'One page of projects with what each holds, plus how many match the search.',
       },
     },
@@ -898,6 +936,7 @@ export const godRoutes = new Elysia({ name: 'god', detail: { tags: ['God'] } })
       response: { 200: InstanceProjectDetailResponse, ...commonErrors },
       detail: {
         summary: 'Get an instance project',
+        ...mcpAdminTool('get_instance_project'),
         description:
           'Get one project with what it holds and every member, with the permissions each membership resolves to.',
       },
@@ -913,6 +952,7 @@ export const godRoutes = new Elysia({ name: 'god', detail: { tags: ['God'] } })
       response: { 200: InstanceTeamPageResponse, ...errors(400, 401, 403) },
       detail: {
         summary: 'List instance teams',
+        ...mcpAdminTool('list_instance_teams'),
         description: 'One page of teams with what each holds, plus how many match the search.',
       },
     },
@@ -930,6 +970,7 @@ export const godRoutes = new Elysia({ name: 'god', detail: { tags: ['God'] } })
       response: { 200: InstanceTeamResponse, ...commonErrors },
       detail: {
         summary: 'Get an instance team',
+        ...mcpAdminTool('get_instance_team'),
         description: 'Get one team with what it holds. Its projects and members are paged apart.',
       },
     },
@@ -947,6 +988,7 @@ export const godRoutes = new Elysia({ name: 'god', detail: { tags: ['God'] } })
       response: { 200: InstanceTeamProjectPageResponse, ...commonErrors },
       detail: {
         summary: "List a team's projects",
+        ...mcpAdminTool('list_instance_team_projects'),
         description: 'One page of the projects a team owns, with what each holds.',
       },
     },
@@ -964,6 +1006,7 @@ export const godRoutes = new Elysia({ name: 'god', detail: { tags: ['God'] } })
       response: { 200: InstanceTeamMemberPageResponse, ...commonErrors },
       detail: {
         summary: "List a team's members",
+        ...mcpAdminTool('list_instance_team_members'),
         description: 'One page of the team members, people and agents alike, with their rank.',
       },
     },
@@ -972,7 +1015,11 @@ export const godRoutes = new Elysia({ name: 'god', detail: { tags: ['God'] } })
   // System roles: permission matrices that belong to no team. Only god mode writes them.
   .get('/god/roles', () => listRoles(null), {
     response: { 200: t.Array(RoleResponse), ...errors(401, 403) },
-    detail: { summary: 'List system roles', description: 'Every system role, oldest first.' },
+    detail: {
+      summary: 'List system roles',
+      description: 'Every system role, oldest first.',
+      ...mcpAdminTool('list_system_roles'),
+    },
   })
 
   .post(
@@ -988,7 +1035,11 @@ export const godRoutes = new Elysia({ name: 'god', detail: { tags: ['God'] } })
     {
       body: createRoleBody,
       response: { 201: RoleResponse, ...errors(400, 401, 403, 409) },
-      detail: { summary: 'Create a system role', description: 'Create a system role.' },
+      detail: {
+        summary: 'Create a system role',
+        ...mcpAdminTool('create_system_role'),
+        description: 'Create a system role: a named permission matrix that belongs to no team.',
+      },
     },
   )
 
@@ -1010,6 +1061,7 @@ export const godRoutes = new Elysia({ name: 'god', detail: { tags: ['God'] } })
       response: { 200: RoleResponse, ...commonErrors, ...errors(409) },
       detail: {
         summary: 'Update a system role',
+        ...mcpAdminTool('update_system_role'),
         description: 'Update the name or the permission matrix of a system role.',
       },
     },
@@ -1033,6 +1085,7 @@ export const godRoutes = new Elysia({ name: 'god', detail: { tags: ['God'] } })
       response: { 204: t.Void(), ...commonErrors, ...errors(409) },
       detail: {
         summary: 'Delete a system role',
+        ...mcpAdminTool('delete_system_role'),
         description: 'Delete a system role. The default role cannot be deleted.',
       },
     },
