@@ -95,6 +95,13 @@ or on the request body is checked in the handler or the service.
   row or the target. The value is one pair, so it can understate a route: `move_issue` reports
   `work_items` `delete` and omits `create` on the target.
 
+## Planning objects
+
+- **Milestones and modules** use the `cycles` permission resource and their own project feature
+  toggles, so a project with the section off refuses them.
+- **Project updates** use `work_items` edit. The author or a project admin may edit or delete one.
+- **Decisions:** anyone with `work_items` edit asks one. Only the asked active member answers it.
+
 ## Workspaces and teams
 
 - **Team creation** (`POST /teams`, `assertMayCreateTeam` in `modules/workspaces/service.ts`): the
