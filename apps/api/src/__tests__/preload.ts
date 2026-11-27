@@ -39,6 +39,10 @@ if (worker) {
   process.env.DATABASE_URL = url.toString();
 }
 
+// The suite runs against our edition: its setters run and its routes are mounted before a
+// test file imports the app. The test answers below replace what the edition sets.
+await import('../edition/app');
+
 // Saving a credential asks its service whether it accepts it. The tests' secrets are made
 // up and the suite does not reach the internet, so every check answers "unknown". Imported
 // here, after DATABASE_URL is final.
