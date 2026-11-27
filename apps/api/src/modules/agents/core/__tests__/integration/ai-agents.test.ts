@@ -1248,25 +1248,12 @@ describe('ai agents', () => {
     expect(detached.data?.projects.map((p) => p.key)).toEqual(['OPS']);
   });
 
-  // An agent is set up and talked to entirely over MCP. What stays out serves the chat
-  // UI: the streamed run and the caller's own thread history, plus this agent's run
-  // history and the traces of those runs — the analytics routes carry the project-wide
-  // run feed MCP reads instead.
+  // An agent is set up, run and read entirely over MCP. What stays out serves the chat UI:
+  // the streamed run and the chat a runner drains.
   it('exposes agent management and the run to MCP', () => {
     const untagged = untaggedRoutes((route) => route.includes('/ai-agents'));
     expect(untagged).toEqual([
-      'GET /teams/:teamId/ai-agents/:agentId/runs',
-      'GET /teams/:teamId/ai-agents/:agentId/traces',
-      'GET /teams/:teamId/ai-agents/:agentId/traces/:traceId',
-      'GET /projects/:projectKey/ai-agents/options',
       'POST /projects/:projectKey/ai-agents/:agentId/run/stream',
-      'GET /projects/:projectKey/ai-agents/threads',
-      'GET /projects/:projectKey/ai-agents/:agentId/threads',
-      'PUT /projects/:projectKey/ai-agents/:agentId/threads/:threadId/favorite',
-      'DELETE /projects/:projectKey/ai-agents/:agentId/threads/:threadId/favorite',
-      'GET /projects/:projectKey/ai-agents/:agentId/threads/:threadId/messages',
-      'PATCH /projects/:projectKey/ai-agents/:agentId/threads/:threadId',
-      'DELETE /projects/:projectKey/ai-agents/:agentId/threads/:threadId',
       'POST /projects/:projectKey/ai-agents/:agentId/chat',
       'GET /projects/:projectKey/ai-agents/:agentId/chat/:messageId/events',
       'GET /projects/:projectKey/ai-agents/:agentId/chat/:messageId/stream',

@@ -5,6 +5,7 @@ import { authContext } from '#shared/auth-context';
 import { HttpError } from '#shared/lib';
 import { errors } from '#shared/responses';
 import { paginate } from '#shared/pagination';
+import { mcpTool } from '#mcp/generate';
 import { workspaceParams } from '#modules/workspaces/model';
 import {
   ModelPriceCatalogPageResponse,
@@ -38,7 +39,8 @@ export const modelPriceRoutes = new Elysia({
         description:
           'The models the agents of the workspace called in the last 90 days, and those it ' +
           'set a price for, each with the built-in price and its own. Models no price ' +
-          'covers come first.',
+          'covers come first. For a workspace you manage.',
+        ...mcpTool('list_used_model_prices'),
       },
     },
   )
@@ -56,7 +58,9 @@ export const modelPriceRoutes = new Elysia({
         summary: 'Page through the built-in model prices',
         description:
           'One page of the built-in price table, in provider and model order, each row ' +
-          'with the price the workspace set for that model, if any.',
+          'with the price the workspace set for that model, if any. `search` matches ' +
+          '`provider/model`. For a workspace you manage.',
+        ...mcpTool('list_model_price_catalog'),
       },
     },
   )
@@ -73,7 +77,9 @@ export const modelPriceRoutes = new Elysia({
         summary: 'Set the price of a model',
         description:
           "Sets the workspace's own price for a model, replacing the one it had. The " +
-          'agent dashboards cost every call of that model with it, past calls included.',
+          'agent dashboards cost every call of that model with it, past calls included. ' +
+          'Prices are USD per million tokens. For a workspace you manage.',
+        ...mcpTool('set_model_price'),
       },
     },
   )
@@ -91,7 +97,10 @@ export const modelPriceRoutes = new Elysia({
       response: { 204: t.Void(), ...errors(400, 401, 404) },
       detail: {
         summary: 'Remove the price a workspace set for a model',
-        description: 'The model is costed at the built-in price again, or not at all.',
+        description:
+          "Remove the workspace's own price by its id (the `own.id` of a price row). The " +
+          'model is costed at the built-in price again, or not at all.',
+        ...mcpTool('delete_model_price'),
       },
     },
   );

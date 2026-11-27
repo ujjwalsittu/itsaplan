@@ -115,8 +115,11 @@ export const agentToolRoutes = new Elysia({
       detail: {
         summary: 'Configure a tool',
         description:
-          'Bind a tool to an integration credential. A tool whose integration needs no ' +
-          'credential is configured without one.',
+          'Bind a tool to an integration credential: `toolKey` from the `tools` of ' +
+          'list_integrations, `credentialId` from list_integration_options. A tool ' +
+          'whose integration needs no credential is configured without one. Enable it on an ' +
+          'agent with set_ai_agent_configured_tools.',
+        ...mcpTool('create_configured_tool'),
       },
     },
   )
@@ -132,7 +135,11 @@ export const agentToolRoutes = new Elysia({
       params: toolParams,
       teamPermission: ['agent_tools', 'delete'],
       response: { 204: t.Void(), ...accessErrors },
-      detail: { summary: 'Delete a configured tool', description: 'Delete a configured tool.' },
+      detail: {
+        summary: 'Delete a configured tool',
+        description: 'Delete a configured tool. The agents that had it enabled lose it.',
+        ...mcpTool('delete_configured_tool'),
+      },
     },
   )
 

@@ -344,9 +344,19 @@ export async function listProjectInvites(
 
 // Every invite of the team, including the ones that also name one of its projects:
 // whoever runs the team sees who was invited anywhere in it.
-export async function listTeamInvites(teamId: number, issuerId: string): Promise<ListedInvite[]> {
+// mcpOnly leaves out the invites into a project closed to MCP clients.
+export async function listTeamInvites(
+  teamId: number,
+  issuerId: string,
+  mcpOnly = false,
+): Promise<ListedInvite[]> {
   const rows = await selectInvites()
-    .where(eq(teamInvite.teamId, teamId))
+    .where(
+      and(
+        eq(teamInvite.teamId, teamId),
+        mcpOnly ? or(isNull(teamInvite.projectId), eq(project.mcpEnabled, true)) : undefined,
+      ),
+    )
     .orderBy(desc(teamInvite.createdAt));
   return toListed(rows, issuerId);
 }

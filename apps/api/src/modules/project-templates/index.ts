@@ -86,14 +86,18 @@ export const projectTemplateRoutes = new Elysia({
         description:
           'What a project template holds: its states, issue types, labels, custom fields, ' +
           'issue templates, views, dashboards, actions, settings, the sections it turns on ' +
-          'and its estimates.',
+          'and its estimates. For a workspace you manage.',
+        ...mcpTool('get_workspace_project_template'),
       },
     },
   )
 
   .post(
     '/workspaces/:workspaceId/project-templates/preview',
-    ({ body, standing }) => previewProjectTemplate(standing.workspaceId, body),
+    async ({ body, standing, request }) => {
+      await assertMcpAllowed(body.projectId, request.headers);
+      return previewProjectTemplate(standing.workspaceId, body);
+    },
     {
       workspaceManager: true,
       params: workspaceParams,
@@ -102,8 +106,9 @@ export const projectTemplateRoutes = new Elysia({
       detail: {
         summary: 'Preview a project template',
         description:
-          'What a template saved from the project with this `include` would hold. Saves ' +
-          'nothing.',
+          'What a template saved from the project with this `include` would hold, as ' +
+          'create_project_template would save it. Saves nothing.',
+        ...mcpTool('preview_project_template'),
       },
     },
   )
@@ -261,7 +266,9 @@ export const projectTemplateRoutes = new Elysia({
         description:
           'Publishes what an export of the template holds to the gallery at itsaplan.dev, ' +
           'or updates the page it already has. Anyone can read and download it there. The ' +
-          'workspace must be linked to the gallery, with an author named.',
+          'workspace must be linked to the gallery, with an author named, in the web app; ' +
+          'otherwise 409.',
+        ...mcpTool('publish_project_template', { openWorldHint: true }),
       },
     },
   )
@@ -276,7 +283,13 @@ export const projectTemplateRoutes = new Elysia({
       workspaceManager: true,
       params: workspaceTemplateParams,
       response: { 204: t.Void(), ...errors(400, 401, 403, 404, 409, 429, 502) },
-      detail: { summary: 'Unpublish a project template' },
+      detail: {
+        summary: 'Unpublish a project template',
+        description:
+          "Take the template's page down from the gallery at itsaplan.dev. The template " +
+          'itself stays.',
+        ...mcpTool('unpublish_project_template', { openWorldHint: true }),
+      },
     },
   )
 
@@ -291,8 +304,9 @@ export const projectTemplateRoutes = new Elysia({
       detail: {
         summary: 'Preview an exported project template',
         description:
-          'Checks an exported template and answers with what it would hold once imported. ' +
-          'Saves nothing.',
+          'Checks an exported template (the JSON export_project_template returns) and answers ' +
+          'with what it would hold once imported with import_project_template. Saves nothing.',
+        ...mcpTool('preview_project_template_import'),
       },
     },
   )

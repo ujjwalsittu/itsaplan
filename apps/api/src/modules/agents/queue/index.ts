@@ -163,6 +163,7 @@ export const runnerQueueRoutes = new Elysia({
         summary: 'Read an external run transcript',
         description:
           "Recorded events and local Codex session of the selected or latest attempt. Requires agent read permission in the run's project, and creating or changing its agents unless the caller runs the team, owns the project or is the run's initiator.",
+        ...mcpTool('get_agent_run_transcript'),
       },
     },
   )
@@ -209,6 +210,7 @@ export const runnerQueueRoutes = new Elysia({
           'Active and past runs of internal and external agents across projects where the caller may read agents, ' +
           'with where each run comes from. A run started in a private document shows only to whoever may read it. ' +
           'Running leases first, waiting runs by due time, then newest past runs.',
+        ...mcpTool('list_agent_run_queue'),
       },
     },
   )
@@ -224,6 +226,7 @@ export const runnerQueueRoutes = new Elysia({
         summary: "Read a project's run queue",
         description:
           'The runner queue narrowed to one project, with the same permissions and order.',
+        ...mcpTool('list_project_agent_run_queue'),
       },
     },
   )
@@ -240,6 +243,7 @@ export const runnerQueueRoutes = new Elysia({
       detail: {
         summary: "List the initiators of a project's runs",
         description: "Everyone a run of the project's queue works for, for its filter.",
+        ...mcpTool('list_project_agent_run_initiators'),
       },
     },
   )
@@ -254,6 +258,7 @@ export const runnerQueueRoutes = new Elysia({
         description:
           "How many runs of internal agents are in flight in the project's workspace, and the " +
           "workspace's limit on them.",
+        ...mcpTool('get_project_agent_runs_in_flight'),
       },
     },
   )
@@ -278,6 +283,7 @@ export const runnerQueueRoutes = new Elysia({
         description:
           "The runner queue narrowed to the team's projects, for whoever runs the team or its " +
           'workspace. Everyone else reads it per project.',
+        ...mcpTool('list_team_agent_run_queue'),
       },
     },
   )
@@ -297,6 +303,7 @@ export const runnerQueueRoutes = new Elysia({
       detail: {
         summary: "List the initiators of a team's runs",
         description: "Everyone a run of the team's queue works for, for its filter.",
+        ...mcpTool('list_team_agent_run_initiators'),
       },
     },
   )
@@ -316,6 +323,7 @@ export const runnerQueueRoutes = new Elysia({
       detail: {
         summary: "List the projects of a team's run queue",
         description: "The projects of the team's queue, for its filter.",
+        ...mcpTool('list_team_agent_run_projects'),
       },
     },
   )
@@ -332,6 +340,7 @@ export const runnerQueueRoutes = new Elysia({
         description:
           "How many runs of internal agents are in flight in the team's workspace, and the " +
           "workspace's limit on them.",
+        ...mcpTool('get_team_agent_runs_in_flight'),
       },
     },
   )
@@ -354,6 +363,7 @@ export const runnerQueueRoutes = new Elysia({
         summary: "Read a workspace's run queue",
         description:
           'The runner queue narrowed to the projects of every team of a workspace you manage.',
+        ...mcpTool('list_workspace_agent_run_queue'),
       },
     },
   )
@@ -372,6 +382,7 @@ export const runnerQueueRoutes = new Elysia({
       detail: {
         summary: "List the initiators of a workspace's runs",
         description: "Everyone a run of the workspace's queue works for, for its filter.",
+        ...mcpTool('list_workspace_agent_run_initiators'),
       },
     },
   )
@@ -390,6 +401,7 @@ export const runnerQueueRoutes = new Elysia({
       detail: {
         summary: "List the projects of a workspace's run queue",
         description: "The projects of the workspace's queue, for its filter.",
+        ...mcpTool('list_workspace_agent_run_projects'),
       },
     },
   )
@@ -405,6 +417,7 @@ export const runnerQueueRoutes = new Elysia({
         description:
           'How many runs of internal agents are in flight in a workspace you manage, and the ' +
           "workspace's limit on them.",
+        ...mcpTool('get_workspace_agent_runs_in_flight'),
       },
     },
   );

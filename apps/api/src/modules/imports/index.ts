@@ -5,6 +5,7 @@ import { guards, entityGuard } from '#shared/guards';
 import { HttpError } from '#shared/lib';
 import { accessErrors, commonErrors, errors } from '#shared/responses';
 import { requireUser } from '#shared/access';
+import { mcpTool } from '#mcp/generate';
 import { getProjectById } from '#modules/projects/service';
 import { previewTable, titleKeys, type ImportField } from './mapping';
 import { ConfirmResponse, ImportResponse, importIdParams } from './model';
@@ -20,7 +21,8 @@ import {
 // Imports: a chat attachment an agent mapped into issues. The file is uploaded and
 // read through the chat-attachments routes; the draft appears when the agent saves
 // a mapping (the prepare_issue_import tool); creation happens only on the confirm
-// route, called by the UI after the user approves the preview.
+// route, which the UI calls after the user approves the preview and an MCP client
+// calls as a tool. An internal agent's run has no tool for it.
 
 function importDto(row: Awaited<ReturnType<typeof getImport>>) {
   if (!row) throw new HttpError(404, 'Import not found');
@@ -56,13 +58,17 @@ export const importRoutes = new Elysia({
       params: importIdParams,
       importFile: 'read',
       response: { 200: ImportResponse, ...accessErrors },
-      detail: { summary: 'View an import draft' },
+      detail: {
+        summary: 'View an import draft',
+        description:
+          'An import draft an agent mapped from a chat attachment: its file, status, column ' +
+          'mapping and a preview of the rows, each with the reason confirm would skip it.',
+        ...mcpTool('get_issue_import'),
+      },
     },
   )
 
-  // Creates one issue per mappable row. The mapping was saved by the agent; this
-  // route is what the preview's Confirm button calls — the model itself cannot
-  // create anything through it.
+  // Creates one issue per mappable row. The mapping was saved by the agent.
   .post(
     '/imports/:importId/confirm',
     async ({ params, projectId, user }) => {
@@ -76,7 +82,14 @@ export const importRoutes = new Elysia({
       params: importIdParams,
       importFile: 'create',
       response: { 200: ConfirmResponse, ...commonErrors, ...errors(409, 502) },
-      detail: { summary: 'Confirm an import and create its issues' },
+      detail: {
+        summary: 'Confirm an import and create its issues',
+        description:
+          'Create one issue per mappable row of an import draft. Returns the issues created ' +
+          'and the rows skipped with the reason. 409 when the draft is no longer mapped. ' +
+          'Needs work_items create.',
+        ...mcpTool('confirm_issue_import'),
+      },
     },
   )
 
@@ -90,6 +103,10 @@ export const importRoutes = new Elysia({
       params: importIdParams,
       importFile: 'edit',
       response: { 204: t.Void(), ...accessErrors, ...errors(409) },
-      detail: { summary: 'Cancel an import draft' },
+      detail: {
+        summary: 'Cancel an import draft',
+        description: 'Discard an import draft without creating anything.',
+        ...mcpTool('cancel_issue_import'),
+      },
     },
   );

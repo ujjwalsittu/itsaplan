@@ -4,6 +4,7 @@ import { guards, entityGuard, assertMcpAllowed, requiresPermission } from '#shar
 import { assertPermission, requireUser } from '#shared/access';
 import { HttpError } from '#shared/lib';
 import { accessErrors, commonErrors, errors } from '#shared/responses';
+import { mcpTool } from '#mcp/generate';
 import {
   ImportJobResponse,
   TestConnectionResponse,
@@ -66,7 +67,9 @@ export const importExportRoutes = new Elysia({
         summary: 'Test a Plane connection',
         description:
           'Validate a base URL, workspace slug, and API token against the source live, without ' +
-          'storing anything. Returns the projects of the workspace to pick a source project from.',
+          'storing anything. Returns the projects of the workspace to pick a source project from. ' +
+          'The token is sent to the source only and never returned. Needs import_export create.',
+        ...mcpTool('test_plane_connection', { readOnlyHint: true, openWorldHint: true }),
       },
     },
   )
@@ -84,6 +87,7 @@ export const importExportRoutes = new Elysia({
         description:
           "Fetch the source project's states, each with the category itsaplan would " +
           'automatically map it to, for review before a job is created.',
+        ...mcpTool('preview_plane_import', { readOnlyHint: true, openWorldHint: true }),
       },
     },
   )
@@ -99,7 +103,9 @@ export const importExportRoutes = new Elysia({
         summary: 'Test a Linear API key',
         description:
           'Validate a Linear personal API key live, without storing anything. Returns the ' +
-          'teams it can see, each with its projects, to pick what to import from.',
+          'teams it can see, each with its projects, to pick what to import from. The key is ' +
+          'sent to Linear only and never returned.',
+        ...mcpTool('test_linear_connection', { readOnlyHint: true, openWorldHint: true }),
       },
     },
   )
@@ -116,6 +122,7 @@ export const importExportRoutes = new Elysia({
         description:
           "Fetch the team's workflow states, each with the category itsaplan would " +
           'automatically map it to, for review before a job is created.',
+        ...mcpTool('preview_linear_import', { readOnlyHint: true, openWorldHint: true }),
       },
     },
   )
@@ -131,7 +138,9 @@ export const importExportRoutes = new Elysia({
         summary: 'Test a Trello API key and token',
         description:
           'Validate a Trello API key and token live, without storing anything. Returns the ' +
-          'boards they can see, to pick one to import from.',
+          'boards they can see, to pick one to import from. They are sent to Trello only and ' +
+          'never returned.',
+        ...mcpTool('test_trello_connection', { readOnlyHint: true, openWorldHint: true }),
       },
     },
   )
@@ -148,6 +157,7 @@ export const importExportRoutes = new Elysia({
         description:
           "Fetch the board's open lists, each with the category itsaplan would automatically " +
           'map it to, and its members, for review before a job is created.',
+        ...mcpTool('preview_trello_import', { readOnlyHint: true, openWorldHint: true }),
       },
     },
   )
@@ -161,6 +171,7 @@ export const importExportRoutes = new Elysia({
         "A self-contained snapshot of the project's states, labels, cycles, milestones, " +
         'modules and issues (with their milestone, modules, comments, relations, decisions ' +
         'and open waiting row), as portable JSON. Not a live sync to any target — a download.',
+      ...mcpTool('export_project'),
     },
   })
 
@@ -179,7 +190,9 @@ export const importExportRoutes = new Elysia({
         description:
           "Create a Plane job, a Linear one with source 'linear', or a Trello one with source " +
           "'trello'. Encrypt and store the submitted credential and leave the job 'pending' " +
-          'for the worker.',
+          'for the worker, which imports the issues into this project. The credential is ' +
+          'written only: no response returns it. Read progress with get_import_job.',
+        ...mcpTool('create_import_job', { openWorldHint: true }),
       },
     },
   )
@@ -187,7 +200,11 @@ export const importExportRoutes = new Elysia({
   .get('/projects/:projectKey/import-jobs', ({ project }) => listImportJobs(project.id), {
     permission: ['import_export', 'read'],
     response: { 200: t.Array(ImportJobResponse), ...accessErrors },
-    detail: { summary: "List a project's import jobs" },
+    detail: {
+      summary: "List a project's import jobs",
+      description: 'Every import job of the project, newest first, with its status and counts.',
+      ...mcpTool('list_import_jobs'),
+    },
   })
 
   // Fetches the row itself and asserts on it, like GET /issues/:issueId — the entity
@@ -208,6 +225,7 @@ export const importExportRoutes = new Elysia({
         summary: 'Get an import job',
         description: 'Get the status and per-entity progress counts of an import job.',
         ...requiresPermission(['import_export', 'read']),
+        ...mcpTool('get_import_job'),
       },
     },
   )
@@ -216,19 +234,33 @@ export const importExportRoutes = new Elysia({
     params: importJobParams,
     importJobEntity: 'edit',
     response: { 200: ImportJobResponse, ...accessErrors, ...errors(409) },
-    detail: { summary: 'Pause an import job' },
+    detail: {
+      summary: 'Pause an import job',
+      description: 'Pause a pending or running import job. 409 when it cannot be paused.',
+      ...mcpTool('pause_import_job'),
+    },
   })
 
   .post('/import-jobs/:id/resume', ({ params }) => resumeImportJob(params.id), {
     params: importJobParams,
     importJobEntity: 'edit',
     response: { 200: ImportJobResponse, ...accessErrors, ...errors(409) },
-    detail: { summary: 'Resume a paused import job' },
+    detail: {
+      summary: 'Resume a paused import job',
+      description: 'Resume a paused import job. 409 when it is not paused.',
+      ...mcpTool('resume_import_job'),
+    },
   })
 
   .post('/import-jobs/:id/cancel', ({ params }) => cancelImportJob(params.id), {
     params: importJobParams,
     importJobEntity: 'edit',
     response: { 200: ImportJobResponse, ...accessErrors, ...errors(409) },
-    detail: { summary: 'Cancel an import job' },
+    detail: {
+      summary: 'Cancel an import job',
+      description:
+        'Stop an import job for good: it ends as failed. What it already imported stays. 409 ' +
+        'when it already ended.',
+      ...mcpTool('cancel_import_job', { destructiveHint: true }),
+    },
   });

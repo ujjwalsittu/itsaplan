@@ -1,5 +1,7 @@
 import { Elysia, t } from 'elysia';
 import { guards } from '#shared/guards';
+import { isMcpRequest } from '#shared/mcp-request';
+import { mcpTool } from '#mcp/generate';
 import { authContext } from '#shared/auth-context';
 import { requireUser } from '#shared/access';
 import { noContent } from '#shared/http';
@@ -33,21 +35,25 @@ export const notificationPreferenceRoutes = new Elysia({
 
   .get(
     '/account/notification-preferences',
-    ({ user }) => getAccountPreferences(requireUser(user).id),
+    ({ user, request }) =>
+      getAccountPreferences(requireUser(user).id, isMcpRequest(request.headers)),
     {
       response: { 200: AccountNotificationPreferencesResponse, ...errors(401) },
       detail: {
         summary: 'Get notification preferences of all projects',
         description:
-          "The current user's default notification preferences, and those of every project they are a member of. Each set lists, per channel (inbox, email, Telegram, Slack, push), the events it receives.",
+          "The current user's default notification preferences, and those of every project " +
+          'they are a member of. Each set lists, per channel (inbox, email, Telegram, Slack, ' +
+          'push), the events it receives. Over MCP the projects closed to MCP are left out.',
+        ...mcpTool('get_notification_preferences'),
       },
     },
   )
 
   .patch(
     '/account/notification-preferences',
-    async ({ user, body }) => {
-      await updateAccountPreferences(requireUser(user).id, body);
+    async ({ user, body, request }) => {
+      await updateAccountPreferences(requireUser(user).id, body, isMcpRequest(request.headers));
       return noContent();
     },
     {
@@ -56,7 +62,11 @@ export const notificationPreferenceRoutes = new Elysia({
       detail: {
         summary: 'Update notification preferences of several projects',
         description:
-          "Replaces the current user's default notification preferences and those of the listed projects. inboxEvents decides which events create an inbox notification. What is left out keeps its value.",
+          "Replaces the current user's default notification preferences and those of the " +
+          'listed projects. inboxEvents decides which events create an inbox notification. ' +
+          'What is left out keeps its value. Over MCP a listed project closed to MCP is ' +
+          'refused.',
+        ...mcpTool('update_notification_preferences'),
       },
     },
   )
@@ -70,7 +80,9 @@ export const notificationPreferenceRoutes = new Elysia({
       detail: {
         summary: 'Get notification preferences',
         description:
-          "Get the current user's notification preferences for a project, per channel (inbox, email, Telegram, Slack, push): its own, or the defaults it follows.",
+          "Get the current user's notification preferences for a project, per channel " +
+          '(inbox, email, Telegram, Slack, push): its own, or the defaults it follows.',
+        ...mcpTool('get_project_notification_preferences'),
       },
     },
   )
@@ -85,7 +97,10 @@ export const notificationPreferenceRoutes = new Elysia({
       detail: {
         summary: 'Update notification preferences',
         description:
-          "Update the current user's notification preferences for a project, which then stops following the defaults. inboxEvents decides which events create an inbox notification; a channel left out keeps its value.",
+          "Update the current user's notification preferences for a project, which then " +
+          'stops following the defaults. inboxEvents decides which events create an inbox ' +
+          'notification; a channel left out keeps its value.',
+        ...mcpTool('update_project_notification_preferences'),
       },
     },
   );

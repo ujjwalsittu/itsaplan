@@ -147,8 +147,22 @@ const defaultColumns = {
 
 // The defaults and every project the user is a member of, hidden ones included: those
 // notify too. An archived project sends nothing.
+// The projects open to MCP clients: their own switch and their team's are on.
+function mcpOpen() {
+  return inArray(
+    project.id,
+    db
+      .select({ id: project.id })
+      .from(project)
+      .innerJoin(team, eq(team.id, project.teamId))
+      .where(and(eq(project.mcpEnabled, true), eq(team.mcpEnabled, true))),
+  );
+}
+
+// mcpOnly leaves out the projects closed to MCP clients.
 export async function getAccountPreferences(
   userId: string,
+  mcpOnly = false,
 ): Promise<AccountNotificationPreferencesDto> {
   const [[defaults], rows] = await Promise.all([
     db
@@ -174,7 +188,13 @@ export async function getAccountPreferences(
           eq(userNotificationPreference.userId, userId),
         ),
       )
-      .where(and(eq(projectMember.userId, userId), isNull(project.archivedAt)))
+      .where(
+        and(
+          eq(projectMember.userId, userId),
+          isNull(project.archivedAt),
+          mcpOnly ? mcpOpen() : undefined,
+        ),
+      )
       .orderBy(sql`lower(${team.name})`, team.id, sql`lower(${project.name})`, project.id),
   ]);
   const slackApps = await slackAppsByWorkspace([...new Set(rows.map((r) => r.workspaceId))]);
@@ -190,10 +210,12 @@ export async function getAccountPreferences(
   };
 }
 
-// Replaces the defaults and the settings of the listed projects, all or nothing.
+// Replaces the defaults and the settings of the listed projects, all or nothing. mcpOnly
+// refuses a listed project closed to MCP clients.
 export async function updateAccountPreferences(
   userId: string,
   { defaults, resetProjects, projects = [] }: AccountNotificationPreferencesInput,
+  mcpOnly = false,
 ): Promise<void> {
   const byProject = new Map(projects.map((p) => [p.projectId, p.preferences]));
   const projectIds = [...byProject.keys()];
@@ -209,12 +231,15 @@ export async function updateAccountPreferences(
             eq(projectMember.userId, userId),
             inArray(projectMember.projectId, projectIds),
             isNull(project.archivedAt),
+            mcpOnly ? mcpOpen() : undefined,
           ),
         );
       if (memberships.length < projectIds.length) {
         throw new HttpError(
           403,
-          'One of these projects is archived, or you are not a member of it',
+          mcpOnly
+            ? 'One of these projects is archived, closed to MCP, or you are not a member of it'
+            : 'One of these projects is archived, or you are not a member of it',
         );
       }
     }

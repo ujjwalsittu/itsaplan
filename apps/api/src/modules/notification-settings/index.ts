@@ -2,6 +2,7 @@ import { Elysia } from 'elysia';
 import { guards } from '#shared/guards';
 import { authContext } from '#shared/auth-context';
 import { errors } from '#shared/responses';
+import { mcpTool } from '#mcp/generate';
 import { getProjectEmailConfig } from '@repo/db';
 import { teamParams } from '#modules/teams/model';
 import { NotificationSettingsBody, NotificationSettingsResponse } from './model';
@@ -19,9 +20,9 @@ async function withSystemAvailability(settings: NotificationSettingsDto) {
 }
 
 // Notification provider credentials carry secrets (SMTP password, Resend key,
-// Telegram bot token), so they are managed only through the session UI and not
-// exposed as MCP tools. They belong to the team and serve every project it owns, so
-// only its owner reads or changes them. A member's own delivery preferences live in
+// Telegram bot token). A secret is written only: every response replaces it with whether
+// one is stored. They belong to the team and serve every project it owns, so only its
+// owner reads or changes them. A member's own delivery preferences live in
 // notification-preferences.
 export const notificationSettingsRoutes = new Elysia({
   name: 'notification-settings',
@@ -40,7 +41,11 @@ export const notificationSettingsRoutes = new Elysia({
       response: { 200: NotificationSettingsResponse, ...errors(401, 403, 404) },
       detail: {
         summary: 'Get notification provider settings',
-        description: "Get a team's notification provider settings (secrets redacted).",
+        description:
+          "Get a team's notification provider settings: the instance provider, SMTP, Resend, " +
+          'the sender address and Telegram. Secrets are never returned; hasPassword, ' +
+          'hasApiKey and hasBotToken say whether one is stored. For a team owner.',
+        ...mcpTool('get_team_notification_settings'),
       },
     },
   )
@@ -56,7 +61,11 @@ export const notificationSettingsRoutes = new Elysia({
       response: { 200: NotificationSettingsResponse, ...errors(400, 401, 403, 404) },
       detail: {
         summary: 'Update notification provider settings',
-        description: "Update a team's notification provider settings.",
+        description:
+          "Update a team's notification provider settings, one section or several. A secret " +
+          '(SMTP password, Resend apiKey, Telegram botToken) left out or empty keeps the ' +
+          'stored one; one that is sent is stored and never returned. For a team owner.',
+        ...mcpTool('update_team_notification_settings'),
       },
     },
   );

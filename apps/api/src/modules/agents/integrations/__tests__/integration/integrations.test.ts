@@ -345,20 +345,10 @@ describe('integrations', () => {
     expect((await integrations(asOwner, teamId).get()).data?.items).toHaveLength(0);
   });
 
-  // An agent's provider and model are picked over MCP, so the reads are tagged. The
-  // writes are not: a credential body carries the provider's secret in plain text. The
-  // options route is untagged too: it is what the UI pickers read, and the credential
-  // list already covers the same ground for an agent.
-  it('exposes the credential reads to MCP, not the writes', () => {
-    const untagged = untaggedRoutes((route) => route.includes('integrations'));
-    expect(untagged).toEqual([
-      'GET /teams/:teamId/integrations/options',
-      'POST /teams/:teamId/integrations',
-      'POST /teams/:teamId/integrations/check',
-      'POST /teams/:teamId/integrations/:credentialId/check',
-      'PATCH /teams/:teamId/integrations/:credentialId',
-      'DELETE /teams/:teamId/integrations/:credentialId',
-    ]);
+  // Credentials are added, checked, changed and removed over MCP too: a secret is written
+  // only and every response masks it.
+  it('exposes every integration route to MCP', () => {
+    expect(untaggedRoutes((route) => route.includes('integrations'))).toEqual([]);
   });
 
   // The preload answers "unknown" to every check, so these tests install the answer they

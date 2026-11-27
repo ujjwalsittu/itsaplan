@@ -109,7 +109,10 @@ export const integrationRoutes = new Elysia({
       detail: {
         summary: 'List integration options',
         description:
-          "The team's connected integrations as picker options: id, key, kind and label.",
+          "The team's connected integrations as picker options: id, key, kind and label, " +
+          'for any member of the team. Use an LLM option id as modelCredentialId in ' +
+          'create_ai_agent and a tool option id as credentialId in create_configured_tool.',
+        ...mcpTool('list_integration_options'),
       },
     },
   )
@@ -133,7 +136,7 @@ export const integrationRoutes = new Elysia({
         description:
           "List a team's integration credentials, one page at a time, with secrets hidden. Use " +
           "an LLM credential's id as modelCredentialId in create_ai_agent or update_ai_agent. " +
-          'Credentials are added only in the UI.',
+          'Add one with create_integration_credential.',
         ...mcpTool('list_integration_credentials'),
       },
     },
@@ -153,7 +156,11 @@ export const integrationRoutes = new Elysia({
       detail: {
         summary: 'Add a credential',
         description:
-          'Store a credential for an integration. The service it is for is asked first, and a credential it refuses is not stored.',
+          'Store a credential for an integration: `integrationKey` from list_integrations and ' +
+          '`credential` with the fields that integration lists. The service it is for is ' +
+          'asked first, and a credential it refuses is not stored. Secret fields are written ' +
+          'only: the response and every later read mask them to their last four characters.',
+        ...mcpTool('create_integration_credential', { openWorldHint: true }),
       },
     },
   )
@@ -169,7 +176,9 @@ export const integrationRoutes = new Elysia({
       detail: {
         summary: 'Check a new credential',
         description:
-          'Ask the service a credential is for whether it accepts it, without storing the credential.',
+          'Ask the service a credential is for whether it accepts it, without storing the ' +
+          'credential. Answers valid, rejected, unavailable or unknown.',
+        ...mcpTool('check_integration_credential', { readOnlyHint: true, openWorldHint: true }),
       },
     },
   )
@@ -193,7 +202,12 @@ export const integrationRoutes = new Elysia({
       detail: {
         summary: 'Check a changed credential',
         description:
-          'Ask the service whether it accepts a stored credential with the given changes, without storing them. A new address has to come with the secrets.',
+          'Ask the service whether it accepts a stored credential with the given changes, ' +
+          'without storing them. A new address has to come with the secrets.',
+        ...mcpTool('check_integration_credential_change', {
+          readOnlyHint: true,
+          openWorldHint: true,
+        }),
       },
     },
   )
@@ -215,7 +229,10 @@ export const integrationRoutes = new Elysia({
       detail: {
         summary: 'Update a credential',
         description:
-          "Update a credential's label or secret. The integration is fixed. A changed credential is checked with its service like a new one.",
+          "Update a credential's label or fields. The integration is fixed. Secret fields left " +
+          'out keep their stored value. A changed credential is checked with its service like ' +
+          'a new one. Secrets are never returned.',
+        ...mcpTool('update_integration_credential', { openWorldHint: true }),
       },
     },
   )
@@ -233,7 +250,8 @@ export const integrationRoutes = new Elysia({
       response: { 204: t.Void(), ...accessErrors },
       detail: {
         summary: 'Delete a credential',
-        description: 'Delete an integration credential.',
+        description: 'Delete an integration credential by its id.',
+        ...mcpTool('delete_integration_credential'),
       },
     },
   );

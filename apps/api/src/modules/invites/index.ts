@@ -3,7 +3,8 @@ import { mcpTool } from '#mcp/generate';
 import { noContent } from '#shared/http';
 import { paginate } from '#shared/pagination';
 import { authContext } from '#shared/auth-context';
-import { guards } from '#shared/guards';
+import { assertMcpAllowed, guards } from '#shared/guards';
+import { isMcpRequest } from '#shared/mcp-request';
 import {
   assertGrantablePermissions,
   checkMemberAdmin,
@@ -148,7 +149,10 @@ export const inviteRoutes = new Elysia({ name: 'invites', detail: { tags: ['Invi
       detail: {
         summary: 'List invitations received by your verified email',
         description:
-          'Pending, unexpired invitations for the signed-in account. Open an invitation to review its role and explicitly accept or decline it.',
+          'Pending, unexpired invitations for the signed-in account. Open an invitation to ' +
+          'review its role and explicitly accept or decline it (get_invite, accept_invite, ' +
+          'reject_invite). Needs a verified email.',
+        ...mcpTool('list_received_invites'),
       },
     },
   )
@@ -363,16 +367,17 @@ export const inviteRoutes = new Elysia({ name: 'invites', detail: { tags: ['Invi
           'Create an invite link into the team, as a member, a manager or an owner. Only an ' +
           'owner can invite a manager or another owner. Emails the link when the instance ' +
           'email provider is configured; emailFailed reports an email the provider could not ' +
-          'send, the link still valid.',
+          'send, the link still valid. Returns the invite token: the invitee accepts it with ' +
+          'accept_invite or the invite link of the web app. For a team owner or manager.',
+        ...mcpTool('create_team_invite'),
       },
     },
   )
 
   .get(
     '/teams/:teamId/invites',
-    async ({ membership }) => {
-      return listTeamInvites(membership.teamId, membership.userId);
-    },
+    ({ membership, request }) =>
+      listTeamInvites(membership.teamId, membership.userId, isMcpRequest(request.headers)),
     {
       teamManager: true,
       params: teamParams,
@@ -381,7 +386,10 @@ export const inviteRoutes = new Elysia({ name: 'invites', detail: { tags: ['Invi
         summary: "List a team's invites",
         description:
           'Every invite into the team, including the ones that also name one of its projects. ' +
-          'The token is null on an invite granting a rank only a team owner may grant.',
+          'The token is null on an invite granting a rank only a team owner may grant. Over ' +
+          'MCP the invites into a project closed to MCP are left out. For a team owner or ' +
+          'manager.',
+        ...mcpTool('list_team_invites'),
       },
     },
   )
@@ -400,6 +408,7 @@ export const inviteRoutes = new Elysia({ name: 'invites', detail: { tags: ['Invi
           'Up to 8 accounts of the instance whose name or address contains the search, ' +
           'leaving out the members of the team and the AI agents. Whoever may invite to the ' +
           'team may search, while the instance owner has the search turned on.',
+        ...mcpTool('list_team_invite_candidates'),
       },
     },
   )
@@ -408,11 +417,12 @@ export const inviteRoutes = new Elysia({ name: 'invites', detail: { tags: ['Invi
   // those too, as their project would.
   .post(
     '/teams/:teamId/invites/:inviteId/email',
-    async ({ membership, params }) => {
+    async ({ membership, params, request }) => {
       const grant = await getInviteGrant(params.inviteId);
       if (!grant || grant.teamId !== membership.teamId) {
         throw new HttpError(404, 'Invite not found');
       }
+      if (grant.projectId != null) await assertMcpAllowed(grant.projectId, request.headers);
       const invite = await getInviteById(params.inviteId);
       if (!invite) throw new HttpError(404, 'Invite not found');
       if (invite.status !== 'pending') {
@@ -449,6 +459,7 @@ export const inviteRoutes = new Elysia({ name: 'invites', detail: { tags: ['Invi
           'link. Returns false when the instance email provider is not configured, and 502 when ' +
           'it is configured but the email to the team alone could not be sent. An expired ' +
           'invite is refused: renew it instead.',
+        ...mcpTool('send_team_invite_email'),
       },
     },
   )
@@ -457,11 +468,12 @@ export const inviteRoutes = new Elysia({ name: 'invites', detail: { tags: ['Invi
   // those too, mailing them as their project would.
   .post(
     '/teams/:teamId/invites/:inviteId/renew',
-    async ({ membership, params, set }) => {
+    async ({ membership, params, set, request }) => {
       const grant = await getInviteGrant(params.inviteId);
       if (!grant || grant.teamId !== membership.teamId) {
         throw new HttpError(404, 'Invite not found');
       }
+      if (grant.projectId != null) await assertMcpAllowed(grant.projectId, request.headers);
       if (!(await mayGrantInviteRanks(grant, membership.userId))) {
         throw new HttpError(403, 'Only a team owner can invite an owner or a manager');
       }
@@ -485,14 +497,20 @@ export const inviteRoutes = new Elysia({ name: 'invites', detail: { tags: ['Invi
         description:
           'Replace an expired invite into the team, or into one of its projects, with a new one ' +
           'for the same email and rank: a new link, valid again for the instance invite ' +
-          'lifetime. Emails it when the instance email provider is configured.',
+          'lifetime. Emails it when the instance email provider is configured. Returns the new ' +
+          'token.',
+        ...mcpTool('renew_team_invite'),
       },
     },
   )
 
   .delete(
     '/teams/:teamId/invites/:inviteId',
-    async ({ membership, params }) => {
+    async ({ membership, params, request }) => {
+      const grant = await getInviteGrant(params.inviteId);
+      if (grant?.projectId != null && grant.teamId === membership.teamId) {
+        await assertMcpAllowed(grant.projectId, request.headers);
+      }
       const removed = await deleteTeamInvite(membership.teamId, params.inviteId);
       if (!removed) throw new HttpError(404, 'Invite not found');
       return noContent();
@@ -503,7 +521,9 @@ export const inviteRoutes = new Elysia({ name: 'invites', detail: { tags: ['Invi
       response: { 204: t.Void(), ...errors(401, 403, 404) },
       detail: {
         summary: 'Delete an invite of the team',
-        description: 'Revoke an invite into the team or into one of its projects.',
+        description:
+          'Revoke an invite into the team or into one of its projects. Its link stops working.',
+        ...mcpTool('delete_team_invite'),
       },
     },
   )

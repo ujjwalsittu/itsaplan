@@ -1,6 +1,7 @@
 import { Elysia, t } from 'elysia';
 import { mcpTool } from '#mcp/generate';
 import { guards } from '#shared/guards';
+import { isMcpRequest } from '#shared/mcp-request';
 import { authContext } from '#shared/auth-context';
 import { noContent } from '#shared/http';
 import { accessErrors, commonErrors, errors } from '#shared/responses';
@@ -40,6 +41,11 @@ import {
 } from './connections-service';
 import { importRepositoryIssues } from './issue-sync';
 
+// The webhook secret is shown in the web app only: an MCP call reads the settings without it.
+function forCaller<T extends { secret: string }>(settings: T, request: Request): T {
+  return isMcpRequest(request.headers) ? { ...settings, secret: '' } : settings;
+}
+
 export const gitSettingsRoutes = new Elysia({
   name: 'git-settings',
   detail: { tags: ['Git'] },
@@ -52,7 +58,13 @@ export const gitSettingsRoutes = new Elysia({
     {
       teamManager: true,
       response: { 200: GitProviderConnectionListResponse, ...accessErrors },
-      detail: { summary: 'List team Git provider accounts' },
+      detail: {
+        summary: 'List team Git provider accounts',
+        description:
+          "The team's connected Git provider accounts, each with the repositories it serves. " +
+          'Tokens are never returned. For a team owner or manager.',
+        ...mcpTool('list_git_connections'),
+      },
     },
   )
   .post(
@@ -66,7 +78,16 @@ export const gitSettingsRoutes = new Elysia({
       teamManager: true,
       body: createGitProviderConnectionBody,
       response: { 201: GitProviderConnectionResponse, ...commonErrors, ...errors(502) },
-      detail: { summary: 'Connect or rotate a team Git provider account' },
+      detail: {
+        summary: 'Connect or rotate a team Git provider account',
+        description:
+          'Connect an account of GitHub, GitLab, Gitea, Forgejo or Bitbucket with an access ' +
+          'token, or replace the token of the account already connected. `baseUrl` is the ' +
+          'instance address for a self-hosted provider. The provider is asked who the token ' +
+          'belongs to first. The token is written only: no response returns it. For a team ' +
+          'owner or manager.',
+        ...mcpTool('create_git_connection', { openWorldHint: true }),
+      },
     },
   )
   .delete(
@@ -79,7 +100,13 @@ export const gitSettingsRoutes = new Elysia({
       teamManager: true,
       params: teamGitProviderConnectionParams,
       response: { 204: t.Void(), ...commonErrors, ...errors(502) },
-      detail: { summary: 'Disconnect a team Git provider account and its managed webhooks' },
+      detail: {
+        summary: 'Disconnect a team Git provider account and its managed webhooks',
+        description:
+          'Remove a connected account, its repositories from every project and the webhooks ' +
+          'Plan installed through it. For a team owner or manager.',
+        ...mcpTool('delete_git_connection', { openWorldHint: true }),
+      },
     },
   )
   // Read on the same right as issues, whose development links already name these
@@ -99,18 +126,26 @@ export const gitSettingsRoutes = new Elysia({
       },
     },
   )
-  .get('/projects/:projectKey/settings/git', ({ project }) => getOrCreateGitSettings(project.id), {
-    permission: ['repositories', 'edit'],
-    response: { 200: GitSettingsResponse, ...accessErrors },
-    detail: {
-      summary: "Get a project's repository integration settings",
-      description:
-        'Return whether the integration is on, the webhook endpoint and its secret, the pull request automations, and the repositories that delivered events.',
+  .get(
+    '/projects/:projectKey/settings/git',
+    async ({ project, request }) => forCaller(await getOrCreateGitSettings(project.id), request),
+    {
+      permission: ['repositories', 'edit'],
+      response: { 200: GitSettingsResponse, ...accessErrors },
+      detail: {
+        summary: "Get a project's repository integration settings",
+        description:
+          'Return whether the integration is on, the webhook endpoint and its secret, the ' +
+          'pull request automations, and the repositories that delivered events. Over MCP the ' +
+          'secret is empty: it is shown in the web app only.',
+        ...mcpTool('get_project_git_settings'),
+      },
     },
-  })
+  )
   .patch(
     '/projects/:projectKey/settings/git',
-    ({ project, body }) => updateGitSettings(project.id, body),
+    async ({ project, body, request }) =>
+      forCaller(await updateGitSettings(project.id, body), request),
     {
       permission: ['repositories', 'edit'],
       body: updateGitSettingsBody,
@@ -118,7 +153,10 @@ export const gitSettingsRoutes = new Elysia({
       detail: {
         summary: "Update a project's repository integration settings",
         description:
-          'Turn the integration on or off, and configure the issue state changes linked pull requests apply.',
+          'Turn the integration on or off, and set the columns an issue moves to when a ' +
+          'linked pull request opens or merges (column ids from get_project) and whether ' +
+          'Plan comments back on it. Returns the settings as get_project_git_settings does.',
+        ...mcpTool('update_project_git_settings'),
       },
     },
   )
@@ -148,7 +186,9 @@ export const gitSettingsRoutes = new Elysia({
       detail: {
         summary: 'List team Git provider accounts available to a project',
         description:
-          'List accounts shared by this project’s team and repositories assigned to this project.',
+          "List the Git provider accounts of the project's team, each with the repositories " +
+          'connected to this project.',
+        ...mcpTool('list_project_git_connections'),
       },
     },
   )
@@ -169,7 +209,9 @@ export const gitSettingsRoutes = new Elysia({
       detail: {
         summary: 'List repositories available through a Git provider connection',
         description:
-          'Search repositories visible to the connected provider account and report which ones are already connected.',
+          'Search repositories visible to the connected provider account and report which ' +
+          'ones are already connected. Use an externalId in connect_git_repositories.',
+        ...mcpTool('list_git_connection_repositories', { readOnlyHint: true, openWorldHint: true }),
       },
     },
   )
@@ -185,7 +227,9 @@ export const gitSettingsRoutes = new Elysia({
       detail: {
         summary: 'Connect repositories and install their webhooks',
         description:
-          'Add the selected repositories to the project and create or reconcile provider webhooks for pull request and CI events.',
+          'Add the selected repositories to the project and create or reconcile provider ' +
+          'webhooks for pull request and CI events.',
+        ...mcpTool('connect_git_repositories', { openWorldHint: true }),
       },
     },
   )
@@ -202,7 +246,9 @@ export const gitSettingsRoutes = new Elysia({
       detail: {
         summary: 'Disconnect a repository and remove its managed webhook',
         description:
-          'Delete the repository connection and remove the webhook that Plan installed at the provider.',
+          'Delete the repository connection and remove the webhook that Plan installed at ' +
+          'the provider.',
+        ...mcpTool('disconnect_git_repository', { openWorldHint: true }),
       },
     },
   )
@@ -220,6 +266,7 @@ export const gitSettingsRoutes = new Elysia({
           'Set the issue sync mode, the column new issues land in, comment sync, and the ' +
           'project label and issue type each repository label becomes. labelMappings ' +
           'replaces every mapping.',
+        ...mcpTool('update_git_repository', { openWorldHint: true }),
       },
     },
   )
@@ -232,6 +279,10 @@ export const gitSettingsRoutes = new Elysia({
       response: { 200: RepositoryMappingResponse, ...commonErrors, ...errors(502) },
       detail: {
         summary: "List a connected repository's labels and their mappings",
+        description:
+          "The repository's labels read from the provider, each with the project label and " +
+          'issue type it becomes, for update_git_repository.',
+        ...mcpTool('get_git_repository_mapping', { readOnlyHint: true, openWorldHint: true }),
       },
     },
   )
@@ -249,6 +300,7 @@ export const gitSettingsRoutes = new Elysia({
         description:
           'Create an issue for each open repository issue on the page that has none yet. ' +
           'Call again with nextPage until it is null.',
+        ...mcpTool('import_git_repository_issues', { openWorldHint: true }),
       },
     },
   );

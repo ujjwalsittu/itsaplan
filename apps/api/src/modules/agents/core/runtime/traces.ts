@@ -108,13 +108,15 @@ function toSummary(span: SpanRow): TraceSummary {
 export async function listAgentTraces(
   agentId: number,
   viewerId: string,
-  opts: { projectId?: number; limit: number; offset: number },
+  opts: { projectId?: number; projectIds?: number[]; limit: number; offset: number },
 ): Promise<{ items: TraceSummary[]; total: number }> {
+  if (opts.projectIds?.length === 0) return { items: [], total: 0 };
   await traceStore();
   const where = sql`r."parentSpanId" IS NULL
     AND r.metadata->>'agentId' = ${String(agentId)}
     AND (r.metadata->>'userId' IS NULL OR r.metadata->>'userId' = ${viewerId})
-    ${opts.projectId != null ? sql`AND r.metadata->>'projectId' = ${String(opts.projectId)}` : sql``}`;
+    ${opts.projectId != null ? sql`AND r.metadata->>'projectId' = ${String(opts.projectId)}` : sql``}
+    ${opts.projectIds ? sql`AND r.metadata->>'projectId' IN (${sql.join(opts.projectIds.map(String), sql`, `)})` : sql``}`;
   const [rows, counted] = await Promise.all([
     db.execute(sql`
       SELECT r."traceId", r."spanId", r.name, r."spanType", r.error, r.metadata,

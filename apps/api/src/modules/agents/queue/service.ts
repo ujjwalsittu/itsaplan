@@ -27,6 +27,7 @@ import {
 } from 'drizzle-orm';
 import { getProjectAccess, getTeamAccess, readableProjectIds } from '#shared/access';
 import { getProjectTeamId } from '#modules/projects/service';
+import { boundProjectId, isMcpRequest } from '#shared/mcp-request';
 import type { ProjectGrant } from '#shared/workspace-roles';
 import { runsTeam } from '#modules/teams/service';
 import { projectRefSql } from '#modules/teams/ref';
@@ -350,15 +351,43 @@ export async function listRunnerQueue(
 }
 
 // The projects of a team, or of every team of a workspace, archived ones included.
+// mcpOnly keeps the projects open to MCP clients.
 export async function scopeProjectIds(
   scope: { teamId: number } | { workspaceId: number },
+  mcpOnly = false,
 ): Promise<number[]> {
   const rows = await db
     .select({ id: project.id })
     .from(project)
     .innerJoin(team, eq(team.id, project.teamId))
-    .where('teamId' in scope ? eq(team.id, scope.teamId) : eq(team.workspaceId, scope.workspaceId));
+    .where(
+      and(
+        'teamId' in scope ? eq(team.id, scope.teamId) : eq(team.workspaceId, scope.workspaceId),
+        mcpOnly ? and(eq(project.mcpEnabled, true), eq(team.mcpEnabled, true)) : undefined,
+      ),
+    );
   return rows.map((row) => row.id);
+}
+
+// The projects of the scope a request may read, for a route that reads runs across
+// projects: an MCP call only those open to MCP, an internal agent's run only its own.
+// Undefined when it may read them all.
+export async function requestProjectIds(
+  scope: { teamId: number } | { workspaceId: number },
+  headers: Headers,
+): Promise<number[] | undefined> {
+  const bound = boundProjectId(headers);
+  const mcp = isMcpRequest(headers);
+  if (bound == null && !mcp) return undefined;
+  const ids = await scopeProjectIds(scope, mcp);
+  return bound == null ? ids : ids.filter((id) => id === bound);
+}
+
+// The ids both lists hold, where undefined holds every id.
+export function bothProjectIds(a?: number[], b?: number[]): number[] | undefined {
+  if (!a) return b;
+  if (!b) return a;
+  return a.filter((id) => b.includes(id));
 }
 
 export async function teamRunsInFlight(teamId: number) {

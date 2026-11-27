@@ -66,7 +66,7 @@ import type { SessionUser } from '#shared/auth-context';
 import { listAgentRuns } from './run-queue';
 import { getAgentTrace, listAgentTraces } from './runtime/traces';
 import { visibleRun } from '../runner/run-events';
-import { assertManagesRun } from '../queue/service';
+import { assertManagesRun, bothProjectIds, requestProjectIds } from '../queue/service';
 import {
   analyticsProjects,
   getAgentAnalytics,
@@ -352,11 +352,14 @@ export const aiAgentRoutes = new Elysia({ name: 'ai-agents', detail: { tags: ['A
   // reader is a member of — seeing the agent is not seeing what it did everywhere.
   .get(
     '/teams/:teamId/ai-agents/:agentId/runs',
-    async ({ params, membership, query }) => {
+    async ({ params, membership, query, request }) => {
       await requireVisibleAgent(params.agentId, membership);
-      const projectIds = runsTeam(membership.role)
-        ? undefined
-        : await memberProjectIds(membership.teamId, membership.userId);
+      const projectIds = bothProjectIds(
+        runsTeam(membership.role)
+          ? undefined
+          : await memberProjectIds(membership.teamId, membership.userId),
+        await requestProjectIds({ teamId: membership.teamId }, request.headers),
+      );
       return listAgentRuns(params.agentId, membership.userId, {
         before: query.before,
         limit: query.limit,
@@ -371,8 +374,10 @@ export const aiAgentRoutes = new Elysia({ name: 'ai-agents', detail: { tags: ['A
       detail: {
         summary: 'List agent runs',
         description:
-          "List an agent's triggered runs. An owner or a manager of the team sees them all; " +
-          'anyone else only the runs that happened in a project they belong to.',
+          "List an agent's triggered runs, newest first, with each run's prompt and answer. " +
+          'Pass the last id as `before` for the next page. An owner or a manager of the team ' +
+          'sees them all; anyone else only the runs that happened in a project they belong to.',
+        ...mcpTool('list_ai_agent_runs'),
       },
     },
   )
@@ -382,13 +387,15 @@ export const aiAgentRoutes = new Elysia({ name: 'ai-agents', detail: { tags: ['A
   // run history and its trace name each other.
   .get(
     '/teams/:teamId/ai-agents/:agentId/traces',
-    async ({ params, membership, query }) => {
+    async ({ params, membership, query, request }) => {
       await requireVisibleAgent(params.agentId, membership);
       await assertTraceScope(membership, query.projectId ?? null);
+      const projectIds = await requestProjectIds({ teamId: membership.teamId }, request.headers);
       return paginate(query, (window) =>
         listAgentTraces(params.agentId, membership.userId, {
           ...window,
           projectId: query.projectId,
+          projectIds,
         }),
       );
     },
@@ -402,18 +409,24 @@ export const aiAgentRoutes = new Elysia({ name: 'ai-agents', detail: { tags: ['A
         description:
           "One page of the traces of an agent's runs, newest first. An owner or a manager of " +
           'the team reads them all; anyone else names a project they belong to. A chat ' +
-          'run is read only by the member who chatted.',
+          'run is read only by the member who chatted. Read the steps of one with ' +
+          'get_ai_agent_trace.',
+        ...mcpTool('list_ai_agent_traces'),
       },
     },
   )
 
   .get(
     '/teams/:teamId/ai-agents/:agentId/traces/:traceId',
-    async ({ params, membership }) => {
+    async ({ params, membership, request }) => {
       await requireVisibleAgent(params.agentId, membership);
       const trace = await getAgentTrace(params.agentId, params.traceId, membership.userId);
       if (!trace) throw new HttpError(404, 'Trace not found');
       await assertTraceScope(membership, trace.trace.projectId);
+      const reachable = await requestProjectIds({ teamId: membership.teamId }, request.headers);
+      if (reachable && !reachable.includes(trace.trace.projectId ?? -1)) {
+        throw new HttpError(403, 'This trace is in a project this request does not reach');
+      }
       // The trace of a queued run holds its steps, read as the run's own trace routes read them.
       if (trace.trace.runId != null) {
         const run = await visibleRun(trace.trace.runId, membership.userId);
@@ -433,16 +446,19 @@ export const aiAgentRoutes = new Elysia({ name: 'ai-agents', detail: { tags: ['A
           'tools it used, each with what it was given and what it returned. The trace of a ' +
           'queued run also takes creating or changing agents in its project, unless the caller ' +
           "runs the team, owns the project or is the run's initiator.",
+        ...mcpTool('get_ai_agent_trace'),
       },
     },
   )
 
   .get(
     '/teams/:teamId/agent-analytics',
-    async ({ membership, query }) => {
+    async ({ membership, query, request }) => {
+      const readable = await projectsWithPermission(membership, 'agent_usage', 'read');
+      const reachable = await requestProjectIds({ teamId: membership.teamId }, request.headers);
       const scope = {
         teamIds: [membership.teamId],
-        projectIds: await projectsWithPermission(membership, 'agent_usage', 'read'),
+        projectIds: bothProjectIds(readable ?? undefined, reachable) ?? null,
       };
       const [analytics, readableProjects] = await Promise.all([
         getAgentAnalytics(
@@ -464,18 +480,25 @@ export const aiAgentRoutes = new Elysia({ name: 'ai-agents', detail: { tags: ['A
           'Runs, tokens and model cost of the agents of the team, over the last `days` days ' +
           'beside the same span before it. An owner or a manager of the team reads every ' +
           'project; anyone else the projects where their role grants agent_usage read. ' +
-          '`projectIds` narrows it to some of them.',
+          '`projectIds` narrows it to some of them. Over MCP it counts only the projects ' +
+          'open to MCP.',
+        ...mcpTool('get_team_agent_analytics'),
       },
     },
   )
 
   .get(
     '/workspaces/:workspaceId/agent-analytics',
-    async ({ standing, query }) =>
-      getAgentAnalytics(
-        await workspaceScope(standing.workspaceId),
+    async ({ standing, query, request }) => {
+      const reachable = await requestProjectIds(
+        { workspaceId: standing.workspaceId },
+        request.headers,
+      );
+      return getAgentAnalytics(
+        { ...(await workspaceScope(standing.workspaceId)), projectIds: reachable ?? null },
         query.days ?? DEFAULT_ANALYTICS_DAYS,
-      ),
+      );
+    },
     {
       workspaceManager: true,
       params: workspaceParams,
@@ -485,7 +508,9 @@ export const aiAgentRoutes = new Elysia({ name: 'ai-agents', detail: { tags: ['A
         summary: 'Read the agent dashboard of a workspace',
         description:
           'The agent dashboard over every team of a workspace you manage, with the teams ' +
-          'compared in `teams`.',
+          'compared in `teams`: runs, tokens and model cost over the last `days` days. Over ' +
+          'MCP it counts only the projects open to MCP.',
+        ...mcpTool('get_workspace_agent_analytics'),
       },
     },
   )
@@ -516,7 +541,10 @@ export const aiAgentRoutes = new Elysia({ name: 'ai-agents', detail: { tags: ['A
     response: { 200: ProjectAgentListResponse, ...accessErrors },
     detail: {
       summary: "List a project's agents",
-      description: 'Their id, name, kind and model, for any member of the project.',
+      description:
+        'The agents working in the project: id, name, kind and model, for any member of the ' +
+        'project. Use an id as agentId in run_ai_agent and the chat thread tools.',
+      ...mcpTool('list_project_agents'),
     },
   })
 
@@ -603,7 +631,13 @@ export const aiAgentRoutes = new Elysia({ name: 'ai-agents', detail: { tags: ['A
       query: threadListQuery,
       permission: ['ai_agents', 'read'],
       response: { 200: ChatThreadListResponse, ...commonErrors },
-      detail: { summary: "List chat threads with a project's agents" },
+      detail: {
+        summary: "List chat threads with a project's agents",
+        description:
+          "Your own chat threads with the project's agents, newest first, a page at a time. " +
+          '`q` searches them; `favorites` returns the starred ones instead.',
+        ...mcpTool('list_chat_threads'),
+      },
     },
   )
 
@@ -621,7 +655,13 @@ export const aiAgentRoutes = new Elysia({ name: 'ai-agents', detail: { tags: ['A
       query: threadListQuery,
       permission: ['ai_agents', 'read'],
       response: { 200: ChatThreadListResponse, ...commonErrors },
-      detail: { summary: 'List chat threads' },
+      detail: {
+        summary: 'List chat threads',
+        description:
+          'Your own chat threads with one agent of the project, newest first, a page at a ' +
+          'time. `q` searches them; `favorites` returns the starred ones instead.',
+        ...mcpTool('list_ai_agent_chat_threads'),
+      },
     },
   )
 
@@ -643,7 +683,12 @@ export const aiAgentRoutes = new Elysia({ name: 'ai-agents', detail: { tags: ['A
       params: threadParams,
       permission: ['ai_agents', 'read'],
       response: { 204: t.Void(), ...commonErrors },
-      detail: { summary: 'Star a chat thread' },
+      detail: {
+        summary: 'Star a chat thread',
+        description:
+          'Star one of your own chat threads with the agent. 404 for a thread that is not yours.',
+        ...mcpTool('favorite_chat_thread'),
+      },
     },
   )
 
@@ -662,7 +707,11 @@ export const aiAgentRoutes = new Elysia({ name: 'ai-agents', detail: { tags: ['A
       params: threadParams,
       permission: ['ai_agents', 'read'],
       response: { 204: t.Void(), ...commonErrors },
-      detail: { summary: 'Unstar a chat thread' },
+      detail: {
+        summary: 'Unstar a chat thread',
+        description: 'Remove the star from one of your own chat threads with the agent.',
+        ...mcpTool('unfavorite_chat_thread'),
+      },
     },
   )
 
@@ -687,7 +736,13 @@ export const aiAgentRoutes = new Elysia({ name: 'ai-agents', detail: { tags: ['A
       query: threadPageQuery,
       permission: ['ai_agents', 'read'],
       response: { 200: ChatMessagesResponse, ...commonErrors },
-      detail: { summary: 'Get thread messages' },
+      detail: {
+        summary: 'Get thread messages',
+        description:
+          'The messages of one of your own chat threads with the agent, a page at a time. ' +
+          '404 for a thread that is not yours.',
+        ...mcpTool('list_chat_thread_messages'),
+      },
     },
   )
 
@@ -708,7 +763,11 @@ export const aiAgentRoutes = new Elysia({ name: 'ai-agents', detail: { tags: ['A
       body: renameThreadBody,
       permission: ['ai_agents', 'read'],
       response: { 204: t.Void(), ...commonErrors },
-      detail: { summary: 'Rename a chat thread' },
+      detail: {
+        summary: 'Rename a chat thread',
+        description: 'Set the title of one of your own chat threads with the agent.',
+        ...mcpTool('rename_chat_thread'),
+      },
     },
   )
 
@@ -728,6 +787,10 @@ export const aiAgentRoutes = new Elysia({ name: 'ai-agents', detail: { tags: ['A
       params: threadParams,
       permission: ['ai_agents', 'read'],
       response: { 204: t.Void(), ...commonErrors },
-      detail: { summary: 'Delete a chat thread' },
+      detail: {
+        summary: 'Delete a chat thread',
+        description: 'Delete one of your own chat threads with the agent and its messages.',
+        ...mcpTool('delete_chat_thread'),
+      },
     },
   );

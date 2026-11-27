@@ -110,8 +110,10 @@ are written from `PATCH /teams/:teamId/mcp`, never from the project.
 
 The project guards check both through `assertMcpEnabled`. The team guards check the team switch
 through `assertTeamMcpAllowed`, which covers what no project flag reaches, such as the agents, the
-skills, the tools, the roles and the credentials. An internal agent's tool calls do not count as
-MCP access (`viaMcpEndpoint: false`), so neither switch stops them.
+skills, the tools, the roles and the credentials. A read across the projects of a team or a
+workspace (an agent's runs and traces, the dashboards, the run queue) leaves out the projects closed
+to MCP (`requestProjectIds`). An internal agent's tool calls do not count as MCP access
+(`viaMcpEndpoint: false`), so neither switch stops them.
 
 ## Traces
 
