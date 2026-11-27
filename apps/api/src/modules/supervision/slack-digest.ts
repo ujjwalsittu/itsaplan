@@ -1,5 +1,14 @@
 import { and, eq, gt, inArray, isNull, lt, or, sql } from 'drizzle-orm';
-import { briefVisit, db, project, team, user, userPreference, userSlackAccount } from '@repo/db';
+import {
+  briefVisit,
+  db,
+  getInstanceSlackConfig,
+  project,
+  team,
+  user,
+  userPreference,
+  userSlackAccount,
+} from '@repo/db';
 import { readableProjectIds } from '#shared/access';
 import { escapeMrkdwn } from '#modules/notifications/outbound';
 import { slackAppsByWorkspace } from '#modules/slack/service';
@@ -134,23 +143,41 @@ function localHour(timezone: string, now: Date): number {
   }
 }
 
-// The Slack workspace each project sends to, and a bot token for each Slack workspace.
+interface SenderApp {
+  botToken: string;
+  slackTeamId: string;
+}
+
+// The app that serves each project, as slackAppForProject resolves it, keyed by its bot
+// token, and the apps in the order a user reachable through several is sent by: the
+// instance app first, then the app of the lowest workspace id.
 async function slackTargets() {
   const rows = await db
     .select({ projectId: project.id, workspaceId: team.workspaceId })
     .from(project)
     .innerJoin(team, eq(team.id, project.teamId))
     .where(isNull(project.archivedAt));
-  const apps = await slackAppsByWorkspace([...new Set(rows.map((r) => r.workspaceId))]);
-  const projectTeam = new Map<number, string>();
-  const botTokens = new Map<string, string>();
+  const [apps, instance] = await Promise.all([
+    slackAppsByWorkspace([...new Set(rows.map((r) => r.workspaceId))]),
+    getInstanceSlackConfig(),
+  ]);
+  const projectApp = new Map<number, string>();
+  const rank = new Map<string, { app: SenderApp; rank: number }>();
   for (const { projectId, workspaceId } of rows) {
     const app = apps.get(workspaceId);
     if (!app) continue;
-    projectTeam.set(projectId, app.slackTeamId);
-    if (!botTokens.has(app.slackTeamId)) botTokens.set(app.slackTeamId, app.botToken);
+    projectApp.set(projectId, app.botToken);
+    const order = app.botToken === instance.botToken ? -1 : workspaceId;
+    const seen = rank.get(app.botToken);
+    if (!seen || order < seen.rank) {
+      rank.set(app.botToken, {
+        app: { botToken: app.botToken, slackTeamId: app.slackTeamId },
+        rank: order,
+      });
+    }
   }
-  return { projectTeam, botTokens };
+  const senders = [...rank.values()].sort((x, y) => x.rank - y.rank).map((r) => r.app);
+  return { projectApp, senders };
 }
 
 type DayKey = 'slackBriefSentOn' | 'slackAlertsSentOn';
@@ -177,18 +204,17 @@ export async function runSlackDigest(
   now: Date = new Date(),
   deps: { postSlack: PostSlack } = { postSlack: defaultPostSlack },
 ): Promise<void> {
-  const { projectTeam, botTokens } = await slackTargets();
-  if (botTokens.size === 0) return;
+  const { projectApp, senders } = await slackTargets();
+  if (senders.length === 0) return;
   const appUrl = process.env.APP_URL ?? '';
-  // A Slack workspace that is rate limited or down gets nothing more in this pass.
+  // An app that is rate limited or whose Slack is down sends nothing more in this pass.
   const paused = new Set<string>();
+  const teams = [...new Set(senders.map((app) => app.slackTeamId))];
   let after = '';
   for (;;) {
     const users = await db
       .selectDistinctOn([userSlackAccount.userId], {
         userId: userSlackAccount.userId,
-        slackTeamId: userSlackAccount.slackTeamId,
-        slackUserId: userSlackAccount.slackUserId,
         timezone: userPreference.timezone,
         briefSentOn: briefVisit.slackBriefSentOn,
         alertsSentOn: briefVisit.slackAlertsSentOn,
@@ -199,17 +225,36 @@ export async function runSlackDigest(
       .leftJoin(briefVisit, eq(briefVisit.userId, userSlackAccount.userId))
       .where(
         and(
-          inArray(userSlackAccount.slackTeamId, [...botTokens.keys()]),
+          inArray(userSlackAccount.slackTeamId, teams),
           sql`${user.active} is not false`,
           gt(userSlackAccount.userId, after),
         ),
       )
-      .orderBy(userSlackAccount.userId, userSlackAccount.slackTeamId)
+      .orderBy(userSlackAccount.userId)
       .limit(BATCH);
+    if (users.length === 0) return;
+    const links = await db
+      .select({
+        userId: userSlackAccount.userId,
+        slackTeamId: userSlackAccount.slackTeamId,
+        slackUserId: userSlackAccount.slackUserId,
+      })
+      .from(userSlackAccount)
+      .where(
+        inArray(
+          userSlackAccount.userId,
+          users.map((u) => u.userId),
+        ),
+      );
     for (const target of users) {
-      if (paused.has(target.slackTeamId)) continue;
+      const slackUserIds = new Map(
+        links.filter((l) => l.userId === target.userId).map((l) => [l.slackTeamId, l.slackUserId]),
+      );
       try {
-        await digestUser(target, now, appUrl, projectTeam, botTokens, paused, deps.postSlack);
+        await digestUser(
+          { ...target, slackUserIds },
+          { now, appUrl, projectApp, senders, paused, postSlack: deps.postSlack },
+        );
       } catch (err) {
         console.error('[slack-digest] user failed:', err);
       }
@@ -222,34 +267,43 @@ export async function runSlackDigest(
 async function digestUser(
   target: {
     userId: string;
-    slackTeamId: string;
-    slackUserId: string;
     timezone: string | null;
     briefSentOn: string | null;
     alertsSentOn: string | null;
+    slackUserIds: Map<string, string>;
   },
-  now: Date,
-  appUrl: string,
-  projectTeam: Map<number, string>,
-  botTokens: Map<string, string>,
-  paused: Set<string>,
-  postSlack: PostSlack,
+  pass: {
+    now: Date;
+    appUrl: string;
+    projectApp: Map<number, string>;
+    senders: SenderApp[];
+    paused: Set<string>;
+    postSlack: PostSlack;
+  },
 ): Promise<void> {
+  const { now, appUrl, projectApp, paused } = pass;
   const timezone = target.timezone ?? 'UTC';
   if (localHour(timezone, now) < BRIEF_HOUR) return;
   const today = localDate(timezone, now);
   const due = (sentOn: string | null) => sentOn === null || sentOn < today;
   if (!due(target.briefSentOn) && !due(target.alertsSentOn)) return;
+
+  // One app carries the DM, and it covers only the projects that app serves: another app in
+  // the same Slack workspace may belong to another tenant.
+  const readable = await readableProjectIds(target.userId, [['work_items', 'read']]);
+  const app = pass.senders.find(
+    (a) =>
+      target.slackUserIds.has(a.slackTeamId) &&
+      readable.some((id) => projectApp.get(id) === a.botToken),
+  );
+  if (!app || paused.has(app.botToken)) return;
+  const channel = target.slackUserIds.get(app.slackTeamId)!;
   await db.insert(briefVisit).values({ userId: target.userId }).onConflictDoNothing();
 
   let brief: BriefResponse | undefined;
-  // Only the projects that send to this Slack workspace: another product workspace's
-  // issues stay out of it.
   const loadBrief = async () => {
-    if (brief) return brief;
-    const readable = await readableProjectIds(target.userId, [['work_items', 'read']]);
-    brief = await briefFor(target.userId, {
-      projectIds: readable.filter((id) => projectTeam.get(id) === target.slackTeamId),
+    brief ??= await briefFor(target.userId, {
+      projectIds: readable.filter((id) => projectApp.get(id) === app.botToken),
       now,
     });
     return brief;
@@ -260,13 +314,13 @@ async function digestUser(
     previous: string | null,
     build: () => Promise<SlackMessage | null>,
   ) => {
-    if (!due(previous) || paused.has(target.slackTeamId)) return;
+    if (!due(previous) || paused.has(app.botToken)) return;
     if (!(await claimDay(target.userId, key, today))) return;
     try {
       const message = await build();
       if (!message) return;
-      const result = await postSlack(botTokens.get(target.slackTeamId)!, 'chat.postMessage', {
-        channel: target.slackUserId,
+      const result = await pass.postSlack(app.botToken, 'chat.postMessage', {
+        channel,
         text: message.text,
         blocks: message.blocks,
         unfurl_links: false,
@@ -274,7 +328,7 @@ async function digestUser(
       });
       if (result.ok) return;
       console.error(`[slack-digest] ${result.error}`);
-      if (result.retryable) paused.add(target.slackTeamId);
+      if (result.retryable) paused.add(app.botToken);
     } catch (err) {
       console.error('[slack-digest] send failed:', err);
     }

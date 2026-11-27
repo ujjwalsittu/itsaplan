@@ -1,15 +1,7 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { and, eq } from 'drizzle-orm';
 import { Elysia } from 'elysia';
-import {
-  db,
-  decisionRequest,
-  getInstanceSlackConfig,
-  readWorkspaceSlackConfig,
-  slackAppForProject,
-  userSlackAccount,
-  workspaceSlackSetting,
-} from '@repo/db';
+import { db, decisionRequest, slackAppForProject, userSlackAccount } from '@repo/db';
 import { HttpError } from '#shared/lib';
 import { errors } from '#shared/responses';
 import { escapeMrkdwn } from '#modules/notifications/outbound';
@@ -44,21 +36,6 @@ function readPayload(raw: string): SlackPayload {
   throw new HttpError(400, 'Invalid payload');
 }
 
-// The signing secrets of every app installed in the Slack workspace: several product
-// workspaces may each run their own app in the same Slack workspace.
-async function signingSecrets(slackTeamId: string): Promise<string[]> {
-  const rows = await db
-    .select({ workspaceId: workspaceSlackSetting.workspaceId })
-    .from(workspaceSlackSetting);
-  const apps = [
-    ...(await Promise.all(rows.map((row) => readWorkspaceSlackConfig(row.workspaceId)))),
-    await getInstanceSlackConfig(),
-  ];
-  return apps.flatMap((app) =>
-    app.slackTeamId === slackTeamId && app.signingSecret ? [app.signingSecret] : [],
-  );
-}
-
 function signatureValid(secret: string, raw: string, ts: string, signature: string): boolean {
   const expected = Buffer.from(
     `v0=${createHmac('sha256', secret).update(`v0:${ts}:${raw}`).digest('hex')}`,
@@ -67,23 +44,52 @@ function signatureValid(secret: string, raw: string, ts: string, signature: stri
   return given.length === expected.length && timingSafeEqual(given, expected);
 }
 
-async function verify(raw: string, headers: Record<string, string | undefined>, teamId: string) {
+type DecisionRow = typeof decisionRequest.$inferSelect;
+
+// The click is checked against the one app that serves the decision's project: other apps
+// installed in the same Slack workspace belong to other tenants, and their secrets prove
+// nothing about this decision. Every failure is the same 401, so a decision's existence
+// does not show.
+async function verifiedDecision(
+  raw: string,
+  headers: Record<string, string | undefined>,
+  teamId: string,
+  decisionId: number,
+): Promise<DecisionRow> {
+  const refused = new HttpError(401, 'Invalid signature');
   const ts = headers['x-slack-request-timestamp'] ?? '';
   const signature = headers['x-slack-signature'] ?? '';
-  const seconds = Number(ts);
-  const fresh = /^\d+$/.test(ts) && Math.abs(Date.now() / 1000 - seconds) <= MAX_SKEW_SECONDS;
-  const secrets = fresh && teamId ? await signingSecrets(teamId) : [];
-  if (!secrets.some((secret) => signatureValid(secret, raw, ts, signature)))
-    throw new HttpError(401, 'Invalid signature');
+  if (!/^\d+$/.test(ts) || Math.abs(Date.now() / 1000 - Number(ts)) > MAX_SKEW_SECONDS)
+    throw refused;
+  const [decision] = await db
+    .select()
+    .from(decisionRequest)
+    .where(eq(decisionRequest.id, decisionId));
+  const app = decision ? await slackAppForProject(decision.projectId) : null;
+  if (
+    !decision ||
+    !app?.signingSecret ||
+    app.slackTeamId !== teamId ||
+    !signatureValid(app.signingSecret, raw, ts, signature)
+  )
+    throw refused;
+  return decision;
 }
 
 // Slack takes 3 seconds for the answer, so the reply is not awaited.
 function reply(responseUrl: string | undefined, body: Record<string, unknown>): void {
-  if (!responseUrl?.startsWith('https://hooks.slack.com/')) return;
-  fetch(responseUrl, {
+  let url: URL;
+  try {
+    url = new URL(responseUrl ?? '');
+  } catch {
+    return;
+  }
+  if (url.protocol !== 'https:' || url.hostname !== 'hooks.slack.com') return;
+  fetch(url, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(body),
+    redirect: 'error',
     signal: AbortSignal.timeout(REPLY_TIMEOUT_MS),
   }).catch((err: unknown) => console.error('[slack] interactivity reply failed:', err));
 }
@@ -95,11 +101,18 @@ const ephemeral = (text: string) => ({
 });
 
 function answered(question: string, line: string) {
-  const chars = [...escapeMrkdwn(question)];
-  const shown =
-    chars.length > SLACK_SECTION_MAX
-      ? `${chars.slice(0, SLACK_SECTION_MAX - 1).join('')}…`
-      : chars.join('');
+  // Escaped one character at a time, so the cut never splits an entity.
+  let shown = '';
+  let room = SLACK_SECTION_MAX - 1;
+  for (const char of question) {
+    const escaped = escapeMrkdwn(char);
+    if (escaped.length > room) {
+      shown += '…';
+      break;
+    }
+    room -= escaped.length;
+    shown += escaped;
+  }
   return {
     replace_original: true,
     text: `${question}\n${line}`,
@@ -113,7 +126,7 @@ function answered(question: string, line: string) {
 async function clickDecision(
   payload: SlackPayload,
   teamId: string,
-  decisionId: number,
+  decision: DecisionRow,
   index: number,
 ): Promise<void> {
   const respond = (body: Record<string, unknown>) => reply(payload.response_url, body);
@@ -127,17 +140,10 @@ async function clickDecision(
       ),
     );
   if (!link) return respond(ephemeral("Link your Slack account in It's a Plan first."));
-  const [decision] = await db
-    .select()
-    .from(decisionRequest)
-    .where(eq(decisionRequest.id, decisionId));
-  if (!decision) return respond(ephemeral('This decision no longer exists.'));
-  // A click counts only from the Slack workspace the decision's project sends to.
-  if ((await slackAppForProject(decision.projectId))?.slackTeamId !== teamId) return;
   const option = decision.options[index];
   if (option === undefined) return respond(ephemeral('That option is no longer available.'));
   try {
-    const done = await answerDecision(decisionId, link.userId, option);
+    const done = await answerDecision(decision.id, link.userId, option);
     respond(answered(done.question, `Answered: ${done.answer}`));
   } catch (err) {
     if (!(err instanceof HttpError)) throw err;
@@ -145,7 +151,7 @@ async function clickDecision(
     const [now] = await db
       .select({ status: decisionRequest.status, answer: decisionRequest.answer })
       .from(decisionRequest)
-      .where(eq(decisionRequest.id, decisionId));
+      .where(eq(decisionRequest.id, decision.id));
     const line = now?.answer ? `Already ${now.status}: ${now.answer}` : `Already ${now?.status}`;
     respond(answered(decision.question, line));
   }
@@ -158,15 +164,19 @@ export const slackInteractivityRoutes = new Elysia({
   '/slack/interactivity',
   async ({ body, headers }) => {
     const payload = readPayload(body);
-    const teamId = payload.team?.id ?? payload.user?.team_id ?? '';
-    await verify(body, headers, teamId);
-    if (payload.type !== 'block_actions') return { ok: true };
-    const match = payload.actions
-      ?.map((a) => DECISION_ACTION.exec(a.action_id ?? ''))
-      .find((m) => m !== null);
+    // Anything but a decision button does nothing, so it needs no check: a link button
+    // such as "Open Brief" is reported here too.
+    const match =
+      payload.type === 'block_actions'
+        ? payload.actions
+            ?.map((a) => DECISION_ACTION.exec(a.action_id ?? ''))
+            .find((m) => m !== null)
+        : undefined;
     if (!match) return { ok: true };
+    const teamId = payload.team?.id ?? '';
+    const decision = await verifiedDecision(body, headers, teamId, Number(match[1]));
     try {
-      await clickDecision(payload, teamId, Number(match[1]), Number(match[2]));
+      await clickDecision(payload, teamId, decision, Number(match[2]));
     } catch (err) {
       console.error('[slack] decision click failed:', err);
       reply(payload.response_url, ephemeral("Something went wrong. Answer in It's a Plan."));

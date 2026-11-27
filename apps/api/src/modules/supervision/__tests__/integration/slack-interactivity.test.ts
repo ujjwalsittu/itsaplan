@@ -191,20 +191,53 @@ describe('slack interactivity', () => {
     expect(await click(action(1, 0))).toBe(401);
   });
 
-  it('verifies a workspace app with its own signing secret', async () => {
-    const { api } = await setup();
-    const workspaceId = (await api.workspaces.get()).data!.find((w) => w.role === 'owner')!.id;
-    await api.workspaces({ workspaceId })['slack-settings'].put({
+  it('refuses a click signed by another tenant’s app in the same Slack workspace', async () => {
+    const { asked, decision, status } = await setup();
+    await linkSlack(asked.api, 'U-ASKED');
+    const attacker = authedApi((await signUpTestUser()).cookie);
+    const workspaceId = (await attacker.workspaces.get()).data!.find((w) => w.role === 'owner')!.id;
+    const own = await attacker.workspaces({ workspaceId })['slack-settings'].put({
       enabled: true,
       own: true,
       ...SLACK_APP,
-      botToken: 'xoxb-own',
-      signingSecret: 'sign-own',
+      botToken: 'xoxb-other',
+      signingSecret: 'sign-attacker',
     });
-    const fromT2 = action(1, 0, 'U-NOBODY', 'T2');
+    expect(own.status).toBe(200);
 
-    expect(await click(fromT2)).toBe(401);
-    expect(await click(fromT2, { secret: 'sign-own' })).toBe(200);
+    expect(await click(action(decision.id, 0), { secret: 'sign-attacker' })).toBe(401);
+    expect(await status()).toMatchObject({ status: 'open' });
+    expect(replies()).toEqual([]);
+
+    expect(await click(action(decision.id, 0))).toBe(200);
+    expect(await status()).toMatchObject({ status: 'answered', answer: 'Alpha' });
+  });
+
+  it('refuses the secret of an app that does not serve the project', async () => {
+    const { api, asked, decision, status } = await setup();
+    await linkSlack(asked.api, 'U-ASKED');
+    const workspaceId = (await api.workspaces.get()).data!.find((w) => w.role === 'owner')!.id;
+    const settings = api.workspaces({ workspaceId })['slack-settings'];
+    // Stored but not in use: the workspace still sends through the instance app.
+    await settings.put({
+      enabled: true,
+      own: false,
+      ...SLACK_APP,
+      botToken: 'xoxb-other',
+      signingSecret: 'sign-unused',
+    });
+
+    expect(await click(action(decision.id, 0), { secret: 'sign-unused' })).toBe(401);
+
+    await settings.put({ enabled: false, own: false });
+    expect(await click(action(decision.id, 0))).toBe(401);
+    expect(await status()).toMatchObject({ status: 'open' });
+  });
+
+  it('answers a click on a decision that does not exist like a bad signature', async () => {
+    const { decision } = await setup();
+
+    expect(await click(action(decision.id + 1000, 0))).toBe(401);
   });
 
   it('answers 400 to a payload that is not JSON, and ignores other actions', async () => {
@@ -220,7 +253,13 @@ describe('slack interactivity', () => {
   it('never replies to a response_url outside hooks.slack.com', async () => {
     const { decision } = await setup();
 
-    await click({ ...action(decision.id, 0, 'U-NOBODY'), response_url: 'https://evil.test/x' });
+    for (const url of [
+      'https://evil.test/x',
+      'http://hooks.slack.com/x',
+      'https://hooks.slack.com.evil.test/x',
+    ]) {
+      await click({ ...action(decision.id, 0, 'U-NOBODY'), response_url: url });
+    }
 
     expect(slack.calls).toEqual([]);
   });

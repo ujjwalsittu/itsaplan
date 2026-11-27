@@ -157,6 +157,38 @@ describe('slack digest', () => {
     );
   });
 
+  it('sends through the app that serves the projects, and only their issues', async () => {
+    const { owner } = await setup();
+    // Another tenant installs an app of its own in the same Slack workspace.
+    const other = authedApi((await signUpTestUser()).cookie);
+    await createProject(other, { key: 'OPS', name: 'Operations' });
+    const workspaceId = (await other.workspaces.get()).data!.find((w) => w.role === 'owner')!.id;
+    const own = await other.workspaces({ workspaceId })['slack-settings'].put({
+      enabled: true,
+      own: true,
+      ...SLACK_APP,
+      botToken: 'xoxb-other',
+    });
+    expect(own.status).toBe(200);
+    const invite = await other
+      .projects({ projectKey: 'OPS' })
+      .invites.post({ email: owner.email, role: 'member' });
+    await authedApi(owner.cookie).invites({ token: invite.data!.token }).accept.post();
+    const opsColumn = (await other.projects({ projectKey: 'OPS' }).get()).data!.columns[0].id;
+    await other
+      .projects({ projectKey: 'OPS' })
+      .issues.post({ columnId: opsColumn, title: 'Secret plan', assigneeUserId: owner.userId });
+    const { sent, deps } = slackClient();
+
+    await runSlackDigest(noonUtc(), deps);
+
+    expect(sent).toHaveLength(1);
+    expect(sent[0]).toMatchObject({ botToken: 'xoxb-instance', body: { channel: 'U-OWNER' } });
+    expect(JSON.stringify(sent[0]!.body)).toContain('Write copy');
+    expect(JSON.stringify(sent[0]!.body)).not.toContain('Secret plan');
+    expect(JSON.stringify(sent[0]!.body)).not.toContain('OPS');
+  });
+
   it('sends nothing to a user with no Slack link', async () => {
     const god = authedApi((await signUpTestUser()).cookie);
     await god.god['slack-settings'].put({ enabled: true, ...SLACK_APP });

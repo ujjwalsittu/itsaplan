@@ -14,6 +14,8 @@ const realFetch = globalThis.fetch;
 export const SLACK_BOTS: Record<string, Record<string, unknown>> = {
   'xoxb-instance': { ok: true, bot_id: 'B1', team_id: 'T1', team: 'Acme' },
   'xoxb-own': { ok: true, bot_id: 'B2', team_id: 'T2', team: 'Acme Labs' },
+  // A second app in the instance app's Slack workspace, as another tenant may install.
+  'xoxb-other': { ok: true, bot_id: 'B3', team_id: 'T1', team: 'Acme' },
 };
 
 export const SLACK_APP = { botToken: 'xoxb-instance', clientId: '1.2', clientSecret: 'secret' };
@@ -23,11 +25,11 @@ export function stubSlack(): { calls: SlackCall[]; restore: () => void } {
   let claims: Record<string, unknown> = {};
   globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
     const url = String(input);
-    if (url.startsWith('https://hooks.slack.com/')) {
+    // Anywhere else, a reply to a message's response_url included, is recorded, never sent.
+    if (!url.startsWith('https://slack.com/api/')) {
       calls.push({ url, body: JSON.parse(String(init?.body)) });
       return Response.json({ ok: true });
     }
-    if (!url.startsWith('https://slack.com/api/')) return realFetch(input, init);
     const method = url.slice('https://slack.com/api/'.length);
     if (method === 'auth.test') {
       const token = new Headers(init?.headers).get('authorization')!.slice('Bearer '.length);

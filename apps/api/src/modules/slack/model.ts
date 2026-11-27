@@ -16,7 +16,7 @@ const slackAppPatchFields = {
   botToken: t.Optional(t.String()),
   clientId: t.Optional(t.String({ maxLength: 200 })),
   clientSecret: t.Optional(t.String()),
-  signingSecret: t.Optional(t.String()),
+  signingSecret: t.Optional(t.String({ maxLength: 200 })),
 };
 
 export const InstanceSlackSettingsResponse = t.Object({ enabled: t.Boolean(), ...slackAppFields });
