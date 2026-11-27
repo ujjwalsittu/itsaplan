@@ -1,6 +1,6 @@
 import { db, issue, issueModule, project, projectColumn, projectModule, team } from '@repo/db';
-import { and, asc, eq, inArray, sql, type SQL } from 'drizzle-orm';
-import { HttpError, iso, num, rethrowDuplicate } from '#shared/lib';
+import { and, asc, eq, ilike, inArray, sql, type SQL } from 'drizzle-orm';
+import { HttpError, iso, likePattern, num, rethrowDuplicate } from '#shared/lib';
 import { projectRefSql } from '#modules/teams/ref';
 import { progressColumns, toProgress, type Progress } from '#shared/progress';
 import { assertAssignableMember } from '#modules/members/service';
@@ -75,8 +75,17 @@ const order = [
   asc(projectModule.id),
 ];
 
-export async function listModules(projectId: number): Promise<ModuleRow[]> {
-  const rows = await selectModules(eq(projectModule.projectId, projectId)).orderBy(...order);
+const SEARCH_LIMIT = 20;
+
+export async function listModules(projectId: number, search?: string): Promise<ModuleRow[]> {
+  const term = search?.trim();
+  const query = selectModules(
+    and(
+      eq(projectModule.projectId, projectId),
+      term ? ilike(projectModule.name, likePattern(term)) : undefined,
+    ),
+  ).orderBy(...order);
+  const rows = await (term ? query.limit(SEARCH_LIMIT) : query);
   return rows.map(mapModule);
 }
 
@@ -101,7 +110,7 @@ export async function listModulesInProjects(
     })
     .from(project)
     .innerJoin(team, eq(team.id, project.teamId))
-    .where(inArray(project.id, projectIds));
+    .where(and(inArray(project.id, projectIds), eq(project.modulesEnabled, true)));
   const byId = new Map(projects.map((p) => [p.id, p]));
   const rows = await selectModules(inArray(projectModule.projectId, [...byId.keys()])).orderBy(
     asc(projectModule.projectId),

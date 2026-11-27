@@ -32,6 +32,25 @@ function day(offset: number): string {
 describe('milestones', () => {
   beforeEach(resetDb);
 
+  it('searches the list by title, case-insensitively, and keeps the % literal', async () => {
+    const { api } = await setup();
+    for (const title of ['Beta launch', 'Alpha', '100% done', 'beta fix'])
+      await milestones(api).post({ title });
+
+    const beta = await milestones(api).get({ query: { search: 'BETA' } });
+    expect(beta.data!.map((m) => m.title)).toEqual(['Beta launch', 'beta fix']);
+    const literal = await milestones(api).get({ query: { search: '%' } });
+    expect(literal.data!.map((m) => m.title)).toEqual(['100% done']);
+    expect((await milestones(api).get({ query: { search: '  ' } })).data).toHaveLength(4);
+  });
+
+  it('caps a search at 20 results', async () => {
+    const { api } = await setup();
+    for (let i = 0; i < 22; i++) await milestones(api).post({ title: `Step ${i}` });
+    expect((await milestones(api).get({ query: { search: 'step' } })).data).toHaveLength(20);
+    expect((await milestones(api).get()).data).toHaveLength(22);
+  });
+
   it('creates, lists in position order, gets, updates and deletes a milestone', async () => {
     const { api } = await setup();
     const first = await milestones(api).post({ title: 'Alpha', description: 'First cut' });

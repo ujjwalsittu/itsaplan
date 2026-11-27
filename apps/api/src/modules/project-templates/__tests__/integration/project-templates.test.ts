@@ -461,6 +461,45 @@ describe('project templates', () => {
       expect((await created.actions.get()).data![0].effect).toEqual({ columnId: newDone.id });
     });
 
+    it('carries the milestones and modules and remaps the views that name them', async () => {
+      const { api, teamId, source, templates, user } = await setup();
+      const src = api.projects({ projectKey: 'SRC' });
+      const milestone = (await src.milestones.post({ title: 'Beta', targetDate: '2030-01-31' }))
+        .data!;
+      const mod = (
+        await src.modules.post({ name: 'Auth', status: 'planned', leadUserId: user.userId })
+      ).data!;
+      await src.views.post({
+        name: 'Beta work',
+        filters: { conditions: [{ field: 'milestone', op: 'is', values: [milestone.id] }] },
+        display: { hiddenGroups: [`o${mod.id}`] },
+      });
+      const saved = await templates.post({ projectId: source.id, name: 'Planned' });
+      const detail = await templates({ templateId: saved.data!.id }).get();
+      expect(detail.data).toMatchObject({
+        features: { milestones: true, modules: true },
+        milestones: [{ title: 'Beta', targetDate: new Date('2030-01-31') }],
+        modules: [{ name: 'Auth', status: 'planned' }],
+      });
+      expect(JSON.stringify(detail.data)).not.toContain(user.userId);
+
+      await api
+        .teams({ teamId })
+        .projects.post({ key: 'NEW', name: 'New', templateId: saved.data!.id });
+
+      const created = api.projects({ projectKey: 'NEW' });
+      const milestones = (await created.milestones.get()).data!;
+      const modules = (await created.modules.get()).data!;
+      expect(milestones).toMatchObject([{ title: 'Beta', targetDate: new Date('2030-01-31') }]);
+      // The creator is the only member, and the lead of the source was the same user.
+      expect(modules).toMatchObject([{ name: 'Auth', status: 'planned', leadUserId: user.userId }]);
+      const view = (await created.views.get()).data![0];
+      expect(view.filters).toEqual({
+        conditions: [{ id: '1', field: 'milestone', op: 'is', values: [milestones[0].id] }],
+      });
+      expect(view.display).toMatchObject({ hiddenGroups: [`o${modules[0].id}`] });
+    });
+
     it('404s for a template of another workspace', async () => {
       const { api, teamId } = await setup();
       const other = await setup();
@@ -758,6 +797,100 @@ describe('project templates', () => {
       expect(created.status).toBe(201);
       const view = await other.api.projects({ projectKey: 'NEW' }).get();
       expect(view.data?.labels.map((l) => l.name)).toEqual(['bug']);
+    });
+
+    it('shares the milestones and modules without their leads, numbered from 1', async () => {
+      const { user, api, source, templates } = await setup();
+      const src = api.projects({ projectKey: 'SRC' });
+      await src.milestones.post({ title: 'Alpha' });
+      const beta = (await src.milestones.post({ title: 'Beta', targetDate: '2030-01-31' })).data!;
+      const mod = (await src.modules.post({ name: 'Auth', leadUserId: user.userId })).data!;
+      await src.views.post({
+        name: 'Beta work',
+        filters: { conditions: [{ field: 'milestone', op: 'is', values: [beta.id] }] },
+        display: { hiddenGroups: [`o${mod.id}`] },
+      });
+      const saved = await templates.post({ projectId: source.id, name: 'Planned' });
+      const doc = (await templates({ templateId: saved.data!.id }).export.get()).data!;
+
+      expect(doc.snapshot.milestones?.map((m) => [m.id, m.title])).toEqual([
+        [1, 'Alpha'],
+        [2, 'Beta'],
+      ]);
+      expect(doc.snapshot.modules).toMatchObject([{ id: 1, name: 'Auth' }]);
+      expect(JSON.stringify(doc)).not.toContain(user.userId);
+      expect(doc.snapshot.views[0].filters.conditions[0].values).toEqual([2]);
+      expect(doc.snapshot.views[0].display.hiddenGroups).toEqual(['o1']);
+
+      const other = await signUpClient();
+      const theirs = other.api.workspaces({ workspaceId: other.user.workspaceId! })[
+        'project-templates'
+      ];
+      // The client turns a date into a Date, which a pasted file does not hold.
+      const pasted = {
+        ...doc,
+        snapshot: {
+          ...doc.snapshot,
+          milestones: doc.snapshot.milestones!.map((m) => ({
+            ...m,
+            targetDate: m.targetDate && new Date(m.targetDate).toISOString().slice(0, 10),
+          })),
+        },
+      };
+      const imported = await theirs.import.post({ template: pasted, name: 'Theirs' });
+      expect(imported.error?.value).toBeUndefined();
+      expect(imported.status).toBe(201);
+      await other.api
+        .teams({ teamId: await ownTeamId(other.api) })
+        .projects.post({ key: 'NEW', name: 'New', templateId: imported.data!.id });
+      const created = other.api.projects({ projectKey: 'NEW' });
+      const milestones = (await created.milestones.get()).data!;
+      expect(milestones.map((m) => m.title)).toEqual(['Alpha', 'Beta']);
+      expect((await created.modules.get()).data).toMatchObject([
+        { name: 'Auth', leadUserId: null },
+      ]);
+      expect((await created.views.get()).data![0].filters).toEqual({
+        conditions: [{ id: '1', field: 'milestone', op: 'is', values: [milestones[1].id] }],
+      });
+    });
+
+    it('imports a template exported before milestones and modules existed', async () => {
+      const { doc, templates } = await exported();
+      const { milestones: _m, modules: _o, ...snapshot } = doc.snapshot;
+      const { milestonesEnabled: _a, modulesEnabled: _b, ...flags } = snapshot.flags;
+
+      const imported = await templates.import.post({
+        template: { ...doc, snapshot: { ...snapshot, flags } },
+        name: 'Old',
+      });
+      expect(imported.status).toBe(201);
+      const detail = await templates({ templateId: imported.data!.id }).get();
+      expect(detail.data).toMatchObject({
+        features: { milestones: true, modules: true },
+        milestones: [],
+        modules: [],
+      });
+    });
+
+    it('refuses a module whose dates are reversed or whose name repeats', async () => {
+      const { doc, templates } = await exported();
+      const module = {
+        id: 1,
+        name: 'Auth',
+        description: '',
+        status: 'planned' as const,
+        startDate: '2030-02-01' as string | null,
+        targetDate: '2030-01-01' as string | null,
+        position: 0,
+      };
+      const post = (modules: (typeof module)[]) =>
+        templates.import.post({
+          template: { ...doc, snapshot: { ...doc.snapshot, modules } },
+          name: 'Bad',
+        });
+      expect((await post([module])).status).toBe(400);
+      const ok = { ...module, startDate: null, targetDate: null };
+      expect((await post([ok, { ...ok, id: 2 }])).status).toBe(400);
     });
 
     it('drops the people a pasted template names', async () => {

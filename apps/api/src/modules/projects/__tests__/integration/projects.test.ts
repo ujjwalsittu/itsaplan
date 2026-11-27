@@ -431,6 +431,8 @@ describe('projects', () => {
       expect(settings.data?.features).toEqual({
         initiatives: true,
         cycles: true,
+        milestones: true,
+        modules: true,
         dashboards: false,
         documents: false,
         notes: false,
@@ -511,6 +513,77 @@ describe('projects', () => {
         conditions: { field: string; values: number[] }[];
       };
       expect(filters.conditions[0].values).toEqual([dstBacklog.id]);
+    });
+
+    it('copies the milestones and modules and remaps the views that name them', async () => {
+      const { api, user } = await signUpClient();
+      await createProject(api, { key: 'SRC', name: 'Source' });
+      const src = api.projects({ projectKey: 'SRC' });
+      const member = await signUpTestUser();
+      const invite = await src.invites.post({ email: member.email, role: 'member' });
+      await authedApi(member.cookie).invites({ token: invite.data!.token }).accept.post();
+      const milestone = (
+        await src.milestones.post({ title: 'Beta', description: 'Cut', targetDate: '2030-01-31' })
+      ).data!;
+      await src.milestones.post({ title: 'GA' });
+      const led = (
+        await src.modules.post({
+          name: 'Auth',
+          status: 'in_progress',
+          leadUserId: user.userId,
+          startDate: '2030-01-01',
+          targetDate: '2030-02-01',
+        })
+      ).data!;
+      await src.modules.post({ name: 'Billing', leadUserId: member.userId });
+      await src.views.post({
+        name: 'Beta work',
+        filters: { conditions: [{ field: 'milestone', op: 'is', values: [milestone.id] }] },
+        display: { hiddenGroups: [`m${milestone.id}`, `o${led.id}`, 'm-none'] },
+      });
+
+      await src.copy.post({ key: 'DST', name: 'Destination' });
+
+      const dst = api.projects({ projectKey: 'DST' });
+      const milestones = (await dst.milestones.get()).data!;
+      expect(milestones.map((m) => m.title)).toEqual(['Beta', 'GA']);
+      expect(milestones[0]).toMatchObject({
+        description: 'Cut',
+        targetDate: new Date('2030-01-31'),
+        progress: { total: 0 },
+      });
+      const modules = (await dst.modules.get()).data!;
+      expect(modules.map((m) => m.name)).toEqual(['Auth', 'Billing']);
+      expect(modules[0]).toMatchObject({
+        status: 'in_progress',
+        leadUserId: user.userId,
+        startDate: new Date('2030-01-01'),
+        targetDate: new Date('2030-02-01'),
+      });
+      // Billing's lead is not a member of the copy.
+      expect(modules[1].leadUserId).toBeNull();
+      const view = (await dst.views.get()).data![0];
+      expect(view.filters).toEqual({
+        conditions: [{ id: '1', field: 'milestone', op: 'is', values: [milestones[0].id] }],
+      });
+      expect(view.display).toMatchObject({
+        hiddenGroups: [`m${milestones[0].id}`, `o${modules[0].id}`, 'm-none'],
+      });
+    });
+
+    it('leaves the milestones and modules out when the selection does', async () => {
+      const { api } = await signUpClient();
+      await createProject(api, { key: 'SRC', name: 'Source' });
+      await api.projects({ projectKey: 'SRC' }).milestones.post({ title: 'Beta' });
+      await api.projects({ projectKey: 'SRC' }).modules.post({ name: 'Auth' });
+
+      await api
+        .projects({ projectKey: 'SRC' })
+        .copy.post({ key: 'DST', name: 'Destination', include: { states: true } });
+
+      const dst = api.projects({ projectKey: 'DST' });
+      expect((await dst.milestones.get()).data).toEqual([]);
+      expect((await dst.modules.get()).data).toEqual([]);
     });
 
     it('gives a copied webhook its own secret and leaves it off', async () => {
@@ -958,6 +1031,38 @@ describe('projects', () => {
         .projects({ projectKey: 'MKT' })
         .issues.post({ columnId, title: 'Subtask', parentId: parent.data!.id });
       expect(subtask.status).toBe(403);
+    });
+
+    it('closes the milestone and module routes while their section is off', async () => {
+      const { api } = await signUpClient();
+      await createProject(api, { key: 'MKT', name: 'Marketing' });
+      const milestone = await api.projects({ projectKey: 'MKT' }).milestones.post({ title: 'M1' });
+      const mod = await api.projects({ projectKey: 'MKT' }).modules.post({ name: 'Auth' });
+      const off = await api
+        .projects({ projectKey: 'MKT' })
+        .settings.patch({ features: { milestones: false, modules: false } });
+      expect(off.data?.features).toMatchObject({ milestones: false, modules: false, cycles: true });
+      expect((await viewOf(api, 'MKT')).data?.project).toMatchObject({
+        milestonesEnabled: false,
+        modulesEnabled: false,
+      });
+
+      const mkt = api.projects({ projectKey: 'MKT' });
+      expect((await mkt.milestones.get()).status).toBe(403);
+      expect((await mkt.milestones.options.get()).status).toBe(403);
+      expect((await mkt.milestones.post({ title: 'M2' })).status).toBe(403);
+      expect((await api.milestones({ milestoneId: milestone.data!.id }).get()).status).toBe(403);
+      expect((await mkt.modules.get()).status).toBe(403);
+      expect((await mkt.modules.options.get()).status).toBe(403);
+      expect((await api.modules({ moduleId: mod.data!.id }).get()).status).toBe(403);
+      expect((await api.milestones.get()).data).toEqual([]);
+      expect((await api.modules.get()).data).toEqual([]);
+
+      await api
+        .projects({ projectKey: 'MKT' })
+        .settings.patch({ features: { milestones: true, modules: true } });
+      expect((await mkt.milestones.get()).data).toHaveLength(1);
+      expect((await mkt.modules.get()).data).toHaveLength(1);
     });
 
     it('reports a section the team cannot use as off and refuses to turn it on', async () => {

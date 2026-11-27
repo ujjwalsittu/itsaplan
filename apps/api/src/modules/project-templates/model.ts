@@ -1,4 +1,5 @@
 import { t } from 'elysia';
+import { isoDate } from '#shared/schemas';
 import { stateType } from '#modules/columns/model';
 import { fieldType, memberScope } from '#modules/custom-fields/model';
 import {
@@ -166,6 +167,26 @@ export const ProjectTemplateContentsResponse = t.Object({
       position: t.Number(),
     }),
   ),
+  milestones: t.Array(
+    t.Object({
+      id: t.Number(),
+      title: t.String(),
+      description: t.String(),
+      targetDate: t.Nullable(t.String()),
+      position: t.Number(),
+    }),
+  ),
+  modules: t.Array(
+    t.Object({
+      id: t.Number(),
+      name: t.String(),
+      description: t.String(),
+      status: t.String(),
+      startDate: t.Nullable(t.String()),
+      targetDate: t.Nullable(t.String()),
+      position: t.Number(),
+    }),
+  ),
   settings: t.Array(t.Object({ key: t.String(), value: t.Any() })),
   features: FeaturesResponse,
   estimates: EstimatesResponse,
@@ -206,6 +227,8 @@ const sharedSnapshot = strict({
     documentsEnabled: t.Boolean(),
     notesEnabled: t.Boolean(),
     cyclesEnabled: t.Boolean(),
+    milestonesEnabled: t.Optional(t.Boolean()),
+    modulesEnabled: t.Optional(t.Boolean()),
     subtasksEnabled: t.Boolean(),
     checklistsEnabled: t.Boolean(),
     issueStatsEnabled: t.Boolean(),
@@ -267,6 +290,39 @@ const sharedSnapshot = strict({
   ),
   // The filter, display, layout, condition and effect blobs are the UI's, stored as the
   // view, dashboard and action routes store them.
+  // A template exported before milestones and modules existed has neither. A module's
+  // lead is a person, so it stays behind like the other people.
+  milestones: t.Optional(
+    t.Array(
+      strict({
+        id: entityId,
+        title: entityName,
+        description: t.String(),
+        targetDate: t.Nullable(isoDate()),
+        position: t.Number(),
+      }),
+    ),
+  ),
+  modules: t.Optional(
+    t.Array(
+      strict({
+        id: entityId,
+        name: entityName,
+        description: t.String(),
+        status: t.Union([
+          t.Literal('backlog'),
+          t.Literal('planned'),
+          t.Literal('in_progress'),
+          t.Literal('paused'),
+          t.Literal('completed'),
+          t.Literal('canceled'),
+        ]),
+        startDate: t.Nullable(isoDate()),
+        targetDate: t.Nullable(isoDate()),
+        position: t.Number(),
+      }),
+    ),
+  ),
   views: t.Array(
     strict({
       name: entityName,

@@ -15,6 +15,7 @@ import {
   ModuleResponse,
   addModuleIssuesBody,
   createModuleBody,
+  listModulesQuery,
   moduleIssueParams,
   moduleParams,
   updateModuleBody,
@@ -40,20 +41,29 @@ export const moduleRoutes = new Elysia({
   // Guard for routes that address a module by its own id (no :projectKey in the
   // path). Set `projectModule: "<action>"` in the route options.
   .macro({
-    projectModule: entityGuard('cycles', 'Module not found', (p) =>
-      getModuleProjectId(Number(p.moduleId)),
+    projectModule: entityGuard(
+      'cycles',
+      'Module not found',
+      (p) => getModuleProjectId(Number(p.moduleId)),
+      'modules',
     ),
   })
 
-  .get('/projects/:projectKey/modules', ({ project }) => listModules(project.id), {
-    permission: ['cycles', 'read'],
-    response: { 200: ModuleListResponse, ...accessErrors },
-    detail: {
-      summary: 'List modules',
-      description: "List a project's modules in position order.",
-      ...mcpTool('list_modules'),
+  .get(
+    '/projects/:projectKey/modules',
+    ({ project, query }) => listModules(project.id, query.search),
+    {
+      query: listModulesQuery,
+      permission: ['cycles', 'read'],
+      feature: 'modules',
+      response: { 200: ModuleListResponse, ...commonErrors },
+      detail: {
+        summary: 'List modules',
+        description: "List a project's modules in position order.",
+        ...mcpTool('list_modules'),
+      },
     },
-  })
+  )
 
   // Fills the module picker on an issue. Read under work items: planning an issue
   // needs the names, not the module pages the `cycles` resource gates.
@@ -65,6 +75,7 @@ export const moduleRoutes = new Elysia({
     },
     {
       permission: ['work_items', 'read'],
+      feature: 'modules',
       response: { 200: ModuleOptionListResponse, ...accessErrors },
       detail: {
         summary: 'List module options',
@@ -82,6 +93,7 @@ export const moduleRoutes = new Elysia({
     {
       body: createModuleBody,
       permission: ['cycles', 'create'],
+      feature: 'modules',
       response: { 201: ModuleResponse, ...commonErrors, ...errors(409) },
       detail: {
         summary: 'Create a module',

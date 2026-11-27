@@ -13,6 +13,7 @@ import {
   MilestoneOptionListResponse,
   MilestoneResponse,
   createMilestoneBody,
+  listMilestonesQuery,
   milestoneParams,
   updateMilestoneBody,
 } from './model';
@@ -35,20 +36,29 @@ export const milestoneRoutes = new Elysia({
   // Guard for routes that address a milestone by its own id (no :projectKey in the
   // path). Set `milestone: "<action>"` in the route options.
   .macro({
-    milestone: entityGuard('cycles', 'Milestone not found', (p) =>
-      getMilestoneProjectId(Number(p.milestoneId)),
+    milestone: entityGuard(
+      'cycles',
+      'Milestone not found',
+      (p) => getMilestoneProjectId(Number(p.milestoneId)),
+      'milestones',
     ),
   })
 
-  .get('/projects/:projectKey/milestones', ({ project }) => listMilestones(project.id), {
-    permission: ['cycles', 'read'],
-    response: { 200: MilestoneListResponse, ...accessErrors },
-    detail: {
-      summary: 'List milestones',
-      description: "List a project's milestones in position order.",
-      ...mcpTool('list_milestones'),
+  .get(
+    '/projects/:projectKey/milestones',
+    ({ project, query }) => listMilestones(project.id, query.search),
+    {
+      query: listMilestonesQuery,
+      permission: ['cycles', 'read'],
+      feature: 'milestones',
+      response: { 200: MilestoneListResponse, ...commonErrors },
+      detail: {
+        summary: 'List milestones',
+        description: "List a project's milestones in position order.",
+        ...mcpTool('list_milestones'),
+      },
     },
-  })
+  )
 
   // Fills the milestone picker on an issue. Read under work items: planning an issue
   // needs the titles, not the milestone pages the `cycles` resource gates.
@@ -60,6 +70,7 @@ export const milestoneRoutes = new Elysia({
     },
     {
       permission: ['work_items', 'read'],
+      feature: 'milestones',
       response: { 200: MilestoneOptionListResponse, ...accessErrors },
       detail: {
         summary: 'List milestone options',
@@ -77,6 +88,7 @@ export const milestoneRoutes = new Elysia({
     {
       body: createMilestoneBody,
       permission: ['cycles', 'create'],
+      feature: 'milestones',
       response: { 201: MilestoneResponse, ...commonErrors },
       detail: {
         summary: 'Create a milestone',

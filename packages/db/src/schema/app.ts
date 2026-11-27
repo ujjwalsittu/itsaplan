@@ -186,6 +186,8 @@ export const project = pgTable(
     documentsEnabled: boolean('documents_enabled').notNull().default(true),
     notesEnabled: boolean('notes_enabled').notNull().default(true),
     cyclesEnabled: boolean('cycles_enabled').notNull().default(true),
+    milestonesEnabled: boolean('milestones_enabled').notNull().default(true),
+    modulesEnabled: boolean('modules_enabled').notNull().default(true),
     subtasksEnabled: boolean('subtasks_enabled').notNull().default(true),
     checklistsEnabled: boolean('checklists_enabled').notNull().default(true),
     issueStatsEnabled: boolean('issue_stats_enabled').notNull().default(true),

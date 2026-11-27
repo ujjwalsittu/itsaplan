@@ -1,6 +1,6 @@
 import { db, issue, milestone, project, projectColumn, team } from '@repo/db';
-import { asc, eq, inArray, sql, type SQL } from 'drizzle-orm';
-import { iso, num } from '#shared/lib';
+import { and, asc, eq, ilike, inArray, sql, type SQL } from 'drizzle-orm';
+import { iso, likePattern, num } from '#shared/lib';
 import { computeHealth, type Health } from '#modules/initiatives/health';
 import { projectRefSql } from '#modules/teams/ref';
 import { progressColumns, toProgress, type Progress } from '#shared/progress';
@@ -81,8 +81,17 @@ const order = [
   asc(milestone.id),
 ];
 
-export async function listMilestones(projectId: number): Promise<MilestoneRow[]> {
-  const rows = await selectMilestones(eq(milestone.projectId, projectId)).orderBy(...order);
+const SEARCH_LIMIT = 20;
+
+export async function listMilestones(projectId: number, search?: string): Promise<MilestoneRow[]> {
+  const term = search?.trim();
+  const query = selectMilestones(
+    and(
+      eq(milestone.projectId, projectId),
+      term ? ilike(milestone.title, likePattern(term)) : undefined,
+    ),
+  ).orderBy(...order);
+  const rows = await (term ? query.limit(SEARCH_LIMIT) : query);
   return rows.map(mapMilestone);
 }
 
@@ -107,7 +116,7 @@ export async function listMilestonesInProjects(
     })
     .from(project)
     .innerJoin(team, eq(team.id, project.teamId))
-    .where(inArray(project.id, projectIds));
+    .where(and(inArray(project.id, projectIds), eq(project.milestonesEnabled, true)));
   const byId = new Map(projects.map((p) => [p.id, p]));
   const rows = await selectMilestones(inArray(milestone.projectId, [...byId.keys()])).orderBy(
     asc(milestone.projectId),

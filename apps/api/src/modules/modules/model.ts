@@ -29,6 +29,14 @@ export const ModuleResponse = t.Object({
   progress: t.Object({ completed: t.Number(), canceled: t.Number(), total: t.Number() }),
 });
 
+export const listModulesQuery = t.Object({
+  search: t.Optional(
+    t.String({
+      description: 'Case-insensitive substring of the name. Returns at most 20 matches.',
+    }),
+  ),
+});
+
 export const ModuleListResponse = t.Array(ModuleResponse);
 
 export const CrossProjectModuleListResponse = t.Array(

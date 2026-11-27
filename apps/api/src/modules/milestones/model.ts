@@ -22,6 +22,14 @@ export const MilestoneResponse = t.Object({
   progress: t.Object({ completed: t.Number(), canceled: t.Number(), total: t.Number() }),
 });
 
+export const listMilestonesQuery = t.Object({
+  search: t.Optional(
+    t.String({
+      description: 'Case-insensitive substring of the title. Returns at most 20 matches.',
+    }),
+  ),
+});
+
 export const MilestoneListResponse = t.Array(MilestoneResponse);
 
 export const CrossProjectMilestoneListResponse = t.Array(

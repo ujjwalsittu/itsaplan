@@ -15,6 +15,8 @@ import {
   projectDocument,
   documentAsset,
   projectAction,
+  milestone,
+  projectModule,
   webhook,
   projectSetting,
   type DbExecutor,
@@ -64,6 +66,8 @@ export interface CopyProjectInclude {
   views: boolean;
   dashboards: boolean;
   documents: boolean;
+  milestones: boolean;
+  modules: boolean;
   actions: boolean;
   configuration: boolean;
   webhooks: boolean;
@@ -80,6 +84,8 @@ export const COPY_INCLUDE_KEYS: (keyof CopyProjectInclude)[] = [
   'views',
   'dashboards',
   'documents',
+  'milestones',
+  'modules',
   'actions',
   'configuration',
   'webhooks',
@@ -114,6 +120,8 @@ const DEFAULT_INCLUDE: CopyProjectInclude = {
   views: true,
   dashboards: true,
   documents: true,
+  milestones: true,
+  modules: true,
   actions: true,
 };
 
@@ -161,23 +169,19 @@ export interface CopyIdMaps {
   type: Map<number, number>;
   field: Map<number, number>;
   option: Map<number, number>;
+  milestone: Map<number, number>;
+  module: Map<number, number>;
   fieldType: Map<number, string>;
 }
 
 // People stay, since the copy is on the same instance. A reference the copy has no new
-// row for (an initiative, a cycle, a deleted state) keeps its old id, which no row of the
-// new project has, so a condition on it still matches no issue rather than every one.
+// row for (an initiative, a cycle, a deleted state, a milestone left out of the
+// selection) keeps its old id, which no row of the new project has, so a condition on it
+// still matches no issue rather than every one.
 function copyReferences(maps: CopyIdMaps): References {
   return {
     map: (kind, id) => {
-      if (
-        kind === 'person' ||
-        kind === 'initiative' ||
-        kind === 'cycle' ||
-        kind === 'milestone' ||
-        kind === 'module'
-      )
-        return id;
+      if (kind === 'person' || kind === 'initiative' || kind === 'cycle') return id;
       return maps[kind].get(id as number) ?? id;
     },
     fieldType: (id) => maps.fieldType.get(id),
@@ -199,6 +203,8 @@ const PROJECT_FLAGS = {
   documentsEnabled: project.documentsEnabled,
   notesEnabled: project.notesEnabled,
   cyclesEnabled: project.cyclesEnabled,
+  milestonesEnabled: project.milestonesEnabled,
+  modulesEnabled: project.modulesEnabled,
   subtasksEnabled: project.subtasksEnabled,
   checklistsEnabled: project.checklistsEnabled,
   issueStatsEnabled: project.issueStatsEnabled,
@@ -244,6 +250,18 @@ export interface ProjectSnapshot {
     | 'columnId'
     | 'priority'
   > & { labelIds: number[] })[];
+  milestones: Row<typeof milestone, 'id' | 'title' | 'description' | 'targetDate' | 'position'>[];
+  modules: Row<
+    typeof projectModule,
+    | 'id'
+    | 'name'
+    | 'description'
+    | 'status'
+    | 'leadUserId'
+    | 'startDate'
+    | 'targetDate'
+    | 'position'
+  >[];
   views: Row<typeof projectView, 'name' | 'icon' | 'filters' | 'display' | 'position'>[];
   dashboards: Row<typeof projectDashboard, 'name' | 'icon' | 'layout' | 'position'>[];
   actions: Row<typeof projectAction, 'name' | 'icon' | 'condition' | 'effect' | 'position'>[];
@@ -261,6 +279,8 @@ async function readProjectSnapshot(projectId: number, inc: Include): Promise<Pro
     labels,
     fields,
     issueTemplates,
+    milestones,
+    modules,
     views,
     dashboards,
     actions,
@@ -342,6 +362,35 @@ async function readProjectSnapshot(projectId: number, inc: Include): Promise<Pro
           .from(issueTemplate)
           .where(eq(issueTemplate.projectId, projectId))
           .orderBy(issueTemplate.id)
+      : [],
+    inc.milestones
+      ? db
+          .select({
+            id: milestone.id,
+            title: milestone.title,
+            description: milestone.description,
+            targetDate: milestone.targetDate,
+            position: milestone.position,
+          })
+          .from(milestone)
+          .where(eq(milestone.projectId, projectId))
+          .orderBy(milestone.position, milestone.id)
+      : [],
+    inc.modules
+      ? db
+          .select({
+            id: projectModule.id,
+            name: projectModule.name,
+            description: projectModule.description,
+            status: projectModule.status,
+            leadUserId: projectModule.leadUserId,
+            startDate: projectModule.startDate,
+            targetDate: projectModule.targetDate,
+            position: projectModule.position,
+          })
+          .from(projectModule)
+          .where(eq(projectModule.projectId, projectId))
+          .orderBy(projectModule.position, projectModule.id)
       : [],
     // A private view is its owner's alone and stays behind.
     inc.views
@@ -441,6 +490,8 @@ async function readProjectSnapshot(projectId: number, inc: Include): Promise<Pro
       ...tpl,
       labelIds: templateLabels.filter((row) => row.templateId === id).map((row) => row.labelId),
     })),
+    milestones,
+    modules,
     views,
     dashboards,
     actions,
@@ -475,6 +526,8 @@ async function applyProjectSnapshot(
     type: new Map(),
     field: new Map(),
     option: new Map(),
+    milestone: new Map(),
+    module: new Map(),
     fieldType: new Map(snapshot.customFields.map((field) => [field.id, field.fieldType])),
   };
   const mapped = (map: Map<number, number>, id: number | null) =>
@@ -546,6 +599,35 @@ async function applyProjectSnapshot(
         .insert(issueTemplateLabel)
         .values(newLabelIds.map((labelId) => ({ templateId: created.id, labelId })));
     }
+  }
+
+  for (const { id, ...row } of snapshot.milestones) {
+    const [created] = await tx
+      .insert(milestone)
+      .values({ ...row, projectId })
+      .returning({ id: milestone.id });
+    maps.milestone.set(id, created.id);
+  }
+
+  // A lead stays only while they are a member of the new project.
+  const members = new Set(
+    (
+      await tx
+        .select({ userId: projectMember.userId })
+        .from(projectMember)
+        .where(eq(projectMember.projectId, projectId))
+    ).map((row) => row.userId),
+  );
+  for (const { id, leadUserId, ...row } of snapshot.modules) {
+    const [created] = await tx
+      .insert(projectModule)
+      .values({
+        ...row,
+        projectId,
+        leadUserId: leadUserId && members.has(leadUserId) ? leadUserId : null,
+      })
+      .returning({ id: projectModule.id });
+    maps.module.set(id, created.id);
   }
 
   const refs = copyReferences(maps);

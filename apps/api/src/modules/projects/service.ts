@@ -75,6 +75,8 @@ export interface ProjectRow {
   documentsEnabled: boolean;
   notesEnabled: boolean;
   cyclesEnabled: boolean;
+  milestonesEnabled: boolean;
+  modulesEnabled: boolean;
   subtasksEnabled: boolean;
   checklistsEnabled: boolean;
   issueStatsEnabled: boolean;
@@ -97,6 +99,8 @@ export interface ProjectFeatures {
   documents: boolean;
   notes: boolean;
   cycles: boolean;
+  milestones: boolean;
+  modules: boolean;
   subtasks: boolean;
   checklists: boolean;
   issueStats: boolean;
@@ -154,6 +158,8 @@ export async function mapProject(row: ProjectWithTeam): Promise<ProjectRow> {
     documentsEnabled: on('documents', row.documentsEnabled),
     notesEnabled: on('notes', row.notesEnabled),
     cyclesEnabled: on('cycles', row.cyclesEnabled),
+    milestonesEnabled: on('milestones', row.milestonesEnabled),
+    modulesEnabled: on('modules', row.modulesEnabled),
     subtasksEnabled: on('subtasks', row.subtasksEnabled),
     checklistsEnabled: on('checklists', row.checklistsEnabled),
     issueStatsEnabled: on('issueStats', row.issueStatsEnabled),
@@ -644,6 +650,8 @@ export function projectFeatures(
     documents: row.documentsEnabled,
     notes: row.notesEnabled,
     cycles: row.cyclesEnabled,
+    milestones: row.milestonesEnabled,
+    modules: row.modulesEnabled,
     subtasks: row.subtasksEnabled,
     checklists: row.checklistsEnabled,
     issueStats: row.issueStatsEnabled,
@@ -667,6 +675,8 @@ export async function setProjectFeatures(
   if (patch.documents !== undefined) values.documentsEnabled = patch.documents;
   if (patch.notes !== undefined) values.notesEnabled = patch.notes;
   if (patch.cycles !== undefined) values.cyclesEnabled = patch.cycles;
+  if (patch.milestones !== undefined) values.milestonesEnabled = patch.milestones;
+  if (patch.modules !== undefined) values.modulesEnabled = patch.modules;
   if (patch.subtasks !== undefined) values.subtasksEnabled = patch.subtasks;
   if (patch.checklists !== undefined) values.checklistsEnabled = patch.checklists;
   if (patch.issueStats !== undefined) values.issueStatsEnabled = patch.issueStats;

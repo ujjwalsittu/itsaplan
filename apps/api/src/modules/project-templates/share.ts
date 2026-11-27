@@ -20,7 +20,7 @@ import {
 // A template copied out of one workspace to be imported into another, on this instance or
 // another one. Its parts are numbered 1, 2, 3 in each kind, so the ids of the rows they
 // were read from stay behind. So do the people, the initiatives and the cycles a project
-// names: the project made from it has none of them. It carries no section an extension
+// names, a module's lead among the people: the project made from it has none of them. It carries no section an extension
 // adds either, since nothing here checks what such a section holds.
 export type SharedProjectTemplate = typeof SharedProjectTemplateSchema.static;
 type SharedSnapshot = SharedProjectTemplate['snapshot'];
@@ -36,6 +36,8 @@ const KIND_NAMES: Record<Kind, string> = {
   label: 'label',
   field: 'field',
   option: 'field option',
+  milestone: 'milestone',
+  module: 'module',
 };
 
 // An option's id is unique among the options of every field.
@@ -48,6 +50,8 @@ function partIds(snapshot: SharedSnapshot): Record<Kind, number[]> {
     label: ids(snapshot.labels),
     field: ids(snapshot.customFields),
     option: ids(snapshot.customFields.flatMap((field) => field.options)),
+    milestone: ids(snapshot.milestones ?? []),
+    module: ids(snapshot.modules ?? []),
   };
 }
 
@@ -62,11 +66,7 @@ function relink(
   const fieldTypes = new Map(snapshot.customFields.map((field) => [field.id, field.fieldType]));
   const refs: References = {
     map: (kind, id) =>
-      kind === 'person' ||
-      kind === 'initiative' ||
-      kind === 'cycle' ||
-      kind === 'milestone' ||
-      kind === 'module'
+      kind === 'person' || kind === 'initiative' || kind === 'cycle'
         ? undefined
         : resolve(kind, id as number),
     fieldType: (id) => fieldTypes.get(id),
@@ -90,6 +90,8 @@ function relink(
       issueTypeId: ref('type', field.issueTypeId),
       options: field.options.map((option) => ({ ...option, id: own('option', option.id) })),
     })),
+    milestones: snapshot.milestones?.map((row) => ({ ...row, id: own('milestone', row.id) })),
+    modules: snapshot.modules?.map((row) => ({ ...row, id: own('module', row.id) })),
     issueTemplates: snapshot.issueTemplates.map((tpl) => ({
       ...tpl,
       typeId: ref('type', tpl.typeId),
@@ -125,6 +127,7 @@ export function sharedTemplate(row: typeof projectTemplate.$inferSelect): Shared
   // Read back as readProjectSnapshot wrote it, which the shared schema describes.
   const read = {
     ...snapshot,
+    modules: snapshot.modules.map(({ leadUserId: _, ...row }) => row),
     settings: settings.filter((setting) => SHARED_SETTING_KEYS.has(setting.key)),
   } as SharedSnapshot;
   // A part's number is its place in its kind.
@@ -168,6 +171,15 @@ function importedSnapshot(template: SharedProjectTemplate): ProjectSnapshot {
     'Label names',
   );
   assertUnique(
+    (snapshot.modules ?? []).map((row) => row.name),
+    'Module names',
+  );
+  for (const row of snapshot.modules ?? []) {
+    if (row.startDate && row.targetDate && row.targetDate < row.startDate) {
+      throw new HttpError(400, 'A module cannot be due before it starts');
+    }
+  }
+  assertUnique(
     snapshot.issueTemplates.map((tpl) => tpl.name),
     'Issue template names',
   );
@@ -200,6 +212,9 @@ function importedSnapshot(template: SharedProjectTemplate): ProjectSnapshot {
   });
   return {
     ...relinked,
+    flags: { milestonesEnabled: true, modulesEnabled: true, ...relinked.flags },
+    milestones: relinked.milestones ?? [],
+    modules: (relinked.modules ?? []).map((row) => ({ ...row, leadUserId: null })),
     // A template exported before epics existed has no isEpic.
     issueTypes: relinked.issueTypes.map((type) => ({ ...type, isEpic: type.isEpic ?? false })),
     sections: {},

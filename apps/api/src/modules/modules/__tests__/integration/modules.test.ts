@@ -34,6 +34,25 @@ function day(offset: number): string {
 describe('modules', () => {
   beforeEach(resetDb);
 
+  it('searches the list by title, case-insensitively, and keeps the % literal', async () => {
+    const { api } = await setup();
+    for (const title of ['Beta launch', 'Alpha', '100% done', 'beta fix'])
+      await modules(api).post({ name: title });
+
+    const beta = await modules(api).get({ query: { search: 'BETA' } });
+    expect(beta.data!.map((m) => m.name)).toEqual(['Beta launch', 'beta fix']);
+    const literal = await modules(api).get({ query: { search: '%' } });
+    expect(literal.data!.map((m) => m.name)).toEqual(['100% done']);
+    expect((await modules(api).get({ query: { search: '  ' } })).data).toHaveLength(4);
+  });
+
+  it('caps a search at 20 results', async () => {
+    const { api } = await setup();
+    for (let i = 0; i < 22; i++) await modules(api).post({ name: `Step ${i}` });
+    expect((await modules(api).get({ query: { search: 'step' } })).data).toHaveLength(20);
+    expect((await modules(api).get()).data).toHaveLength(22);
+  });
+
   it('creates, lists in position order, gets, updates and deletes a module', async () => {
     const { api, owner } = await setup();
     const first = await modules(api).post({

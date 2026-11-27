@@ -107,7 +107,12 @@ export function requireWorkspaceTemplate(
 
 // What a template holds: the project sections and the estimates its flags turn on, and what
 // each extension section holds.
-export interface ProjectTemplateContents extends Omit<ProjectSnapshot, 'flags' | 'sections'> {
+export interface ProjectTemplateContents extends Omit<
+  ProjectSnapshot,
+  'flags' | 'sections' | 'modules'
+> {
+  // A module's lead is a person of the source project, so it is left out.
+  modules: Omit<ProjectSnapshot['modules'][number], 'leadUserId'>[];
   features: ProjectFeatures;
   estimates: EstimateSettings;
   sections: { key: string; items: string[] }[];
@@ -116,9 +121,10 @@ export interface ProjectTemplateContents extends Omit<ProjectSnapshot, 'flags' |
 export type ProjectTemplateDetail = ProjectTemplate & ProjectTemplateContents;
 
 export function templateContents(snapshot: ProjectSnapshot): ProjectTemplateContents {
-  const { flags, sections, ...parts } = snapshot;
+  const { flags, sections, modules, ...parts } = snapshot;
   return {
     ...parts,
+    modules: modules.map(({ leadUserId: _, ...row }) => row),
     features: projectFeatures(flags),
     estimates: {
       points: flags.pointsEstimateEnabled,
