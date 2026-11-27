@@ -486,7 +486,7 @@ describe('share', () => {
           .issues({ issueId })
           .patch({ assigneeUserId: ownerId, labelIds: [label.data!.id] });
         const view = await asOwner.projects({ projectKey: 'MKT' }).views.post({ name: 'Board' });
-        return { asOwner, viewId: view.data!.id, issueId };
+        return { asOwner, ownerId, viewId: view.data!.id, issueId };
       }
 
       it('hides the people, labels and activity by default', async () => {
@@ -507,6 +507,19 @@ describe('share', () => {
         const opened = await api.share.view({ token }).issues({ issueId }).get();
         expect(opened.data.issue).toMatchObject({ assigneeUserId: null, labelIds: [] });
         expect(opened.data.feed).toEqual([]);
+      });
+
+      it('never says who an issue waits on, even on an extended link', async () => {
+        const { asOwner, ownerId, viewId, issueId } = await withAssignedIssue();
+        await asOwner
+          .issues({ issueId })
+          .waiting.put({ waitingOnUserId: ownerId, waitingOnText: 'Legal review' });
+        const token = (await asOwner.views({ viewId }).share.post({ extended: true })).data!.token;
+
+        const shared = await api.share.view({ token }).get();
+        expect(shared.data.issues[0].waiting).toBeNull();
+        const opened = await api.share.view({ token }).issues({ issueId }).get();
+        expect(opened.data.issue).not.toHaveProperty('waiting');
       });
 
       it('exposes them when the link is extended, keeping the same token', async () => {
