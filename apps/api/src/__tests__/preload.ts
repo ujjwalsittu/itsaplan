@@ -43,10 +43,12 @@ if (worker) {
 // test file imports the app. The test answers below replace what the edition sets.
 await import('../edition/app');
 
-// The core's tests assume the core's SCIM. The edition's own tests turn
+// The core's tests assume the core's SCIM and integrations. The edition's own tests turn
 // theirs on.
 const { setWorkspaceScim } = await import('@repo/auth');
+const { setExtraIntegrations } = await import('@repo/agent-tools');
 setWorkspaceScim(false);
+setExtraIntegrations();
 
 // Saving a credential asks its service whether it accepts it. The tests' secrets are made
 // up and the suite does not reach the internet, so every check answers "unknown". Imported
