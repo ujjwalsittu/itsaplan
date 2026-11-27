@@ -1,7 +1,6 @@
 import { aiAgent, db, issue, issueWaiting, projectMember, user } from '@repo/db';
 import { and, eq, isNull, notExists } from 'drizzle-orm';
-import { HttpError } from '#shared/lib';
-import { iso } from '#shared/lib';
+import { HttpError, iso } from '#shared/lib';
 
 export interface WaitingDto {
   id: number;

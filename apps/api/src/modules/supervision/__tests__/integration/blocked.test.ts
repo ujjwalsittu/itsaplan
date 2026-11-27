@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
-import { db, issue, issueActivity, issueLink } from '@repo/db';
+import { db, issue, issueActivity, issueLink, user as userTable } from '@repo/db';
 import { eq } from 'drizzle-orm';
 import { authedApi, type Api, createProject } from '#tests/helpers/app';
 import { signUpTestUser } from '#tests/helpers/auth';
@@ -90,6 +90,42 @@ describe('blocked issues', () => {
     expect(rows).toHaveLength(1);
     expect(rows[0].reasons[0]).toMatchObject({ kind: 'blocked_by', detail: '', hidden: true });
     expect(JSON.stringify(rows)).not.toContain('Secret plan');
+  });
+
+  it('hides a readable blocker outside the project an agent run is bound to', async () => {
+    const { api, owner, make } = await setup();
+    const blocker = await make('Other project work', 'started', 'OPS');
+    const held = await make('Held', 'unstarted');
+    await db
+      .insert(issueLink)
+      .values({ sourceIssueId: blocker.id, targetIssueId: held.id, kind: 'blocks' });
+    const bound = authedApi(owner.cookie, { 'x-agent-project': String(held.projectId) });
+
+    const rows = await blocked(bound);
+    expect(rows).toHaveLength(1);
+    expect(rows[0].reasons[0]).toMatchObject({ kind: 'blocked_by', detail: '', hidden: true });
+    expect((await blocked(api))[0].reasons[0].detail).toContain('Other project work');
+  });
+
+  it('names a removed person when the awaited user was deleted', async () => {
+    const { api, make } = await setup();
+    const member = await signUpTestUser();
+    const invite = await api
+      .projects({ projectKey: 'MKT' })
+      .invites.post({ email: member.email, role: 'member' });
+    await authedApi(member.cookie).invites({ token: invite.data!.token }).accept.post();
+    const task = await make('Task');
+    await api.issues({ issueId: task.id }).waiting.put({ waitingOnUserId: member.userId });
+    await db.delete(userTable).where(eq(userTable.id, member.userId));
+
+    expect((await blocked(api))[0].reasons[0]).toMatchObject({
+      kind: 'waiting_on',
+      detail: 'a removed person',
+    });
+    expect((await api.issues({ issueId: task.id }).waiting.get()).data).toMatchObject({
+      waitingOnUserId: null,
+      waitingOnName: null,
+    });
   });
 
   it('leaves out issues of projects the caller cannot read', async () => {

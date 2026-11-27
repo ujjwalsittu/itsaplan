@@ -10,7 +10,6 @@ import {
 } from '@repo/db';
 import { and, eq, inArray, isNull, notInArray, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
-import { readableProjectIds } from '#shared/access';
 import { iso } from '#shared/lib';
 import { issueRefs, type SupervisionIssueRef } from './service';
 
@@ -28,9 +27,9 @@ export interface BlockedRow {
   reasons: BlockedReason[];
 }
 
-// The open issues of the projects that are held up: by an unfinished blocker, by a
+// The open issues of the given readable projects that are held up: by an unfinished blocker, by a
 // person or thing they wait on, or by no activity for STALE_DAYS while in progress.
-export async function blockedIssues(userId: string, projectIds: number[]): Promise<BlockedRow[]> {
+export async function blockedIssues(projectIds: number[]): Promise<BlockedRow[]> {
   if (projectIds.length === 0) return [];
   const open = and(
     inArray(issue.projectId, projectIds),
@@ -44,7 +43,7 @@ export async function blockedIssues(userId: string, projectIds: number[]): Promi
   const blocker = alias(issue, 'blocker');
   const blockerColumn = alias(projectColumn, 'blocker_column');
   const blockerProject = alias(project, 'blocker_project');
-  const readable = new Set(await readableProjectIds(userId, [['work_items', 'read']]));
+  const readable = new Set(projectIds);
   const blockers = await db
     .select({
       issueId: issue.id,
@@ -91,7 +90,11 @@ export async function blockedIssues(userId: string, projectIds: number[]): Promi
     .leftJoin(user, eq(user.id, issueWaiting.waitingOnUserId))
     .where(and(open, isNull(issueWaiting.resolvedAt)));
   for (const w of waits)
-    add(w.issueId, { kind: 'waiting_on', detail: w.name ?? w.text, since: iso(w.since) });
+    add(w.issueId, {
+      kind: 'waiting_on',
+      detail: w.name ?? (w.text || 'a removed person'),
+      since: iso(w.since),
+    });
 
   const lastActivity = sql<Date>`coalesce(max(${issueActivity.createdAt}), ${issue.createdAt})`;
   const stale = await db

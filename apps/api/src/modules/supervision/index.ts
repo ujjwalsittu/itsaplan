@@ -78,14 +78,12 @@ export const supervisionRoutes = new Elysia({
   .get(
     '/blocked',
     async ({ user, request }) => {
-      const ids = await readableProjectIds(requireUser(user).id, [['work_items', 'read']], {
+      const userId = requireUser(user).id;
+      const ids = await readableProjectIds(userId, [['work_items', 'read']], {
         mcpOnly: isMcpRequest(request.headers),
       });
       const bound = boundProjectId(request.headers);
-      return blockedIssues(
-        requireUser(user).id,
-        ids.filter((id) => bound == null || id === bound),
-      );
+      return blockedIssues(ids.filter((id) => bound == null || id === bound));
     },
     {
       response: { 200: t.Array(BlockedRowResponse), ...errors(400, 401) },
