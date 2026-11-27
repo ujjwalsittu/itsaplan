@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import type { Milestone } from '@/lib/api/endpoints/milestones';
 import { milestonesPath } from '@/utils/paths';
 import ProgressBar from '@/components/common/ProgressBar';
+import ProjectHealthBadge from '@/components/common/ProjectHealthBadge';
 import MilestoneActions from './MilestoneActions';
 import MilestoneStatus from './MilestoneStatus';
 import MilestoneTargetDate from './MilestoneTargetDate';
@@ -26,6 +27,7 @@ export default function MilestoneHeader({
           {milestone.title}
         </span>
         <MilestoneStatus status={milestone.status} />
+        {milestone.health && <ProjectHealthBadge health={milestone.health} />}
         <span className="text-xs text-muted-foreground">
           <MilestoneTargetDate targetDate={milestone.targetDate} />
         </span>

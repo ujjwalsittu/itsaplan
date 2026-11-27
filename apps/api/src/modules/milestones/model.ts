@@ -4,7 +4,8 @@ import { isoDate } from '#shared/schemas';
 export const milestoneParams = t.Object({ milestoneId: t.Numeric() });
 
 // MilestoneRow from the service. status follows from the progress counts and the
-// target date against today; progress is derived issue counts.
+// target date against today; progress is derived issue counts; health compares the
+// progress with the time since creation (null when there is nothing to judge).
 export const MilestoneResponse = t.Object({
   id: t.Number(),
   projectId: t.Number(),
@@ -13,6 +14,9 @@ export const MilestoneResponse = t.Object({
   targetDate: t.Nullable(t.String()),
   position: t.Number(),
   status: t.Union([t.Literal('upcoming'), t.Literal('overdue'), t.Literal('completed')]),
+  health: t.Nullable(
+    t.Union([t.Literal('on_track'), t.Literal('at_risk'), t.Literal('off_track')]),
+  ),
   createdAt: t.String(),
   updatedAt: t.String(),
   progress: t.Object({ completed: t.Number(), canceled: t.Number(), total: t.Number() }),

@@ -1,6 +1,7 @@
 import { db, issue, milestone, project, projectColumn, team } from '@repo/db';
 import { asc, eq, inArray, sql, type SQL } from 'drizzle-orm';
 import { iso, num } from '#shared/lib';
+import { computeHealth, type Health } from '#modules/initiatives/health';
 import { projectRefSql } from '#modules/teams/ref';
 import { progressColumns, toProgress, type Progress } from '#shared/progress';
 
@@ -18,6 +19,7 @@ export interface MilestoneRow {
   targetDate: string | null;
   position: number;
   status: MilestoneStatus;
+  health: Health | null;
   createdAt: string;
   updatedAt: string;
   progress: Progress;
@@ -40,6 +42,12 @@ function toMilestone(row: typeof milestone.$inferSelect, progress: Progress): Mi
     targetDate: row.targetDate,
     position: num(row.position),
     status: milestoneStatus(row.targetDate, progress),
+    health: computeHealth({
+      ...progress,
+      startDate: iso(row.createdAt).slice(0, 10),
+      targetDate: row.targetDate,
+      createdAt: iso(row.createdAt),
+    }),
     createdAt: iso(row.createdAt),
     updatedAt: iso(row.updatedAt),
     progress,

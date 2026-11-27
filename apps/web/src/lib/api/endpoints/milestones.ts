@@ -1,7 +1,9 @@
 import { request } from '@/lib/api/core/client';
+import type { InitiativeHealth } from '@/lib/api/endpoints/initiatives';
 
 // A dated checkpoint of a project. status follows from the progress counts and the
-// target date against today; progress follows from the linked issues' states.
+// target date against today; progress follows from the linked issues' states; health
+// compares the progress with the time since creation.
 export type MilestoneStatus = 'upcoming' | 'overdue' | 'completed';
 
 export interface MilestoneProgress {
@@ -18,6 +20,7 @@ export interface Milestone {
   targetDate: string | null;
   position: number;
   status: MilestoneStatus;
+  health: InitiativeHealth | null;
   createdAt: string;
   updatedAt: string;
   progress: MilestoneProgress;

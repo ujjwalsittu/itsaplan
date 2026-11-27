@@ -149,6 +149,23 @@ describe('milestones', () => {
     expect((await api.milestones({ milestoneId: m.id }).get()).data!.status).toBe('overdue');
   });
 
+  it('health compares progress with the time since the milestone was created', async () => {
+    const { api, todoId, doneId } = await setup();
+    const empty = (await milestones(api).post({ title: 'Empty', targetDate: day(30) })).data!;
+    expect(empty.health).toBeNull();
+
+    const fine = (await milestones(api).post({ title: 'Fine', targetDate: day(30) })).data!;
+    await createIssue(api, doneId, { milestoneId: fine.id });
+    await createIssue(api, todoId, { milestoneId: fine.id });
+    expect((await api.milestones({ milestoneId: fine.id }).get()).data!.health).toBe('on_track');
+
+    const late = (await milestones(api).post({ title: 'Late', targetDate: day(-1) })).data!;
+    await createIssue(api, todoId, { milestoneId: late.id });
+    const listed = (await milestones(api).get()).data!;
+    expect(listed.find((m) => m.id === late.id)!.health).toBe('off_track');
+    expect(listed.find((m) => m.id === late.id)!.status).toBe('overdue');
+  });
+
   it('deleting a milestone keeps its issues', async () => {
     const { api, todoId } = await setup();
     const m = (await milestones(api).post({ title: 'Alpha' })).data!;
