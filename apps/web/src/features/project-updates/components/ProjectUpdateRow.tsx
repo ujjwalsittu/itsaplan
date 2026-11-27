@@ -1,6 +1,6 @@
 import { useTranslations } from 'next-intl';
 import type { ProjectUpdate } from '@/lib/api/endpoints/supervision';
-import Markdown from '@/components/common/Markdown';
+import MarkdownEditor from '@/components/common/editor/MarkdownEditor';
 import ProjectHealthBadge from '@/components/common/ProjectHealthBadge';
 import { formatDateTime } from '@/utils/dates';
 
@@ -17,7 +17,8 @@ export default function ProjectUpdateRow({ update }: { update: ProjectUpdate }) 
       </div>
       {update.body && (
         <div className="mt-2 text-sm" dir="auto">
-          <Markdown>{update.body}</Markdown>
+          {/* Rendered like a comment: a person's note gets none of the agent answer's cards. */}
+          <MarkdownEditor defaultValue={update.body} editable={false} />
         </div>
       )}
     </article>
