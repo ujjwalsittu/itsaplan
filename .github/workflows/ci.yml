@@ -99,7 +99,7 @@ jobs:
       # --abort-on-container-exit, which would tear the stack down the moment the
       # one-shot rustfs-test-init exits, before api-test starts.
       - name: Run the compose test gate
-        run: docker compose -f docker-compose.test.yml run --rm api-test
+        run: docker compose -f docker-compose.test.yml -f docker-compose.test.edition.yml run --rm api-test
 
       - name: Tear down
         if: always()
