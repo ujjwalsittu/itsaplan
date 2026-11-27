@@ -4,7 +4,7 @@ import { commentPath, documentPath, issuePath, updatesPath } from '@/utils/paths
 
 type EventMessages = ReturnType<typeof useTranslations<'inbox.event'>>;
 
-// What a notification is about: the project of an update, the document, or the issue by its identifier and title.
+// What a notification is about: its project, document, or issue.
 export function notificationSubject(n: Notification, untitled: string): string {
   if (n.type === 'project_update') return n.projectName;
   return n.documentId != null
@@ -22,8 +22,7 @@ export function notificationEventText(n: Notification, te: EventMessages): strin
     : te('stateChangedPlain', { who });
 }
 
-// Where a notification leads: the updates page, its document, its comment, or its issue. `ref` is the
-// project's "<teamRef>.<key>", which the notification row does not carry.
+// Where a notification leads. `ref` is the project's "<teamRef>.<key>", which the row lacks.
 export function notificationPath(n: Notification, ref: string): string | null {
   if (n.type === 'project_update') return updatesPath(ref);
   if (n.documentId != null) return documentPath(ref, n.documentId);

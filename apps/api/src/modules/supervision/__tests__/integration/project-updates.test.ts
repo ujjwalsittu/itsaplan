@@ -154,6 +154,17 @@ describe('project update edit and delete', () => {
     );
   });
 
+  it('refuses to edit or delete an update of an archived project', async () => {
+    const { api } = await setup();
+    const update = (await post(api, { health: 'on_track' })).data!;
+    const p = (await api.projects.get()).data!.find((x) => x.key === 'MKT')!;
+    await api.teams({ teamId: p.teamId }).projects({ projectId: p.id }).archive.post();
+    expect(
+      (await api['project-updates']({ updateId: update.id }).patch({ body: 'x' })).status,
+    ).toBe(403);
+    expect((await api['project-updates']({ updateId: update.id }).delete()).status).toBe(403);
+  });
+
   it('moves the board revision on post, edit and delete', async () => {
     const { api } = await setup();
     const empty = await board(api);

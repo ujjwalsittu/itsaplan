@@ -7,9 +7,8 @@ import IssueDetailContent from '@/features/issue/components/detail/IssueDetailCo
 import InboxDetailHeader from './InboxDetailHeader';
 import InboxProjectUpdate from './InboxProjectUpdate';
 
-// The issue, the document or the project update of the selected notification. On a narrow screen it takes
-// the whole inbox and returns to the list through the back button; on a wide one it is
-// the right pane next to the list. A document comment notification opens its thread.
+// The issue, document or project update of the selected notification: the whole inbox on a
+// narrow screen, the right pane on a wide one.
 export default function InboxDetail({
   project,
   notification,

@@ -23,5 +23,6 @@
   "delete": "Delete update",
   "deleteTitle": "Delete this update?",
   "deleteConfirmation": "The update is permanently deleted.",
-  "deleted": "Update deleted"
+  "deleted": "Update deleted",
+  "openOnUpdatesPage": "Open it on the Updates page"
 }

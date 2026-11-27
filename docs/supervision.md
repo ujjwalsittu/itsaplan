@@ -76,9 +76,10 @@ edit work items post them from the project's Updates page. The newest update set
 health.
 
 The author, or an owner of the project or its team, can edit or delete an update. A new update
-goes to the project's other members as an inbox notification of type `project_update`. It is
-off by default for email, Telegram, Slack and push, and an edit notifies nobody. Webhooks
-get `project_update.created`, `.updated` and `.deleted`, with ids and health only.
+goes to the project's other members as an inbox notification of type `project_update`. The inbox
+notification is always on; email, Telegram, Slack and push are off by default. An edit
+notifies nobody. Webhooks get `project_update.created`, `.updated` and `.deleted`, with ids and
+health only.
 
 Predicted finish is the projected date of the burn-up forecast over the last 90 days with a
 4-week window, the same date the dashboard Burnup widget shows by default. With nothing closed in
