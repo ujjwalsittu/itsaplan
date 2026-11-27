@@ -14,7 +14,7 @@ export type ThemePreference = 'light' | 'dark' | 'system';
 
 export type IssueOpenMode = 'panel' | 'page';
 
-export type StartPage = 'inbox' | 'dashboard' | 'work-items' | 'initiatives';
+export type StartPage = 'inbox' | 'dashboard' | 'work-items' | 'initiatives' | 'brief';
 
 export type AgentRunsView = 'full' | 'compact';
 
@@ -35,6 +35,8 @@ export interface AccountPreferences {
   issueOpenMode: IssueOpenMode;
   startPage: StartPage;
   showChatByDefault: boolean;
+  // The internal agent that writes the Brief summary, or null for no summary.
+  briefSummaryAgentId: number | null;
   // Where a run opens in the side panel: beside the list or in place of it.
   agentRunsView: AgentRunsView;
   // How the status stats section of an issue starts out, and the shape its activity

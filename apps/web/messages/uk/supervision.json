@@ -33,6 +33,7 @@
       "open": "Open",
       "answered": "Answered",
       "withdrawn": "Withdrawn"
-    }
+    },
+    "answered": "Decision answered"
   }
 }

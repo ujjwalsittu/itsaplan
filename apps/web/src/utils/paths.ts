@@ -76,6 +76,9 @@ export const issuePath = (ref: string, sequenceNumber: number) => {
   return `/${encodeURIComponent(teamRef)}/issue/${encodeURIComponent(key)}-${sequenceNumber}`;
 };
 
+// An issue by its id alone: the page resolves the team and key (see app/issue/[issueId]).
+export const issueByIdPath = (issueId: number) => `/issue/${issueId}`;
+
 export const commentPath = (ref: string, sequenceNumber: number, commentId: number) =>
   `${issuePath(ref, sequenceNumber)}#comment-${commentId}`;
 
@@ -144,10 +147,15 @@ export const modulePath = (ref: string, moduleId: number) => `${modulesPath(ref)
 
 export const epicsPath = (ref: string) => `${projectPath(ref)}/epics`;
 
+export const briefPath = () => '/brief';
+
 // Where the app root sends the user, from their start page preference. The section
-// opens in the project they were last in (see app/page.tsx).
+// opens in the project they were last in (see app/page.tsx), except the Brief, which
+// belongs to no project.
 export const startPagePath = (ref: string, startPage: StartPage) => {
   switch (startPage) {
+    case 'brief':
+      return briefPath();
     case 'inbox':
       return inboxPath(ref);
     case 'dashboard':

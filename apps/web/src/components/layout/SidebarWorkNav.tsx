@@ -4,6 +4,7 @@ import { useShellRoute } from '@/hooks/useShellRoute';
 import { useTranslations } from 'next-intl';
 import {
   BookOpenText,
+  Newspaper,
   Inbox,
   Boxes,
   Flag,
@@ -15,6 +16,7 @@ import {
   Target,
 } from 'lucide-react';
 import {
+  briefPath,
   cyclesPath,
   dashboardsPath,
   documentsPath,
@@ -129,6 +131,13 @@ export default function SidebarWorkNav({
     <SidebarGroup>
       <SidebarGroupContent>
         <SidebarMenu>
+          <SidebarNavItem
+            href={briefPath()}
+            icon={Newspaper}
+            label={t('brief')}
+            active={pathname === briefPath()}
+            disabled={false}
+          />
           <SidebarNavItem
             href={projectKey ? inboxPath(projectKey) : '#'}
             icon={Inbox}

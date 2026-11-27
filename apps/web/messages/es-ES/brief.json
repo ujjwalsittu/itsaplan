@@ -1,0 +1,40 @@
+{
+  "title": "Brief",
+  "description": "What changed since you last looked and what needs you.",
+  "loading": "Loading…",
+  "loadFailed": "The Brief could not be loaded.",
+  "markAllSeen": "Mark all as seen",
+  "markedSeen": "Marked as seen",
+  "summaryFrom": "From {team}'s projects",
+  "milestonesDue": "Milestones due",
+  "milestoneOpen": "{open} of {total} open",
+  "milestoneMine": "{count} yours",
+  "needsMe": "Needs me",
+  "needsMeEmpty": "Nothing needs you right now.",
+  "blocked": "Blocked",
+  "blockedEmpty": "Nothing is blocked.",
+  "done": "Done since you last looked",
+  "doneEmpty": "Nothing was finished since you last looked.",
+  "projects": "Projects",
+  "predictedFinish": "Predicted finish {date}",
+  "why": {
+    "decision": "Decision",
+    "mentioned": "Mentioned",
+    "assigned": "Assigned"
+  },
+  "overdue": "Overdue since {date}",
+  "due": "Due {date}",
+  "blockedKind": {
+    "blocked_by": "Blocked by",
+    "waiting_on": "Waiting on",
+    "stale": "No movement"
+  },
+  "privateIssue": "a private issue",
+  "by": "by {name}",
+  "agent": "Agent",
+  "health": {
+    "on_track": "On track",
+    "at_risk": "At risk",
+    "off_track": "Off track"
+  }
+}

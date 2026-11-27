@@ -4,6 +4,7 @@ import aiChat from '../../messages/en/aiChat.json';
 import apiKeys from '../../messages/en/apiKeys.json';
 import auth from '../../messages/en/auth.json';
 import common from '../../messages/en/common.json';
+import brief from '../../messages/en/brief.json';
 import cycles from '../../messages/en/cycles.json';
 import dashboards from '../../messages/en/dashboards.json';
 import display from '../../messages/en/display.json';
@@ -68,6 +69,7 @@ const coreMessages = {
   members,
   milestones,
   supervision,
+  brief,
   modules,
   epics,
   cycles,

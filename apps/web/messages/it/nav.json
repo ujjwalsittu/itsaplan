@@ -80,5 +80,6 @@
     "unhide": "Mostra nei miei progetti",
     "noHiddenProjects": "Nessun progetto nascosto",
     "hiddenTag": "Nascosto"
-  }
+  },
+  "brief": "Brief"
 }

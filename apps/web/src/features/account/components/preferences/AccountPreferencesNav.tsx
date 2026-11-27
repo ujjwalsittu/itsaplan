@@ -1,6 +1,6 @@
 'use client';
 
-import { Bot, Clock, Compass, Keyboard, ListChecks, Palette } from 'lucide-react';
+import { Bot, Clock, Newspaper, Compass, Keyboard, ListChecks, Palette } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { SectionNav, type SectionNavItem } from '@/components/common/page/SectionNav';
 import { useSectionScrollSpy } from '@/hooks/useSectionScrollSpy';
@@ -11,6 +11,7 @@ const SECTIONS = [
   { id: 'appearance', labelKey: 'appearance', icon: Palette },
   { id: 'date-and-time', labelKey: 'dateAndTime', icon: Clock },
   { id: 'navigation', labelKey: 'navigation', icon: Compass },
+  { id: 'brief', labelKey: 'brief', icon: Newspaper },
   { id: 'issue-settings', labelKey: 'issueSettings', icon: ListChecks },
   { id: 'ai-chat', labelKey: 'aiChat', icon: Bot },
   { id: 'shortcuts', labelKey: 'shortcuts', icon: Keyboard },

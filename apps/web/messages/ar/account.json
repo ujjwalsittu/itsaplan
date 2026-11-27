@@ -102,7 +102,8 @@
       "issueSettingsDescription": "الإعدادات الافتراضية لكل مهمة تفتحها. تغييرها في مهمة مفتوحة لا يغيّر هذه الإعدادات.",
       "aiChat": "المحادثة وتشغيلات الوكلاء",
       "shortcuts": "اختصارات لوحة المفاتيح",
-      "shortcutsDescription": "يعيد زر إعادة التعيين الاختصار إلى قيمته الافتراضية."
+      "shortcutsDescription": "يعيد زر إعادة التعيين الاختصار إلى قيمته الافتراضية.",
+      "brief": "Brief"
     },
     "theme": "المظهر",
     "themeDescription": "مطابقة النظام بتمشي على إعداد نظام التشغيل اللي عندك.",
@@ -160,7 +161,8 @@
       "work-items": "عناصر العمل",
       "inbox": "صندوق الوارد",
       "dashboard": "لوحات المعلومات",
-      "initiatives": "المبادرات"
+      "initiatives": "المبادرات",
+      "brief": "Brief"
     },
     "showStats": "توسيع الإحصاءات",
     "statsView": "إظهار الإحصاءات كـ",
@@ -182,7 +184,10 @@
     "agentRunsViewOptions": {
       "full": "كامل",
       "compact": "مضغوط"
-    }
+    },
+    "briefSummary": "Brief summary",
+    "briefSummaryDescription": "An agent you can chat with writes a short summary on top of the Brief. Its model reads the titles in your Brief.",
+    "briefSummaryOff": "Off"
   },
   "notifications": {
     "label": "الإشعارات",

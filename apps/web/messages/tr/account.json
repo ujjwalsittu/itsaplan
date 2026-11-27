@@ -102,7 +102,8 @@
       "issueSettingsDescription": "Açtığınız her iş için varsayılanlar. Bunları açık bir işte değiştirmek bu tercihleri değiştirmez.",
       "aiChat": "Sohbet ve ajan çalıştırmaları",
       "shortcuts": "Klavye kısayolları",
-      "shortcutsDescription": "Sıfırlama düğmesi kısayolu varsayılanına döndürür."
+      "shortcutsDescription": "Sıfırlama düğmesi kısayolu varsayılanına döndürür.",
+      "brief": "Brief"
     },
     "theme": "Tema",
     "themeDescription": "Sistemle eşle seçeneği işletim sistemi temanızı takip eder.",
@@ -160,7 +161,8 @@
       "work-items": "İş maddeleri",
       "inbox": "Gelen Kutusu",
       "dashboard": "Panolar",
-      "initiatives": "Girişimler"
+      "initiatives": "Girişimler",
+      "brief": "Brief"
     },
     "showStats": "İstatistikleri genişlet",
     "statsView": "İstatistikleri şöyle göster:",
@@ -182,7 +184,10 @@
     "agentRunsViewOptions": {
       "full": "Tam",
       "compact": "Kompakt"
-    }
+    },
+    "briefSummary": "Brief summary",
+    "briefSummaryDescription": "An agent you can chat with writes a short summary on top of the Brief. Its model reads the titles in your Brief.",
+    "briefSummaryOff": "Off"
   },
   "notifications": {
     "label": "Bildirimler",

@@ -25,13 +25,14 @@ import AccountPreferencesSection from './components/preferences/AccountPreferenc
 import AccountPreferencesTimezone from './components/preferences/AccountPreferencesTimezone';
 import AccountPreferencesColorTheme from './components/preferences/AccountPreferencesColorTheme';
 import AccountHotkeys from './components/preferences/AccountHotkeys';
+import AccountBriefSummaryAgent from './components/preferences/AccountBriefSummaryAgent';
 import AccountPreferencesNav from './components/preferences/AccountPreferencesNav';
 
 const ISSUE_OPEN_MODES: IssueOpenMode[] = ['panel', 'page'];
 const AGENT_RUNS_VIEWS: AgentRunsView[] = ['full', 'compact'];
 const ISSUE_STATS_VIEWS: IssueStatsView[] = ['compact', 'timeline'];
 const ISSUE_ACTIVITY_VIEWS: IssueActivityView[] = ['flat', 'grouped'];
-const START_PAGES: StartPage[] = ['work-items', 'inbox', 'dashboard', 'initiatives'];
+const START_PAGES: StartPage[] = ['work-items', 'inbox', 'dashboard', 'initiatives', 'brief'];
 
 // Personal interface preferences (/account/preferences). Each choice saves as soon
 // as it is made and applies on every device the user signs in from.
@@ -105,6 +106,16 @@ export default function AccountPreferencesPage() {
               label: t(`startPageOptions.${value}`),
             }))}
             onChange={(startPage) => save({ startPage })}
+            disabled={disabled}
+          />
+        </AccountPreferenceRow>
+      </AccountPreferencesSection>
+
+      <AccountPreferencesSection id="brief" title={t('sections.brief')}>
+        <AccountPreferenceRow label={t('briefSummary')} description={t('briefSummaryDescription')}>
+          <AccountBriefSummaryAgent
+            value={prefs.briefSummaryAgentId}
+            onChange={(briefSummaryAgentId) => save({ briefSummaryAgentId })}
             disabled={disabled}
           />
         </AccountPreferenceRow>

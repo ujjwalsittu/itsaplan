@@ -100,8 +100,15 @@ export function useBlockedQuery() {
   return useQuery({ queryKey: qk.blocked, queryFn: listBlocked });
 }
 
+// The Brief spans every project the user reads, and no revision scope covers that, so it
+// refetches on window focus and every five minutes instead of through useLiveRefresh.
 export function useBriefQuery() {
-  return useQuery({ queryKey: qk.brief, queryFn: getBrief });
+  return useQuery({
+    queryKey: qk.brief,
+    queryFn: getBrief,
+    refetchOnWindowFocus: true,
+    refetchInterval: 5 * 60_000,
+  });
 }
 
 export function useBriefSummaryQuery() {
@@ -109,7 +116,11 @@ export function useBriefSummaryQuery() {
 }
 
 export function useMarkBriefSeen() {
-  return useMutation({ mutationFn: markBriefSeen });
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: markBriefSeen,
+    onSuccess: () => qc.invalidateQueries({ queryKey: qk.brief }),
+  });
 }
 
 export function useProjectUpdatesQuery(projectKey: string | null) {

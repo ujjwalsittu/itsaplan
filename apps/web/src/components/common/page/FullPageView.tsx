@@ -15,6 +15,7 @@ export default function FullPageView({
   description,
   actions,
   nav,
+  wide,
   children,
 }: {
   label: string;
@@ -25,6 +26,7 @@ export default function FullPageView({
   // A section rail placed left of the content column on wide viewports; the page
   // widens to make room for it.
   nav?: ReactNode;
+  wide?: boolean;
   children: ReactNode;
 }) {
   const t = useTranslations('common');
@@ -41,11 +43,11 @@ export default function FullPageView({
       <div
         className={cn(
           'mx-auto flex w-full gap-10 px-8 py-10',
-          nav ? 'max-w-[1000px]' : 'max-w-3xl',
+          wide ? 'max-w-7xl' : nav ? 'max-w-[1000px]' : 'max-w-3xl',
         )}
       >
         {nav}
-        <div className="w-full max-w-3xl min-w-0">
+        <div className={cn('w-full min-w-0', !wide && 'max-w-3xl')}>
           <PageHeader title={title} description={description} actions={actions} />
           {children}
         </div>
