@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'bun:test';
-import { db, issue } from '@repo/db';
+import { db, issue, notification } from '@repo/db';
 import { eq } from 'drizzle-orm';
 import { authedApi, type Api, ownWorkspaceId, createProject } from '#tests/helpers/app';
 import { signUpTestUser } from '#tests/helpers/auth';
@@ -27,9 +27,53 @@ async function read(client: Api, issueId: number) {
   return (await client.issues({ issueId }).get()).data!;
 }
 
+async function join(asOwner: Api, projectKeys: string[]) {
+  const user = await signUpTestUser();
+  const api = authedApi(user.cookie);
+  const [first, ...rest] = projectKeys;
+  const invite = await asOwner
+    .projects({ projectKey: first })
+    .invites.post({ email: user.email, role: 'member' });
+  await api.invites({ token: invite.data!.token }).accept.post();
+  for (const projectKey of rest)
+    await asOwner.projects({ projectKey }).members.post({ userId: user.userId, role: 'member' });
+  return user.userId;
+}
+
 describe('move issue', () => {
   beforeEach(async () => {
     await resetDb();
+  });
+
+  it('carries decisions to the target and withdraws those of people outside it', async () => {
+    const { asOwner, ops, mktColumns } = await setup();
+    const both = await join(asOwner, ['MKT', 'OPS']);
+    const left = await join(asOwner, ['MKT']);
+    const task = (await createIssue(asOwner, mktColumns[0].id)).data!;
+    const decisions = asOwner.issues({ issueId: task.id }).decisions;
+    const kept = (await decisions.post({ askedUserId: both, question: 'Keep?' })).data!;
+    const dropped = (await decisions.post({ askedUserId: left, question: 'Drop?' })).data!;
+    await asOwner.issues({ issueId: task.id }).waiting.put({ waitingOnUserId: left });
+
+    expect(
+      (await asOwner.issues({ issueId: task.id }).move.post({ projectId: ops.id })).status,
+    ).toBe(200);
+
+    const after = (await decisions.get({ query: {} })).data!;
+    expect(after.find((d) => d.id === kept.id)).toMatchObject({
+      projectId: ops.id,
+      status: 'open',
+    });
+    expect(after.find((d) => d.id === dropped.id)).toMatchObject({
+      projectId: ops.id,
+      status: 'withdrawn',
+    });
+    const [note] = await db
+      .select()
+      .from(notification)
+      .where(eq(notification.decisionId, dropped.id));
+    expect(note.readAt).not.toBeNull();
+    expect((await asOwner.issues({ issueId: task.id }).waiting.get()).data).toBeNull();
   });
 
   it('gives the issue the next number of the target and keeps the old one resolving', async () => {

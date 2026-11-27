@@ -3,6 +3,7 @@ import {
   agentRun,
   customField,
   customFieldOption,
+  decisionRequest,
   issue,
   issueFieldOption,
   issueFieldValue,
@@ -11,15 +12,17 @@ import {
   issueModule,
   issueLink,
   issueType,
+  issueWaiting,
   issueWatcher,
   label,
+  notification,
   project as projectTable,
   projectColumn,
   projectDocumentIssue,
   projectMember,
   subtreeIds,
 } from '@repo/db';
-import { and, asc, eq, inArray, notInArray, or, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNull, notInArray, or, sql } from 'drizzle-orm';
 import { HttpError } from '#shared/lib';
 import type { ProjectRow } from '#modules/projects/service';
 import { assertWipLimit } from '#modules/columns/service';
@@ -35,7 +38,8 @@ import { emitRunsCanceled } from '#modules/agents/core/run-finished';
 // team. Column, type, labels and custom fields belong to one project, so they are
 // matched by name in the target and dropped when there is no match. Links and
 // documents must stay inside one project, so those that reach an issue left behind
-// are removed.
+// are removed. Open decisions and waits on someone who is not a member of the target
+// are withdrawn and resolved.
 export async function moveIssue(
   issueId: number,
   target: ProjectRow,
@@ -212,6 +216,45 @@ export async function moveIssue(
       .delete(issueWatcher)
       .where(
         and(inArray(issueWatcher.issueId, movedIds), notInArray(issueWatcher.userId, [...members])),
+      );
+    // A decision or a wait is on a member of the issue's project.
+    await tx
+      .update(decisionRequest)
+      .set({ projectId: target.id, updatedAt: sql`now()` })
+      .where(inArray(decisionRequest.issueId, movedIds));
+    const withdrawn = await tx
+      .update(decisionRequest)
+      .set({ status: 'withdrawn' })
+      .where(
+        and(
+          inArray(decisionRequest.issueId, movedIds),
+          eq(decisionRequest.status, 'open'),
+          notInArray(decisionRequest.askedUserId, [...members]),
+        ),
+      )
+      .returning({ id: decisionRequest.id });
+    if (withdrawn.length)
+      await tx
+        .update(notification)
+        .set({ readAt: sql`now()` })
+        .where(
+          and(
+            inArray(
+              notification.decisionId,
+              withdrawn.map((d) => d.id),
+            ),
+            isNull(notification.readAt),
+          ),
+        );
+    await tx
+      .update(issueWaiting)
+      .set({ resolvedAt: sql`now()` })
+      .where(
+        and(
+          inArray(issueWaiting.issueId, movedIds),
+          isNull(issueWaiting.resolvedAt),
+          notInArray(issueWaiting.waitingOnUserId, [...members]),
+        ),
       );
     return tx
       .update(agentRun)
