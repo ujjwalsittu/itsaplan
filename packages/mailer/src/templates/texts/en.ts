@@ -75,7 +75,7 @@ export const en: EmailLocaleTexts = {
     },
     decision: {
       subject: '{actor} asked you for a decision on {ref}',
-      body: '{actor} asked you to decide on this issue.\n\n{ref}: {title}\n\n{question}\n\n{options}',
+      body: '{actor} asked you to decide on this issue.\n\n{ref}: {title}\n\n{question}',
       button: 'Answer the decision',
     },
     test: {

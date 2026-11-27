@@ -5,6 +5,7 @@ import {
   getInstanceSlackConfig,
   notificationDelivery,
   project,
+  slackAppFingerprint,
   team,
   user,
   userPreference,
@@ -144,16 +145,13 @@ function localHour(timezone: string, now: Date): number {
   }
 }
 
-// workspaceId is a workspace the app serves: the queued row names it, and the worker resolves
-// the app from it as it does for the workspace's projects.
 interface SenderApp {
   botToken: string;
   slackTeamId: string;
-  workspaceId: number;
 }
 
 // The app that serves each project, as slackAppForProject resolves it, keyed by its bot
-// token, and the apps in the order a user reachable through several is sent by: the
+// token, the workspace of each project, and the apps in the order a user reachable through several is sent by: the
 // instance app first, then the app of the lowest workspace id.
 async function slackTargets() {
   const rows = await db
@@ -166,22 +164,24 @@ async function slackTargets() {
     getInstanceSlackConfig(),
   ]);
   const projectApp = new Map<number, string>();
+  const projectWorkspace = new Map<number, number>();
   const rank = new Map<string, { app: SenderApp; rank: number }>();
   for (const { projectId, workspaceId } of rows) {
     const app = apps.get(workspaceId);
     if (!app) continue;
     projectApp.set(projectId, app.botToken);
+    projectWorkspace.set(projectId, workspaceId);
     const order = app.botToken === instance.botToken ? -1 : workspaceId;
     const seen = rank.get(app.botToken);
     if (!seen || order < seen.rank) {
       rank.set(app.botToken, {
-        app: { botToken: app.botToken, slackTeamId: app.slackTeamId, workspaceId },
+        app: { botToken: app.botToken, slackTeamId: app.slackTeamId },
         rank: order,
       });
     }
   }
   const senders = [...rank.values()].sort((x, y) => x.rank - y.rank).map((r) => r.app);
-  return { projectApp, senders };
+  return { projectApp, projectWorkspace, senders };
 }
 
 type DayKey = 'slackBriefSentOn' | 'slackAlertsSentOn';
@@ -199,7 +199,7 @@ async function claimDay(tx: Tx, userId: string, key: DayKey, today: string): Pro
 }
 
 export async function runSlackDigest(now: Date = new Date()): Promise<void> {
-  const { projectApp, senders } = await slackTargets();
+  const { projectApp, projectWorkspace, senders } = await slackTargets();
   if (senders.length === 0) return;
   const appUrl = process.env.APP_URL ?? '';
   const teams = [...new Set(senders.map((app) => app.slackTeamId))];
@@ -246,7 +246,16 @@ export async function runSlackDigest(now: Date = new Date()): Promise<void> {
         links.filter((l) => l.userId === target.userId).map((l) => [l.slackTeamId, l.slackUserId]),
       );
       try {
-        await digestUser({ ...target, slackUserIds }, { now, appUrl, projectApp, senders });
+        await digestUser(
+          { ...target, slackUserIds },
+          {
+            now,
+            appUrl,
+            projectApp,
+            projectWorkspace,
+            senders,
+          },
+        );
       } catch (err) {
         console.error('[slack-digest] user failed:', err);
       }
@@ -268,6 +277,7 @@ async function digestUser(
     now: Date;
     appUrl: string;
     projectApp: Map<number, string>;
+    projectWorkspace: Map<number, number>;
     senders: SenderApp[];
   },
 ): Promise<void> {
@@ -288,14 +298,16 @@ async function digestUser(
   );
   if (!app) return;
   const channel = target.slackUserIds.get(app.slackTeamId)!;
+  const served = readable.filter((id) => projectApp.get(id) === app.botToken);
+  // The row names a workspace of the user's own projects, never another tenant's that the
+  // instance app also serves, and the app, so the worker drops it once the workspace switches.
+  const workspaceId = pass.projectWorkspace.get(Math.min(...served))!;
+  const slackApp = slackAppFingerprint(app.botToken);
   await db.insert(briefVisit).values({ userId: target.userId }).onConflictDoNothing();
 
   let brief: BriefResponse | undefined;
   const loadBrief = async () => {
-    brief ??= await briefFor(target.userId, {
-      projectIds: readable.filter((id) => projectApp.get(id) === app.botToken),
-      now,
-    });
+    brief ??= await briefFor(target.userId, { projectIds: served, now });
     return brief;
   };
 
@@ -310,10 +322,10 @@ async function digestUser(
     await db.transaction(async (tx) => {
       if (!(await claimDay(tx, target.userId, key, today)) || !message) return;
       await tx.insert(notificationDelivery).values({
-        workspaceId: app.workspaceId,
+        workspaceId,
         channel: 'slack',
         recipient: channel,
-        payload: { text: message.text, blocks: message.blocks },
+        payload: { text: message.text, blocks: message.blocks, slackApp },
       });
     });
   };

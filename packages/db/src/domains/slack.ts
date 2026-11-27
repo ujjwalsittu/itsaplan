@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { eq } from 'drizzle-orm';
 import { decryptSecret } from '@repo/crypto';
 import { db } from '../client';
@@ -82,6 +83,12 @@ export async function slackAppForWorkspace(workspaceId: number): Promise<SlackAp
   if (workspaceConfig.own) return isSlackAppUsable(workspaceConfig) ? workspaceConfig : null;
   const instance = await getInstanceSlackConfig();
   return instance.enabled && isSlackAppUsable(instance) ? instance : null;
+}
+
+// Names an app on a queued row without storing its token, so the worker can tell whether the
+// workspace still sends through the app the row was composed for.
+export function slackAppFingerprint(botToken: string): string {
+  return createHash('sha256').update(botToken).digest('hex').slice(0, 16);
 }
 
 export async function slackAppForProject(projectId: number): Promise<SlackApp | null> {

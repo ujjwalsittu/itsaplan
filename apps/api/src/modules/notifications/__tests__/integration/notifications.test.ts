@@ -843,7 +843,10 @@ describe('slack notifications', () => {
       slackEvents: { ...none, decision: false },
     });
     await ask();
-    expect((await queuedChannels()).map((row) => row.channel)).toEqual(['email']);
+    const queued = await queuedChannels();
+    expect(queued.map((row) => row.channel)).toEqual(['email']);
+    // A free-text decision has no options paragraph: the link follows the question.
+    expect(queued[0]!.payload.text).toEndWith(`Ship?\n\n${queued[0]!.payload.url}`);
   });
 
   it('queues a decision as Block Kit with a button per option', async () => {

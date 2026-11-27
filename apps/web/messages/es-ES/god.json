@@ -570,8 +570,7 @@
       "project": "Nombre del proyecto",
       "team": "Nombre del equipo",
       "role": "Rol al unirse",
-      "question": "Pregunta de la decisión",
-      "options": "Opciones de respuesta"
+      "question": "Pregunta y opciones de la decisión"
     }
   },
   "authProvider": {

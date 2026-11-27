@@ -75,7 +75,7 @@ export const fr: EmailLocaleTexts = {
     },
     decision: {
       subject: '{actor} vous demande une décision sur {ref}',
-      body: '{actor} vous demande de prendre une décision sur ce ticket.\n\n{ref}: {title}\n\n{question}\n\n{options}',
+      body: '{actor} vous demande de prendre une décision sur ce ticket.\n\n{ref}: {title}\n\n{question}',
       button: 'Répondre à la décision',
     },
     test: {

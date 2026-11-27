@@ -337,6 +337,10 @@ async function composeMessages(
           .from(issueActivity)
           .where(eq(issueActivity.id, commentId))
       : [];
+  // The options follow the question in one value, so a free-text decision ends without an
+  // empty paragraph.
+  const options = (decisionRow?.options ?? []).map((option) => `• ${option}`).join('\n');
+  const decisionQuestion = [decisionRow?.question ?? '', options].filter(Boolean).join('\n\n');
   return {
     email: async (type, locale) => {
       const vars = {
@@ -346,8 +350,7 @@ async function composeMessages(
         from: stateChange?.from ?? '—',
         to: stateChange?.to ?? '—',
         emoji,
-        question: decisionRow?.question ?? '',
-        options: (decisionRow?.options ?? []).map((option) => `• ${option}`).join('\n'),
+        question: decisionQuestion,
       };
       return { ...(await composeEmail(EMAIL_TEMPLATE[type], locale, vars, url)), url };
     },
@@ -471,9 +474,10 @@ export async function enqueueOutbound(
 
   const out: OutboxRow[] = [];
   for (const n of notifications) {
-    const prefs = prefsByUser.get(n.userId);
+    // getPreferencesForUsers has an entry for every user it was given.
+    const prefs = prefsByUser.get(n.userId)!;
     const email = emailById.get(n.userId);
-    if (!prefs || !email) continue; // deactivated
+    if (!email) continue; // deactivated
     const wants = (events: EventToggles) => events[n.type];
 
     if (emailEnabled && wants(prefs.emailEvents)) {

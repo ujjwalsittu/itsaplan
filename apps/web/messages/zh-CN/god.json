@@ -570,8 +570,7 @@
       "project": "项目名称",
       "team": "团队名称",
       "role": "加入后的角色",
-      "question": "决定问题",
-      "options": "回答选项"
+      "question": "决定问题和选项"
     }
   },
   "authProvider": {

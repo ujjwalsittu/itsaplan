@@ -1353,10 +1353,11 @@ export const pushSubscription = pgTable(
 // Resend from the team config). recipient is the member's email address for email rows,
 // their Telegram chat id for telegram rows, their Slack user id for slack rows, or a
 // push_subscription id for push rows. The Slack app is the one that serves the project's
-// workspace (domains/slack.ts). A row about no single project, such as the daily Slack
-// digest, has no project_id and names the workspace whose app sends it in workspace_id; only
-// slack rows are queued that way. When the instance app sends, workspace_id is a workspace
-// it serves, so the same lookup resolves it and no instance marker is needed.
+// workspace (domains/slack.ts). A slack row about no single project, the daily digest, has
+// no project_id. Its workspace_id is the workspace of one of the recipient's projects that the
+// sending app serves, and its payload names that app in `slackApp`. The worker sends it only
+// while the workspace still resolves to that app, and fails it for good otherwise, so a
+// message about one tenant's projects never goes out through another tenant's app.
 // The stored message on a notification_delivery row, composed at enqueue time by the
 // api and read by the worker that sends it. Email uses `subject` and sends `html` as composed;
 // for a row without `html` the sender appends `url` to `text` and wraps it. Telegram sends
@@ -1379,6 +1380,8 @@ export interface DeliveryPayload {
   idempotencyKey?: string;
   dedupeKey?: string;
   projectInviteId?: number;
+  // slackAppFingerprint of the app a row with no project was composed for.
+  slackApp?: string;
 }
 
 export const notificationDelivery = pgTable(

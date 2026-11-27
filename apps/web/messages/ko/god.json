@@ -570,8 +570,7 @@
       "project": "프로젝트 이름",
       "team": "팀 이름",
       "role": "참여 후 역할",
-      "question": "결정 질문",
-      "options": "답변 선택지"
+      "question": "결정 질문과 선택지"
     }
   },
   "authProvider": {

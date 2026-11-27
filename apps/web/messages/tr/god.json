@@ -570,8 +570,7 @@
       "project": "Proje adı",
       "team": "Ekip adı",
       "role": "Katılım sonrası rol",
-      "question": "Karar sorusu",
-      "options": "Yanıt seçenekleri"
+      "question": "Karar sorusu ve seçenekleri"
     }
   },
   "authProvider": {

@@ -570,8 +570,7 @@
       "project": "Project name",
       "team": "Team name",
       "role": "Role after joining",
-      "question": "Decision question",
-      "options": "Answer options"
+      "question": "Decision question and options"
     }
   },
   "authProvider": {

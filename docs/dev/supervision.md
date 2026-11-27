@@ -15,8 +15,11 @@ row: a conditional `UPDATE` on `brief_visit` sets `slack_brief_sent_on` or `slac
 to the local date only when it is empty or older. Only the replica whose update returns a row
 inserts. A pass that fails before the commit leaves the day unclaimed, so a later pass retries.
 
-The row has no `project_id`. Its `workspace_id` is a workspace the chosen app serves, and the
-worker resolves the app from it with `slackAppForWorkspace`.
+The row has no `project_id`. Its `workspace_id` is the workspace of the user's lowest project id
+that the chosen app serves, and `payload.slackApp` is `slackAppFingerprint` of that app's token.
+The worker resolves the app with `slackAppForWorkspace` and fails the row for good when the
+fingerprint differs, so a brief about one tenant's projects never goes out through an app another
+tenant installed later.
 
 ## One app per user per day
 

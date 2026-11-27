@@ -75,7 +75,7 @@ export const ptBR: EmailLocaleTexts = {
     },
     decision: {
       subject: '{actor} pediu uma decisão sua sobre {ref}',
-      body: '{actor} pediu que você decida sobre esta issue.\n\n{ref}: {title}\n\n{question}\n\n{options}',
+      body: '{actor} pediu que você decida sobre esta issue.\n\n{ref}: {title}\n\n{question}',
       button: 'Responder à decisão',
     },
     test: {

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
-import { briefVisit, db, notificationDelivery } from '@repo/db';
+import { briefVisit, db, notificationDelivery, slackAppFingerprint } from '@repo/db';
 import { eq } from 'drizzle-orm';
 import { authedApi, createProject, type Api } from '#tests/helpers/app';
 import { signUpTestUser } from '#tests/helpers/auth';
@@ -42,9 +42,10 @@ function noonUtc(): Date {
   return now;
 }
 
-async function setup({ assigned = true } = {}) {
+async function setup({ assigned = true, before = async () => {} } = {}) {
   const god = authedApi((await signUpTestUser()).cookie);
   await god.god['slack-settings'].put({ enabled: true, ...SLACK_APP });
+  await before();
   const owner = await signUpTestUser();
   const api = authedApi(owner.cookie);
   await createProject(api, { key: 'MKT', name: 'Marketing' });
@@ -81,6 +82,23 @@ describe('slack digest', () => {
     });
     expect(JSON.stringify(rows[0]!.payload.blocks)).toContain(`${process.env.APP_URL}/brief`);
     expect((await sentOn())?.slackBriefSentOn).toBe(now.toISOString().slice(0, 10));
+  });
+
+  it('names a workspace of the recipient’s own projects and the app that composed it', async () => {
+    // Another tenant's workspace, served by the instance app too, comes first.
+    const { api } = await setup({
+      before: async () => {
+        const other = authedApi((await signUpTestUser()).cookie);
+        await createProject(other, { key: 'OTH', name: 'Other' });
+      },
+    });
+
+    await runSlackDigest(noonUtc());
+
+    const rows = await queued();
+    expect(rows).toHaveLength(1);
+    expect(rows[0]!.workspaceId).toBe(await ownWorkspace(api));
+    expect(rows[0]!.payload.slackApp).toBe(slackAppFingerprint('xoxb-instance'));
   });
 
   it('queues one brief when two runs claim the same user at once', async () => {

@@ -10,6 +10,7 @@ import {
   notificationDelivery,
   SLACK_APP_SECRET_KEY,
   project,
+  slackAppFingerprint,
   team,
   teamInvite,
   workspace,
@@ -140,7 +141,7 @@ describe('deliverNotification', () => {
     async function send(
       owner: number | Pick<DeliveryRow, 'projectId' | 'workspaceId'>,
       answer: () => Response = () => Response.json({ ok: true }),
-      extra: { blocks?: unknown[] } = {},
+      extra: { blocks?: unknown[]; slackApp?: string } = {},
     ) {
       const target = typeof owner === 'number' ? { projectId: owner } : owner;
       const realFetch = globalThis.fetch;
@@ -221,10 +222,14 @@ describe('deliverNotification', () => {
       const { teamId } = await makeProject();
       await writeSecret(SLACK_APP_SECRET_KEY, { enabled: true, ...app }, {});
       const workspaceId = await workspaceOf(teamId);
+      const viaApp = (botToken: string) =>
+        send({ projectId: null, workspaceId }, undefined, {
+          slackApp: slackAppFingerprint(botToken),
+        });
 
-      const viaInstance = await send({ projectId: null, workspaceId });
+      const viaInstance = await viaApp('xoxb-instance');
       await setWorkspaceSlack(teamId, { enabled: true, own: true, ...app, botToken: 'xoxb-own' });
-      const viaOwn = await send({ projectId: null, workspaceId });
+      const viaOwn = await viaApp('xoxb-own');
 
       expect(viaInstance.result).toEqual({ ok: true });
       expect(new Headers(viaInstance.calls[0]!.init?.headers).get('authorization')).toBe(
@@ -233,6 +238,23 @@ describe('deliverNotification', () => {
       expect(new Headers(viaOwn.calls[0]!.init?.headers).get('authorization')).toBe(
         'Bearer xoxb-own',
       );
+    });
+
+    it('fails a row with no project permanently once its workspace sends through another app', async () => {
+      const { teamId } = await makeProject();
+      await writeSecret(SLACK_APP_SECRET_KEY, { enabled: true, ...app }, {});
+      const workspaceId = await workspaceOf(teamId);
+      await setWorkspaceSlack(teamId, { enabled: true, own: true, ...app, botToken: 'xoxb-own' });
+
+      const queuedForInstance = await send({ projectId: null, workspaceId }, undefined, {
+        slackApp: slackAppFingerprint('xoxb-instance'),
+      });
+      const withoutApp = await send({ projectId: null, workspaceId });
+
+      for (const { result, calls } of [queuedForInstance, withoutApp]) {
+        expect(result).toEqual({ ok: false, retryable: false, error: 'slack app changed' });
+        expect(calls).toHaveLength(0);
+      }
     });
 
     it('fails a row with no project permanently on a channel other than Slack', async () => {
@@ -260,7 +282,7 @@ describe('deliverNotification', () => {
           workspaceId,
           channel: 'slack',
           recipient: 'U-DIGEST',
-          payload: { text: '1 need you', mrkdwn: '1 need you', blocks },
+          payload: { text: '1 need you', blocks, slackApp: slackAppFingerprint('xoxb-instance') },
         })
         .returning({ id: notificationDelivery.id });
       const realFetch = globalThis.fetch;

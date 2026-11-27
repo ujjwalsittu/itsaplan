@@ -75,7 +75,7 @@ export const uk: EmailLocaleTexts = {
     },
     decision: {
       subject: '{actor} просить вас ухвалити рішення щодо {ref}',
-      body: '{actor} просить вас ухвалити рішення щодо цієї задачі.\n\n{ref}: {title}\n\n{question}\n\n{options}',
+      body: '{actor} просить вас ухвалити рішення щодо цієї задачі.\n\n{ref}: {title}\n\n{question}',
       button: 'Відповісти',
     },
     test: {

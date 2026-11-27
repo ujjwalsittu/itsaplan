@@ -75,7 +75,7 @@ export const ko: EmailLocaleTexts = {
     },
     decision: {
       subject: '{actor}님이 {ref}에 대한 결정을 요청했습니다',
-      body: '{actor}님이 이 이슈에 대한 결정을 요청했습니다.\n\n{ref}: {title}\n\n{question}\n\n{options}',
+      body: '{actor}님이 이 이슈에 대한 결정을 요청했습니다.\n\n{ref}: {title}\n\n{question}',
       button: '결정에 답하기',
     },
     test: {

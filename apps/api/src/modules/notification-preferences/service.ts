@@ -300,5 +300,6 @@ export async function usersWantingDigest(userIds: string[]): Promise<Set<string>
     .from(userNotificationDefault)
     .where(inArray(userNotificationDefault.userId, userIds));
   const saved = new Map(rows.map((r) => [r.userId, toToggles(r.slackEvents, 'slackEvents')]));
-  return new Set(userIds.filter((id) => saved.get(id)?.digest ?? toDto().slackEvents.digest));
+  const byDefault = ON_BY_DEFAULT.slackEvents.includes('digest');
+  return new Set(userIds.filter((id) => saved.get(id)?.digest ?? byDefault));
 }

@@ -10,6 +10,7 @@ import {
   getProjectEmailConfig,
   getWebPushConfig,
   isInstanceBotUsable,
+  slackAppFingerprint,
   slackAppForProject,
   slackAppForWorkspace,
   type DeliveryPayload,
@@ -329,7 +330,11 @@ export async function deliverNotification(row: DeliveryRow): Promise<SendResult>
     if (row.channel !== 'slack' || row.workspaceId == null) {
       return { ok: false, retryable: false, error: 'no project' };
     }
-    return sendSlack({ ...row, app: await slackAppForWorkspace(row.workspaceId) });
+    const app = await slackAppForWorkspace(row.workspaceId);
+    if (app && slackAppFingerprint(app.botToken) !== row.payload.slackApp) {
+      return { ok: false, retryable: false, error: 'slack app changed' };
+    }
+    return sendSlack({ ...row, app });
   }
   if (
     row.payload.projectInviteId != null &&

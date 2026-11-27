@@ -570,8 +570,7 @@
       "project": "Nama proyek",
       "team": "Nama tim",
       "role": "Peran setelah bergabung",
-      "question": "Pertanyaan keputusan",
-      "options": "Pilihan jawaban"
+      "question": "Pertanyaan dan pilihan keputusan"
     }
   },
   "authProvider": {

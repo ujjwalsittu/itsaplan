@@ -89,7 +89,7 @@ const CORE_TEMPLATES: EmailTemplate[] = [
   core(
     'decision',
     'notifications',
-    { ...ISSUE, question: 'Which login provider first?', options: '• Google\n• GitHub' },
+    { ...ISSUE, question: 'Which login provider first?\n\n• Google\n• GitHub' },
     '/acme/WEB/issue/42',
   ),
   core('test', 'service', {}, null),

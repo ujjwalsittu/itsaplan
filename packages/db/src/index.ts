@@ -40,6 +40,7 @@ export {
   isSlackAppUsable,
   readWorkspaceSlackConfig,
   slackAppForProject,
+  slackAppFingerprint,
   slackAppForWorkspace,
   type InstanceSlackConfig,
   type SlackApp,

@@ -74,7 +74,7 @@ export const zhCN: EmailLocaleTexts = {
     },
     decision: {
       subject: '{actor} 请你就 {ref} 做出决定',
-      body: '{actor} 请你就此事项做出决定。\n\n{ref}: {title}\n\n{question}\n\n{options}',
+      body: '{actor} 请你就此事项做出决定。\n\n{ref}: {title}\n\n{question}',
       button: '回复决定',
     },
     test: {
