@@ -1,0 +1,6 @@
+# Test gate for our edition: applies the edition's migrations to the throwaway database.
+#   docker compose -f docker-compose.test.yml -f docker-compose.test.edition.yml run --rm api-test
+services:
+  api-test:
+    environment:
+      BUILD_MIGRATIONS_DIR: apps/api/src/edition/db/drizzle

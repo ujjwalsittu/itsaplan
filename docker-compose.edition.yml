@@ -1,0 +1,14 @@
+# Runs our edition's entries and migrations. Layer it over a stack file:
+#   docker compose -f docker-compose.yml -f docker-compose.edition.yml up -d
+# docs/edition.md describes the edition; deploy/coolify-edition.md has the same changes for
+# the Coolify stack.
+services:
+  migrate:
+    environment:
+      BUILD_MIGRATIONS_DIR: apps/api/src/edition/db/drizzle
+
+  api:
+    command: ['bun', 'run', 'apps/api/src/edition/index.ts']
+
+  worker:
+    command: ['bun', 'run', 'apps/worker/src/edition/index.ts']

@@ -22,8 +22,20 @@ few of our lines.
   The test preload imports `edition/app.ts`, so the whole api suite runs against the edition app.
 - **worker.** `edition/index.ts` registers our import sources, then calls `startWorkers()`.
 
-`bun run dev` runs the Community api and worker entries. To run ours in development, start
-`apps/api/src/edition/index.ts` and `apps/worker/src/edition/index.ts` with `--env-file=.env`.
+`bun run dev` runs the Community api and worker entries. `bun run dev:edition` runs the edition
+api and worker entries, with web and bot, in watch mode, so local development matches the deploys.
+
+Deploys select the entries with `command:`, not in the Dockerfiles:
+`docker compose -f docker-compose.yml -f docker-compose.edition.yml up -d` for compose, and
+`deploy/coolify-edition.md` for the Coolify stack.
+
+## Tests
+
+- The api suite loads the edition app. The three tests that start a subprocess
+  (`mcp/__tests__/integration/discovery-public-url`, `auth-urls`, `host-cookie`) import the core
+  app, not the edition's.
+- The worker and bot suites do not load our extensions.
+- Docker gate: `docker compose -f docker-compose.test.yml -f docker-compose.test.edition.yml run --rm api-test`.
 
 ## Where code goes
 
@@ -54,6 +66,8 @@ core's `drizzle.__drizzle_migrations`.
 `BUILD_MIGRATIONS_DIR` after the core's, under the same lock and backup. Set
 `BUILD_MIGRATIONS_DIR=apps/api/src/edition/db/drizzle` in `.env` and `.env.test`. The path is
 relative to the repository root, which is also the working directory of the images.
+`scripts/setup.ts` does not write the variable: after running it, uncomment the edition line in
+`.env` and add the same line to `.env.test` (`.env.test.example` has it).
 
 ## Adding a feature
 
