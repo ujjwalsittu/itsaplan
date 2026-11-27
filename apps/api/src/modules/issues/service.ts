@@ -20,13 +20,11 @@ import {
   cycle,
   milestone,
   team,
-  issueLink,
   MAX_SUBTASK_DEPTH,
   lockIssueTree,
   parentLinkProblem,
   type DbExecutor,
 } from '@repo/db';
-import { alias } from 'drizzle-orm/pg-core';
 import {
   and,
   eq,
@@ -71,6 +69,7 @@ import {
   type ActivityInput,
   type IssueSnapshot,
 } from './activity';
+import { openBlockerExists } from './blocked-filter';
 import { autoWatchIssue } from './watchers';
 import { attachLoggedMinutes } from './worklogs';
 import { recordCycleChange } from './cycle-history';
@@ -615,27 +614,7 @@ export async function searchIssues(
     );
   }
 
-  if (filters.blocked) {
-    const blocker = alias(issue, 'blocker');
-    const blockerColumn = alias(projectColumn, 'blocker_column');
-    conds.push(
-      exists(
-        db
-          .select({ one: sql`1` })
-          .from(issueLink)
-          .innerJoin(blocker, eq(blocker.id, issueLink.sourceIssueId))
-          .innerJoin(blockerColumn, eq(blockerColumn.id, blocker.columnId))
-          .where(
-            and(
-              eq(issueLink.targetIssueId, issue.id),
-              eq(issueLink.kind, 'blocks'),
-              isNull(blocker.archivedAt),
-              notInArray(blockerColumn.stateType, ['completed', 'canceled']),
-            ),
-          ),
-      ),
-    );
-  }
+  if (filters.blocked) conds.push(openBlockerExists(issue.id));
 
   const base = db
     .select(hitColumns)

@@ -10,6 +10,7 @@ import {
 } from '@repo/db';
 import { and, eq, inArray, isNull, notInArray, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
+import { openBlocker } from '#modules/issues/blocked-filter';
 import { iso } from '#shared/lib';
 import { issueRefs, type SupervisionIssueRef } from './service';
 
@@ -61,14 +62,7 @@ export async function blockedIssues(projectIds: number[]): Promise<BlockedRow[]>
     .innerJoin(blocker, eq(blocker.id, issueLink.sourceIssueId))
     .innerJoin(blockerColumn, eq(blockerColumn.id, blocker.columnId))
     .innerJoin(blockerProject, eq(blockerProject.id, blocker.projectId))
-    .where(
-      and(
-        open,
-        eq(issueLink.kind, 'blocks'),
-        isNull(blocker.archivedAt),
-        notInArray(blockerColumn.stateType, ['completed', 'canceled']),
-      ),
-    );
+    .where(and(open, openBlocker(blocker.archivedAt, blockerColumn.stateType)));
   for (const b of blockers) {
     const visible = readable.has(b.blockerProjectId);
     add(b.issueId, {
