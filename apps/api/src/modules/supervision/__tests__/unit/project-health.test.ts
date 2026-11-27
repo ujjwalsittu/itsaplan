@@ -1,34 +1,22 @@
 import { describe, expect, it } from 'bun:test';
-import { excerpt, predictFinish, projectHealth } from '../../project-health';
+import { excerpt, projectHealth } from '../../project-health';
 import { localDate } from '../../service';
 
-describe('predictFinish', () => {
-  const today = '2026-11-27';
-
-  it('is null when nothing was finished in 14 days', () => {
-    expect(predictFinish({ open: 5, done14: 0, today })).toBeNull();
-    expect(predictFinish({ open: 0, done14: 0, today })).toBeNull();
-  });
-
-  it('is today when nothing is open', () => {
-    expect(predictFinish({ open: 0, done14: 3, today })).toBe(today);
-  });
-
-  it('adds open * 14 / done14 days, rounded up', () => {
-    expect(predictFinish({ open: 7, done14: 7, today })).toBe('2026-12-11');
-    expect(predictFinish({ open: 1, done14: 3, today })).toBe('2026-12-02');
-    expect(predictFinish({ open: 3, done14: 28, today })).toBe('2026-11-29');
-  });
-
-  it('crosses a year end', () => {
-    expect(predictFinish({ open: 10, done14: 10, today: '2026-12-25' })).toBe('2027-01-08');
-  });
-});
-
 describe('projectHealth', () => {
+  const now = new Date('2026-11-15T00:00:00Z');
+  const base = {
+    latestUpdateHealth: null,
+    predictedFinish: null,
+    target: null,
+    progress: { completed: 0, canceled: 0, total: 0 },
+    createdAt: '2026-11-01T09:30:00.000Z',
+    now,
+  };
+
   it('uses the latest update when there is one', () => {
     expect(
       projectHealth({
+        ...base,
         latestUpdateHealth: 'off_track',
         predictedFinish: '2026-01-01',
         target: '2026-12-01',
@@ -36,27 +24,38 @@ describe('projectHealth', () => {
     ).toBe('off_track');
   });
 
-  it('is at_risk when the predicted finish is after the target', () => {
-    expect(
-      projectHealth({
-        latestUpdateHealth: null,
-        predictedFinish: '2026-12-02',
-        target: '2026-12-01',
-      }),
-    ).toBe('at_risk');
+  it('is on_track without a target', () => {
+    expect(projectHealth({ ...base, predictedFinish: '2027-01-01' })).toBe('on_track');
   });
 
-  it('is on_track on the target day, before it, or without a prediction or target', () => {
-    const base = { latestUpdateHealth: null };
-    expect(projectHealth({ ...base, predictedFinish: '2026-12-01', target: '2026-12-01' })).toBe(
-      'on_track',
-    );
-    expect(projectHealth({ ...base, predictedFinish: null, target: '2026-12-01' })).toBe(
-      'on_track',
-    );
-    expect(projectHealth({ ...base, predictedFinish: '2026-12-02', target: null })).toBe(
-      'on_track',
-    );
+  it('measures progress against the time from the project start to the target', () => {
+    const withProgress = (completed: number) =>
+      projectHealth({
+        ...base,
+        target: '2026-11-29',
+        progress: { completed, canceled: 0, total: 10 },
+      });
+    // Half of the time (14 of 28 days) is gone.
+    expect(withProgress(5)).toBe('on_track');
+    expect(withProgress(3)).toBe('at_risk');
+    expect(withProgress(1)).toBe('off_track');
+  });
+
+  it('is off_track once the target is reached with work left', () => {
+    expect(
+      projectHealth({
+        ...base,
+        target: '2026-11-10',
+        progress: { completed: 9, canceled: 0, total: 10 },
+      }),
+    ).toBe('off_track');
+  });
+
+  it('falls back to the predicted finish when there is no work to measure', () => {
+    const input = { ...base, target: '2026-12-01' };
+    expect(projectHealth({ ...input, predictedFinish: '2026-12-02' })).toBe('at_risk');
+    expect(projectHealth({ ...input, predictedFinish: '2026-12-01' })).toBe('on_track');
+    expect(projectHealth({ ...input, predictedFinish: null })).toBe('on_track');
   });
 });
 

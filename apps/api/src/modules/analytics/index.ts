@@ -30,6 +30,8 @@ import {
   getPulse,
   getThroughput,
   getBurnup,
+  DEFAULT_BURNUP_DAYS,
+  DEFAULT_FORECAST_WEEKS,
   listActivity,
   listAgentRunFeed,
   getAgentRunStats,
@@ -139,9 +141,12 @@ export const analyticsRoutes = new Elysia({
   .get(
     '/projects/:projectKey/analytics/burnup',
     async ({ project, query }) => {
-      const days = query.days != null ? Math.min(Math.max(query.days, 7), 730) : 90;
+      const days =
+        query.days != null ? Math.min(Math.max(query.days, 7), 730) : DEFAULT_BURNUP_DAYS;
       const forecastWeeks =
-        query.forecastWeeks != null ? Math.min(Math.max(query.forecastWeeks, 1), 12) : 4;
+        query.forecastWeeks != null
+          ? Math.min(Math.max(query.forecastWeeks, 1), 12)
+          : DEFAULT_FORECAST_WEEKS;
       return getBurnup(project.id, {
         days,
         initiativeId: query.initiativeId ?? null,

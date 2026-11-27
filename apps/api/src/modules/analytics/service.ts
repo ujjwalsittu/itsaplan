@@ -13,7 +13,7 @@ import {
   initiative,
   type ActivityPayload,
 } from '@repo/db';
-import { and, desc, eq, gte, inArray, isNull, isNotNull, lt, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, inArray, isNull, isNotNull, lt, sql, type SQL } from 'drizzle-orm';
 import { HttpError, iso } from '#shared/lib';
 import type { AgentRunTrigger } from '#modules/agents/model';
 
@@ -376,6 +376,9 @@ export interface BurnupDto {
   targetDate: string | null;
 }
 
+export const DEFAULT_BURNUP_DAYS = 90;
+export const DEFAULT_FORECAST_WEEKS = 4;
+
 export interface BurnupParams {
   days: number;
   initiativeId: number | null;
@@ -393,32 +396,61 @@ export async function getBurnup(projectId: number, params: BurnupParams): Promis
   const targetDate = await initiativeTargetDate(projectId, params.initiativeId);
   const initiativeFilter =
     params.initiativeId == null ? sql`` : sql`AND i.initiative_id = ${params.initiativeId}::int`;
+  const days = (await burnupSeries([projectId], params.days, initiativeFilter)).get(projectId)!;
+  return { days, forecast: forecastCompletion(days, params.forecastWeeks * 7), targetDate };
+}
+
+// The projects' projected finish dates, from the series and window the burnup
+// widget draws by default, so every screen shows the same date. One query for any
+// number of projects; null when a project has no forecast.
+export async function projectedFinishes(projectIds: number[]): Promise<Map<number, string | null>> {
+  const series = await burnupSeries(projectIds, DEFAULT_BURNUP_DAYS, sql``);
+  return new Map(
+    [...series].map(([id, days]) => [
+      id,
+      forecastCompletion(days, DEFAULT_FORECAST_WEEKS * 7).projectedDate,
+    ]),
+  );
+}
+
+async function burnupSeries(
+  projectIds: number[],
+  dayCount: number,
+  issueFilter: SQL,
+): Promise<Map<number, BurnupDay[]>> {
+  const series = new Map<number, BurnupDay[]>(projectIds.map((id) => [id, []]));
+  if (projectIds.length === 0) return series;
   const rows = (await db.execute(sql`
     WITH d AS (
-      SELECT generate_series(current_date - ${params.days - 1}::int, current_date, '1 day')::date AS day
+      SELECT generate_series(current_date - ${dayCount - 1}::int, current_date, '1 day')::date AS day
     )
-    SELECT to_char(d.day, 'YYYY-MM-DD') AS date,
+    SELECT p.id AS project_id,
+           to_char(d.day, 'YYYY-MM-DD') AS date,
            (count(s.issue_id) FILTER (WHERE s.state_type IS DISTINCT FROM 'canceled'))::int AS scope,
            (count(s.issue_id) FILTER (WHERE s.state_type IN ('started', 'completed')))::int AS started,
            (count(s.issue_id) FILTER (WHERE s.state_type = 'completed'))::int AS completed
-      FROM d
+      FROM project p
+      CROSS JOIN d
       LEFT JOIN (
-        SELECT s.issue_id, s.state_type, s.entered_at, s.left_at, i.archived_at
+        SELECT i.project_id, s.issue_id, s.state_type, s.entered_at, s.left_at, i.archived_at
           FROM issue_status s
           JOIN issue i ON i.id = s.issue_id
-         WHERE i.project_id = ${projectId} ${initiativeFilter}
-      ) s ON s.entered_at < d.day + 1
+         WHERE i.project_id IN (${sql.join(projectIds, sql`, `)}) ${issueFilter}
+      ) s ON s.project_id = p.id
+         AND s.entered_at < d.day + 1
          AND (s.left_at IS NULL OR s.left_at >= d.day + 1)
          AND (s.archived_at IS NULL OR s.archived_at >= d.day + 1 OR s.state_type = 'completed')
-     GROUP BY d.day
-     ORDER BY d.day`)) as unknown as BurnupDay[];
-  const days = rows.map((r) => ({
-    date: r.date,
-    scope: Number(r.scope),
-    started: Number(r.started),
-    completed: Number(r.completed),
-  }));
-  return { days, forecast: forecastCompletion(days, params.forecastWeeks * 7), targetDate };
+     WHERE p.id IN (${sql.join(projectIds, sql`, `)})
+     GROUP BY p.id, d.day
+     ORDER BY p.id, d.day`)) as unknown as (BurnupDay & { project_id: number })[];
+  for (const r of rows)
+    series.get(r.project_id)!.push({
+      date: r.date,
+      scope: Number(r.scope),
+      started: Number(r.started),
+      completed: Number(r.completed),
+    });
+  return series;
 }
 
 // The initiative's target date, so the chart can draw it; null when the whole

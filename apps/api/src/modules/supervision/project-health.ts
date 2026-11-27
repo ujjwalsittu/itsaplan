@@ -1,30 +1,28 @@
-export type Health = 'on_track' | 'at_risk' | 'off_track';
+import { computeHealth, type Health } from '#modules/initiatives/health';
+import type { Progress } from '#shared/progress';
 
-// Days of throughput the prediction reads, and the window the open items are spread over.
-export const THROUGHPUT_DAYS = 14;
-
-export function predictFinish(input: {
-  open: number;
-  done14: number;
-  today: string;
-}): string | null {
-  if (input.done14 === 0) return null;
-  const days = input.open === 0 ? 0 : Math.ceil((input.open * THROUGHPUT_DAYS) / input.done14);
-  const date = new Date(`${input.today}T00:00:00Z`);
-  date.setUTCDate(date.getUTCDate() + days);
-  return date.toISOString().slice(0, 10);
-}
-
-// The latest update wins; without one a finish past the target reads as at risk. Never off track
-// on its own.
+// The latest update wins. Without one, a project with a milestone target is judged like an
+// initiative: its progress against the time from its creation to that target. When that gives no
+// answer, a finish past the target reads as at risk. Without a target it is on track.
 export function projectHealth(input: {
   latestUpdateHealth: Health | null;
   predictedFinish: string | null;
   target: string | null;
+  progress: Progress;
+  createdAt: string;
+  now?: Date;
 }): Health {
   if (input.latestUpdateHealth) return input.latestUpdateHealth;
-  const late = input.predictedFinish && input.target && input.predictedFinish > input.target;
-  return late ? 'at_risk' : 'on_track';
+  if (!input.target) return 'on_track';
+  const measured = computeHealth({
+    ...input.progress,
+    startDate: input.createdAt.slice(0, 10),
+    targetDate: input.target,
+    createdAt: input.createdAt,
+    now: input.now,
+  });
+  if (measured) return measured;
+  return input.predictedFinish && input.predictedFinish > input.target ? 'at_risk' : 'on_track';
 }
 
 export function excerpt(markdown: string, length = 160): string {

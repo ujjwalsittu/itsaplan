@@ -4,7 +4,7 @@ import { eq, sql } from 'drizzle-orm';
 import { authedApi, type Api, createProject } from '#tests/helpers/app';
 import { signUpTestUser, type TestUser } from '#tests/helpers/auth';
 import { resetDb } from '#tests/helpers/db';
-import { pulseRows } from '../../service';
+import { projectedFinishes, pulseRows } from '../../service';
 import { createAgent } from '#tests/helpers/agents';
 
 // Read-only project analytics. Every figure is derived from the issue /
@@ -480,6 +480,31 @@ describe('analytics', () => {
     // Treaty turns date-shaped strings into Date objects on the way in; compare the
     // calendar day.
     const dayOf = (v: unknown) => new Date(v as string).toISOString().slice(0, 10);
+
+    it('projects each project its own date, as the endpoint does', async () => {
+      const { asOwner, col } = await setupProject();
+      await createProject(asOwner, { key: 'OPS', name: 'Ops' });
+      const ops = (await asOwner.projects({ projectKey: 'OPS' }).get()).data!;
+      const a = await createIssue(asOwner, col.started);
+      await createIssue(asOwner, col.backlog);
+      await moveIssue(asOwner, a.id, col.completed);
+      const opsDone = ops.columns.find((c) => c.stateType === 'completed')!.id;
+      const opsOpen = ops.columns.find((c) => c.stateType === 'backlog')!.id;
+      for (const title of ['x', 'y', 'z'])
+        await asOwner.projects({ projectKey: 'OPS' }).issues.post({ columnId: opsOpen, title });
+      await asOwner.projects({ projectKey: 'OPS' }).issues.post({ columnId: opsDone, title: 'd' });
+
+      const mkt = (await burnup(asOwner)).data!.forecast.projectedDate;
+      const opsDate = (
+        await asOwner.projects({ projectKey: 'OPS' }).analytics.burnup.get({ query: {} })
+      ).data!.forecast.projectedDate;
+      expect(mkt).not.toBe(opsDate);
+      const dates = await projectedFinishes([
+        ops.project.id,
+        (await asOwner.projects({ projectKey: 'MKT' }).get()).data!.project.id,
+      ]);
+      expect([...dates.values()].map(dayOf).sort()).toEqual([dayOf(mkt), dayOf(opsDate)].sort());
+    });
 
     it('returns a flat zero series and no forecast for an empty project', async () => {
       const { asOwner } = await setupProject();

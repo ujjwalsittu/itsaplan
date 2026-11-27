@@ -108,7 +108,7 @@ export async function briefFor(
     blockedIssues(projectIds),
     doneGroups(projectIds, since),
     milestonesDueRows(userId, projectIds, today),
-    activeProjects(projectIds, today),
+    activeProjects(projectIds),
   ]);
   return {
     since: iso(since),
@@ -321,7 +321,7 @@ async function milestonesDueRows(
 }
 
 // The projects with open issues or an update in the last 30 days.
-async function activeProjects(projectIds: number[], today: string): Promise<ProjectHealthRow[]> {
+async function activeProjects(projectIds: number[]): Promise<ProjectHealthRow[]> {
   if (projectIds.length === 0) return [];
   const active = await db
     .select({ id: project.id })
@@ -345,8 +345,5 @@ async function activeProjects(projectIds: number[], today: string): Promise<Proj
         ),
       ),
     );
-  return projectHealthRows(
-    active.map((p) => p.id),
-    { today },
-  );
+  return projectHealthRows(active.map((p) => p.id));
 }

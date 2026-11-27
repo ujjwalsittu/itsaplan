@@ -74,12 +74,15 @@ A project update is a note with a health: `on_track`, `at_risk` or `off_track`. 
 edit work items post them from the project's Updates page. The newest update sets the project's
 health.
 
-Predicted finish is today plus `ceil(open * 14 / done14)` days, where `open` is the open issues and
-`done14` the issues completed in the last 14 days. With no completed issues there is no prediction.
+Predicted finish is the projected date of the burn-up forecast over the last 90 days with a
+4-week window, the same date the dashboard Burnup widget shows by default. With nothing closed in
+the window or nothing left to do there is no prediction.
 
-Without an update, health is `at_risk` when the predicted finish is after the target date, and
-`on_track` otherwise. The target date is the latest target date among milestones that still have
-open issues.
+Without an update, health is computed like an initiative's: the share of finished issues against the
+share of time from the project's creation to the target date. The target date is the latest target
+date among milestones that still have open issues; without one the project is `on_track`. A
+milestone has the same `health`, measured from its creation to its target date, or none when it has
+no issues or no target date.
 
 ## Priority inbox
 

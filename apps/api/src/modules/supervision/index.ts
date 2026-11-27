@@ -34,7 +34,6 @@ import {
 import { clearWaiting, getIssueProjectId, getWaiting, setWaiting } from './waiting';
 import { blockedIssues } from './blocked';
 import { createProjectUpdate, listProjectUpdates, projectHealthRows } from './project-updates';
-import { userLocalDate } from './service';
 import { briefFor, markBriefSeen } from './brief';
 import { summarize } from './brief-summary';
 
@@ -265,19 +264,16 @@ export const supervisionRoutes = new Elysia({
 
   .get(
     '/projects/:projectKey/health',
-    async ({ project, user }) => {
-      const today = await userLocalDate(requireUser(user).id);
-      return (await projectHealthRows([project.id], { today }))[0]!;
-    },
+    async ({ project }) => (await projectHealthRows([project.id]))[0]!,
     {
       permission: ['work_items', 'read'],
       response: { 200: ProjectHealthRowResponse, ...accessErrors },
       detail: {
         summary: 'Get project health',
         description:
-          'The health of a project, its latest update and the finish date predicted from the ' +
-          'last 14 days of finished work. Without an update the health is at_risk when the ' +
-          'predicted finish is after the target of the open milestones.',
+          'The health of a project, its latest update and the projected finish date, the same ' +
+          'one the burnup chart shows. Without an update the health compares the progress with ' +
+          'the time to the latest target of the open milestones.',
         ...mcpTool('get_project_health'),
       },
     },

@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
-import { db, webhookDelivery } from '@repo/db';
+import { db, project as projectTable, webhookDelivery } from '@repo/db';
+import { eq } from 'drizzle-orm';
 import { authedApi, type Api, createProject } from '#tests/helpers/app';
 import { signUpTestUser } from '#tests/helpers/auth';
 import { resetDb } from '#tests/helpers/db';
@@ -94,8 +95,13 @@ describe('project health', () => {
     });
   });
 
-  it('predicts a finish from the last 14 days and is at_risk past the milestone target', async () => {
+  it('measures progress against the time to the milestone target', async () => {
     const { api, column } = await setup();
+    // Ten days into a twenty-day run to the target.
+    await db
+      .update(projectTable)
+      .set({ createdAt: new Date(Date.now() - 10 * 86_400_000) })
+      .where(eq(projectTable.key, 'MKT'));
     await project(api).issues.post({ columnId: column('completed'), title: 'Done' });
     const milestone = (await project(api).milestones.post({ title: 'Beta', targetDate: day(10) }))
       .data!;
@@ -107,9 +113,36 @@ describe('project health', () => {
       });
 
     const row = (await project(api).health.get()).data!;
+    // One of three done at 50% of the time: a gap of about -0.17.
     expect(row.health).toBe('at_risk');
-    expect(ymd(row.predictedFinish as never)).toBe(day(28));
     expect(ymd(row.target as never)).toBe(day(10));
+  });
+
+  it('is off_track when the target has passed with work left', async () => {
+    const { api, column } = await setup();
+    const milestone = (await project(api).milestones.post({ title: 'Late', targetDate: day(-2) }))
+      .data!;
+    await project(api).issues.post({
+      columnId: column('unstarted'),
+      title: 'Open',
+      milestoneId: milestone.id,
+    });
+    expect((await project(api).health.get()).data!.health).toBe('off_track');
+  });
+
+  it('predicts the same finish as the burnup chart and the brief', async () => {
+    const { api, column } = await setup();
+    await project(api).issues.post({ columnId: column('completed'), title: 'Done' });
+    for (const title of ['A', 'B'])
+      await project(api).issues.post({ columnId: column('unstarted'), title });
+
+    const projected = (await project(api).analytics.burnup.get({ query: {} })).data!.forecast
+      .projectedDate;
+    expect(projected).not.toBeNull();
+    const row = (await project(api).health.get()).data!;
+    expect(ymd(row.predictedFinish as never)).toBe(ymd(projected as never));
+    const inBrief = (await api.brief.get()).data!.projects.find((p) => p.projectKey === 'MKT')!;
+    expect(ymd(inBrief.predictedFinish as never)).toBe(ymd(projected as never));
   });
 
   it('ignores a milestone with no open issue', async () => {
@@ -127,10 +160,10 @@ describe('project health', () => {
     expect(row).toMatchObject({ target: null, health: 'on_track' });
   });
 
-  it('is today when nothing is open', async () => {
+  it('has no predicted finish when nothing is open', async () => {
     const { api, column } = await setup();
     await project(api).issues.post({ columnId: column('completed'), title: 'Done' });
-    expect(ymd((await project(api).health.get()).data!.predictedFinish as never)).toBe(day(0));
+    expect((await project(api).health.get()).data!.predictedFinish).toBeNull();
   });
 
   it('shows the latest update and an excerpt of its body', async () => {

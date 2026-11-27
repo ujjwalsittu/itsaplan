@@ -1,23 +1,11 @@
-import {
-  db,
-  issue,
-  issueStatus,
-  milestone,
-  project,
-  projectColumn,
-  projectUpdate,
-  user,
-} from '@repo/db';
-import { and, desc, eq, gte, inArray, isNull, notInArray, sql } from 'drizzle-orm';
+import { db, issue, milestone, project, projectColumn, projectUpdate, user } from '@repo/db';
+import { and, desc, eq, inArray, sql } from 'drizzle-orm';
 import { iso } from '#shared/lib';
 import { emitWebhookEvents } from '#modules/webhooks/emit';
-import {
-  THROUGHPUT_DAYS,
-  excerpt,
-  predictFinish,
-  projectHealth,
-  type Health,
-} from './project-health';
+import type { Health } from '#modules/initiatives/health';
+import { projectedFinishes } from '#modules/analytics/service';
+import { progressColumns, toProgress } from '#shared/progress';
+import { excerpt, projectHealth } from './project-health';
 
 export interface ProjectUpdateResponse {
   id: number;
@@ -110,55 +98,27 @@ export async function createProjectUpdate(
   return toDto(created!);
 }
 
-const openColumn = notInArray(projectColumn.stateType, ['completed', 'canceled']);
-
 // Health, predicted finish and latest update of each project, in a constant number of queries.
-// `today` is the caller's local date.
-export async function projectHealthRows(
-  projectIds: number[],
-  { today }: { today: string },
-): Promise<ProjectHealthRow[]> {
+export async function projectHealthRows(projectIds: number[]): Promise<ProjectHealthRow[]> {
   if (projectIds.length === 0) return [];
   const projects = await db
-    .select({ id: project.id, key: project.key, name: project.name })
+    .select({ id: project.id, key: project.key, name: project.name, createdAt: project.createdAt })
     .from(project)
     .where(inArray(project.id, projectIds))
     .orderBy(project.key);
 
-  const open = new Map(
+  const progress = new Map(
     (
       await db
-        .select({ projectId: issue.projectId, n: sql<number>`count(*)::int` })
+        .select({ projectId: issue.projectId, ...progressColumns })
         .from(issue)
         .innerJoin(projectColumn, eq(projectColumn.id, issue.columnId))
-        .where(and(inArray(issue.projectId, projectIds), isNull(issue.archivedAt), openColumn))
+        .where(inArray(issue.projectId, projectIds))
         .groupBy(issue.projectId)
-    ).map((r) => [r.projectId, r.n]),
+    ).map((r) => [r.projectId, toProgress(r)]),
   );
 
-  const since = sql`now() - make_interval(days => ${THROUGHPUT_DAYS})`;
-  const done14 = new Map(
-    (
-      await db
-        .select({
-          projectId: issue.projectId,
-          n: sql<number>`count(distinct ${issue.id})::int`,
-        })
-        .from(issueStatus)
-        .innerJoin(issue, eq(issue.id, issueStatus.issueId))
-        .innerJoin(projectColumn, eq(projectColumn.id, issue.columnId))
-        .where(
-          and(
-            inArray(issue.projectId, projectIds),
-            isNull(issue.archivedAt),
-            eq(projectColumn.stateType, 'completed'),
-            eq(issueStatus.stateType, 'completed'),
-            gte(issueStatus.enteredAt, since),
-          ),
-        )
-        .groupBy(issue.projectId)
-    ).map((r) => [r.projectId, r.n]),
-  );
+  const predictions = await projectedFinishes(projectIds);
 
   const targets = new Map(
     (
@@ -197,11 +157,7 @@ export async function projectHealthRows(
 
   return projects.map((p) => {
     const update = latest.get(p.id);
-    const predicted = predictFinish({
-      open: open.get(p.id) ?? 0,
-      done14: done14.get(p.id) ?? 0,
-      today,
-    });
+    const predicted = predictions.get(p.id) ?? null;
     const target = targets.get(p.id) ?? null;
     return {
       projectId: p.id,
@@ -211,6 +167,8 @@ export async function projectHealthRows(
         latestUpdateHealth: (update?.health as Health | undefined) ?? null,
         predictedFinish: predicted,
         target,
+        progress: progress.get(p.id) ?? { completed: 0, canceled: 0, total: 0 },
+        createdAt: iso(p.createdAt),
       }),
       latestUpdate: update
         ? {
