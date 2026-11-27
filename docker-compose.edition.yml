@@ -1,14 +1,25 @@
-# Runs our edition's entries and migrations. Layer it over a stack file:
+# Runs our edition's images, entries and migrations. Layer it over a stack file:
 #   docker compose -f docker-compose.yml -f docker-compose.edition.yml up -d
+# The images are this fork's (.github/workflows/custom-images.yml), which publishes :custom and
+# custom-v* tags and no :latest. Set VERSION to a custom-v* tag to pin a deploy.
 # docs/edition.md describes the edition; deploy/coolify-edition.md has the same changes for
 # the Coolify stack.
 services:
   migrate:
+    image: ghcr.io/ujjwalsittu/itsaplan-api:${VERSION:-custom}
     environment:
       BUILD_MIGRATIONS_DIR: apps/api/src/edition/db/drizzle
 
   api:
+    image: ghcr.io/ujjwalsittu/itsaplan-api:${VERSION:-custom}
     command: ['bun', 'run', 'apps/api/src/edition/index.ts']
 
   worker:
+    image: ghcr.io/ujjwalsittu/itsaplan-worker:${VERSION:-custom}
     command: ['bun', 'run', 'apps/worker/src/edition/index.ts']
+
+  bot:
+    image: ghcr.io/ujjwalsittu/itsaplan-bot:${VERSION:-custom}
+
+  web:
+    image: ghcr.io/ujjwalsittu/itsaplan-web:${VERSION:-custom}
