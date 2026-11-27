@@ -3030,7 +3030,8 @@ export const briefVisit = pgTable('brief_visit', {
 // document comment (each set null if that entry is later removed). type selects the kind.
 // reaction_emoji is the emoji of a 'reacted' notification, null on every other type.
 // decision_id is the decision_request a 'decision' notification asks about; that row
-// sets issue_id too.
+// sets issue_id too. project_update_id is the update a 'project_update' notification
+// announces; it has no issue and no document.
 // read_at NULL means unread; snoozed_until, when set and still in the future, hides
 // the row from the default inbox until then.
 export const notification = pgTable(
@@ -3056,6 +3057,9 @@ export const notification = pgTable(
     decisionId: integer('decision_id').references(() => decisionRequest.id, {
       onDelete: 'cascade',
     }),
+    projectUpdateId: integer('project_update_id').references(() => projectUpdate.id, {
+      onDelete: 'cascade',
+    }),
     type: text('type').notNull(),
     actorUserId: text('actor_user_id').references(() => user.id, {
       onDelete: 'set null',
@@ -3069,9 +3073,12 @@ export const notification = pgTable(
   (t) => [
     check(
       'notification_type_check',
-      sql`${t.type} IN ('assigned', 'mentioned', 'commented', 'state_changed', 'reacted', 'decision')`,
+      sql`${t.type} IN ('assigned', 'mentioned', 'commented', 'state_changed', 'reacted', 'decision', 'project_update')`,
     ),
-    check('notification_target_check', sql`(${t.issueId} IS NULL) <> (${t.documentId} IS NULL)`),
+    check(
+      'notification_target_check',
+      sql`(${t.issueId} IS NOT NULL)::int + (${t.documentId} IS NOT NULL)::int + (${t.projectUpdateId} IS NOT NULL)::int = 1`,
+    ),
     // Backs the inbox list: a user's notifications newest first.
     index('notification_user_idx').on(t.userId, t.createdAt.desc(), t.id.desc()),
     // Backs the unread count and the unread-only inbox view.
@@ -3082,6 +3089,9 @@ export const notification = pgTable(
     index('notification_issue_idx')
       .on(t.issueId)
       .where(sql`${t.issueId} IS NOT NULL`),
+    index('notification_project_update_idx')
+      .on(t.projectUpdateId)
+      .where(sql`${t.projectUpdateId} IS NOT NULL`),
     index('notification_decision_idx')
       .on(t.decisionId)
       .where(sql`${t.decisionId} IS NOT NULL`),
