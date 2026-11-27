@@ -3,6 +3,7 @@ import { eq } from 'drizzle-orm';
 import { db, userPreference } from '@repo/db';
 import { api, authedApi, createProject } from '#tests/helpers/app';
 import { signUpTestUser } from '#tests/helpers/auth';
+import { createAgent } from '#tests/helpers/agents';
 import { resetDb } from '#tests/helpers/db';
 
 // Account preferences are self-scoped: a user only ever reads and writes their own
@@ -44,6 +45,7 @@ describe('user preferences', () => {
       showcaseSeen: false,
       lastProjectId: null,
       hotkeys: {},
+      briefSummaryAgentId: null,
     });
   });
 
@@ -112,6 +114,7 @@ describe('user preferences', () => {
       showcaseSeen: true,
       lastProjectId: null,
       hotkeys: { 'issue.new': 'i' },
+      briefSummaryAgentId: null,
     });
   });
 
@@ -272,6 +275,55 @@ describe('user preferences', () => {
     });
 
     expect(res.status).toBe(403);
+  });
+
+  it('lands on the brief', async () => {
+    const client = authedApi((await signUpTestUser()).cookie);
+
+    const res = await client.account.preferences.patch({ startPage: 'brief' });
+
+    expect(res.status).toBe(200);
+    expect((await client.account.preferences.get()).data?.startPage).toBe('brief');
+  });
+
+  describe('brief summary agent', () => {
+    async function agentOf(client: ReturnType<typeof authedApi>, kind: 'internal' | 'external') {
+      await createProject(client, { key: 'MKT', name: 'Marketing' });
+      return (await createAgent(client, 'MKT', { name: 'Writer', username: 'writer', kind })).data!
+        .agent.id;
+    }
+
+    it('sets an internal agent of a team the user is in, and clears it with null', async () => {
+      const client = authedApi((await signUpTestUser()).cookie);
+      const agentId = await agentOf(client, 'internal');
+
+      const set = await client.account.preferences.patch({ briefSummaryAgentId: agentId });
+      expect(set.status).toBe(200);
+      expect((await client.account.preferences.get()).data?.briefSummaryAgentId).toBe(agentId);
+
+      await client.account.preferences.patch({ briefSummaryAgentId: null });
+      expect((await client.account.preferences.get()).data?.briefSummaryAgentId).toBeNull();
+    });
+
+    it('rejects an agent of a team the user is not in', async () => {
+      const owner = authedApi((await signUpTestUser()).cookie);
+      const agentId = await agentOf(owner, 'internal');
+      const outsider = authedApi((await signUpTestUser()).cookie);
+
+      const res = await outsider.account.preferences.patch({ briefSummaryAgentId: agentId });
+
+      expect(res.status).toBe(400);
+    });
+
+    it('rejects an external agent and an unknown id', async () => {
+      const client = authedApi((await signUpTestUser()).cookie);
+      const external = await agentOf(client, 'external');
+
+      for (const id of [external, 999_999])
+        expect((await client.account.preferences.patch({ briefSummaryAgentId: id })).status).toBe(
+          400,
+        );
+    });
   });
 
   it('rejects a request without a session', async () => {

@@ -45,6 +45,13 @@ export const listNotificationsQuery = t.Object({
   projectId: t.Optional(t.String()),
   includeRead: t.Optional(t.String({ description: "'false' hides read. Default true." })),
   includeSnoozed: t.Optional(t.String({ description: "'true' shows snoozed. Default false." })),
+  priority: t.Optional(
+    t.Literal('action', {
+      description:
+        "'action' keeps the unread, unsnoozed mentions, assignments and decisions: what asks " +
+        'you to act.',
+    }),
+  ),
 });
 
 export const unreadCountQuery = t.Object({

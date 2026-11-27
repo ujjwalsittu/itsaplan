@@ -114,3 +114,52 @@ export const ProjectHealthRowResponse = t.Object({
   predictedFinish: t.Nullable(t.String()),
   target: t.Nullable(t.String()),
 });
+
+const Why = t.Union([t.Literal('decision'), t.Literal('mentioned'), t.Literal('assigned')]);
+
+export const BriefResponse = t.Object({
+  since: t.String(),
+  generatedAt: t.String(),
+  needsMe: t.Array(
+    t.Object({
+      issue: SupervisionIssueRef,
+      why: Why,
+      decisionId: t.Nullable(t.Number()),
+      due: t.Nullable(t.String()),
+      overdue: t.Boolean(),
+    }),
+  ),
+  blocked: t.Array(BlockedRowResponse),
+  done: t.Array(
+    t.Object({
+      projectId: t.Number(),
+      projectKey: t.String(),
+      items: t.Array(
+        t.Object({
+          issue: SupervisionIssueRef,
+          completedAt: t.String(),
+          by: t.Nullable(t.Object({ id: t.String(), name: t.String(), isAgent: t.Boolean() })),
+        }),
+      ),
+    }),
+  ),
+  milestonesDue: t.Array(
+    t.Object({
+      id: t.Number(),
+      title: t.String(),
+      projectKey: t.String(),
+      targetDate: t.String(),
+      open: t.Number(),
+      total: t.Number(),
+      assignedToMeOpen: t.Number(),
+    }),
+  ),
+  projects: t.Array(ProjectHealthRowResponse),
+});
+
+export const BriefSeenResponse = t.Object({ lastSeenAt: t.String() });
+
+export const BriefSummaryResponse = t.Object({
+  text: t.Nullable(t.String()),
+  itemIds: t.Array(t.String()),
+});

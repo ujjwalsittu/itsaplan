@@ -8,6 +8,9 @@ import { boundProjectId, isMcpRequest } from '#shared/mcp-request';
 import { accessErrors, commonErrors, errors } from '#shared/responses';
 import {
   BlockedRowResponse,
+  BriefResponse,
+  BriefSeenResponse,
+  BriefSummaryResponse,
   DecisionResponse,
   ProjectHealthRowResponse,
   ProjectUpdateResponse,
@@ -32,6 +35,17 @@ import { clearWaiting, getIssueProjectId, getWaiting, setWaiting } from './waiti
 import { blockedIssues } from './blocked';
 import { createProjectUpdate, listProjectUpdates, projectHealthRows } from './project-updates';
 import { userLocalDate } from './service';
+import { briefFor, markBriefSeen } from './brief';
+import { summarize } from './brief-summary';
+
+// The projects the caller may read, narrowed to the one an agent run is bound to.
+async function readableIds(userId: string, headers: Headers): Promise<number[]> {
+  const ids = await readableProjectIds(userId, [['work_items', 'read']], {
+    mcpOnly: isMcpRequest(headers),
+  });
+  const bound = boundProjectId(headers);
+  return ids.filter((id) => bound == null || id === bound);
+}
 
 export const supervisionRoutes = new Elysia({
   name: 'supervision',
@@ -104,12 +118,7 @@ export const supervisionRoutes = new Elysia({
   .get(
     '/blocked',
     async ({ user, request }) => {
-      const userId = requireUser(user).id;
-      const ids = await readableProjectIds(userId, [['work_items', 'read']], {
-        mcpOnly: isMcpRequest(request.headers),
-      });
-      const bound = boundProjectId(request.headers);
-      return blockedIssues(ids.filter((id) => bound == null || id === bound));
+      return blockedIssues(await readableIds(requireUser(user).id, request.headers));
     },
     {
       response: { 200: t.Array(BlockedRowResponse), ...errors(400, 401) },
@@ -207,15 +216,7 @@ export const supervisionRoutes = new Elysia({
     '/decisions',
     async ({ user, request, query }) => {
       const userId = requireUser(user).id;
-      const ids = await readableProjectIds(userId, [['work_items', 'read']], {
-        mcpOnly: isMcpRequest(request.headers),
-      });
-      const bound = boundProjectId(request.headers);
-      return listMyDecisions(
-        userId,
-        ids.filter((id) => bound == null || id === bound),
-        query.status,
-      );
+      return listMyDecisions(userId, await readableIds(userId, request.headers), query.status);
     },
     {
       query: decisionListQuery,
@@ -277,4 +278,59 @@ export const supervisionRoutes = new Elysia({
         ...mcpTool('get_project_health'),
       },
     },
-  );
+  )
+
+  .get(
+    '/brief',
+    async ({ user, request }) => {
+      const userId = requireUser(user).id;
+      return briefFor(userId, {
+        projectIds: await readableIds(userId, request.headers),
+        now: new Date(),
+      });
+    },
+    {
+      response: { 200: BriefResponse, ...errors(400, 401) },
+      detail: {
+        summary: 'Get your brief',
+        description:
+          'What needs you and what changed since your last visit (at most 7 days back, a day ' +
+          'before the first), over all projects you can read: issues that need you (a decision ' +
+          'asked of you, an unread mention, an assignment), blocked issues, issues finished, ' +
+          'milestones due within 7 days and project health. In an agent run, covers only the ' +
+          'run’s project.',
+        ...requiresPermission(['work_items', 'read']),
+        ...mcpTool('get_brief'),
+      },
+    },
+  )
+
+  .get(
+    '/brief/summary',
+    async ({ user, request }) => {
+      const userId = requireUser(user).id;
+      const brief = await briefFor(userId, {
+        projectIds: await readableIds(userId, request.headers),
+        now: new Date(),
+      });
+      return summarize(userId, brief);
+    },
+    {
+      response: { 200: BriefSummaryResponse, ...errors(400, 401) },
+      detail: {
+        summary: 'Get the summary of your brief',
+        description:
+          'A few sentences on your brief, written by the agent chosen in your preferences, and ' +
+          'the issue identifiers it names. Nulls when no agent is chosen or the model fails.',
+        ...requiresPermission(['work_items', 'read']),
+      },
+    },
+  )
+
+  .post('/brief/seen', ({ user }) => markBriefSeen(requireUser(user).id), {
+    response: { 200: BriefSeenResponse, ...errors(401) },
+    detail: {
+      summary: 'Mark your brief as seen',
+      description: 'The next brief lists what changed after now.',
+    },
+  });

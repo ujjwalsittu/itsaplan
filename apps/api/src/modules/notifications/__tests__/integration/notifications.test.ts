@@ -197,6 +197,37 @@ describe('notifications', () => {
     });
   });
 
+  it('lists only unread, unsnoozed mentions, assignments and decisions as the action inbox', async () => {
+    const { owner, columnId } = await setup();
+    const member = await addMember(owner);
+    const assigned = (await createIssue(owner.api, columnId, { assigneeUserId: member.userId }))
+      .data!;
+    const client = owner.api.issues({ issueId: assigned.id });
+    await client.comments.post({ body: 'A comment' } as never);
+    await client.patch({ description: `@${member.username} look` });
+    const read = (await createIssue(owner.api, columnId, { assigneeUserId: member.userId })).data!;
+    const snoozed = (await createIssue(owner.api, columnId, { assigneeUserId: member.userId }))
+      .data!;
+    await owner.api
+      .issues({ issueId: assigned.id })
+      .decisions.post({ askedUserId: member.userId, question: 'Ship it?' });
+    const all = (await member.api.notifications.get({ query: {} })).data!.items;
+    const byIssue = (id: number) => all.find((n) => n.issueId === id && n.type === 'assigned')!;
+    await member.api.notifications({ id: byIssue(read.id).id }).read.post({ read: true });
+    await member.api.notifications({ id: byIssue(snoozed.id).id }).snooze.post({
+      until: new Date(Date.now() + 86_400_000).toISOString(),
+    });
+
+    const action = (await member.api.notifications.get({ query: { priority: 'action' } })).data!;
+    expect(action.items.map((n) => n.type)).toEqual(['decision', 'mentioned', 'assigned']);
+    expect(action.items.every((n) => n.issueId === assigned.id)).toBe(true);
+
+    const mentions = await member.api.notifications.get({
+      query: { priority: 'action', types: 'mentioned,commented' },
+    });
+    expect(mentions.data!.items.map((n) => n.type)).toEqual(['mentioned']);
+  });
+
   it('notifies a member mentioned in a markdown custom field', async () => {
     const { owner, columnId } = await setup();
     const member = await addMember(owner);

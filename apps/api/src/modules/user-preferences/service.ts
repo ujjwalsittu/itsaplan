@@ -23,7 +23,7 @@ export const PALETTES = [
   'custom',
 ] as const;
 export const ISSUE_OPEN_MODES = ['panel', 'page'] as const;
-export const START_PAGES = ['inbox', 'dashboard', 'work-items', 'initiatives'] as const;
+export const START_PAGES = ['inbox', 'dashboard', 'work-items', 'initiatives', 'brief'] as const;
 export const AGENT_RUNS_VIEWS = ['full', 'compact'] as const;
 export const ISSUE_STATS_VIEWS = ['compact', 'timeline'] as const;
 export const ISSUE_ACTIVITY_VIEWS = ['flat', 'grouped'] as const;
@@ -78,6 +78,8 @@ export interface UserPreferenceDto {
   // changed ones are stored; the rest come from the instance settings and then the
   // web app's built-in bindings.
   hotkeys: Record<string, string>;
+  // The internal agent whose model writes the brief summary; null turns the summary off.
+  briefSummaryAgentId: number | null;
 }
 
 export type UserPreferencePatch = Partial<UserPreferenceDto>;
@@ -101,6 +103,7 @@ export function defaults(locale: Locale = DEFAULT_LOCALE): UserPreferenceDto {
     showcaseSeen: false,
     lastProjectId: null,
     hotkeys: {},
+    briefSummaryAgentId: null,
   };
 }
 
@@ -133,6 +136,7 @@ function toDto(row: {
   showcaseSeen: boolean;
   lastProjectId: number | null;
   hotkeys: Record<string, string> | null;
+  briefSummaryAgentId: number | null;
 }): UserPreferenceDto {
   return {
     timezone: row.timezone,
@@ -152,6 +156,7 @@ function toDto(row: {
     showcaseSeen: row.showcaseSeen,
     lastProjectId: row.lastProjectId,
     hotkeys: row.hotkeys ?? {},
+    briefSummaryAgentId: row.briefSummaryAgentId,
   };
 }
 
@@ -179,6 +184,7 @@ export async function getPreferences(
       showcaseSeen: userPreference.showcaseSeen,
       lastProjectId: userPreference.lastProjectId,
       hotkeys: userPreference.hotkeys,
+      briefSummaryAgentId: userPreference.briefSummaryAgentId,
     })
     .from(userPreference)
     .where(eq(userPreference.userId, userId));

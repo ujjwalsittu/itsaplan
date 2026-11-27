@@ -21,6 +21,7 @@ const StartPage = t.Union([
   t.Literal('dashboard'),
   t.Literal('work-items'),
   t.Literal('initiatives'),
+  t.Literal('brief'),
 ]);
 const AgentRunsView = t.Union([t.Literal('full'), t.Literal('compact')]);
 const IssueStatsView = t.Union([t.Literal('compact'), t.Literal('timeline')]);
@@ -44,6 +45,7 @@ export const PreferenceResponse = t.Object({
   showcaseSeen: t.Boolean(),
   lastProjectId: t.Nullable(t.Number()),
   hotkeys: HotkeyCombosSchema,
+  briefSummaryAgentId: t.Nullable(t.Number()),
 });
 
 export const PreferencePatch = t.Object({
@@ -64,4 +66,9 @@ export const PreferencePatch = t.Object({
   showcaseSeen: t.Optional(t.Boolean()),
   lastProjectId: t.Optional(t.Nullable(t.Number())),
   hotkeys: t.Optional(HotkeyCombosSchema),
+  briefSummaryAgentId: t.Optional(
+    t.Nullable(
+      t.Number({ description: 'An internal agent of one of your teams; null turns it off.' }),
+    ),
+  ),
 });

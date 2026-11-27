@@ -6,11 +6,13 @@ import { HttpError } from '#shared/lib';
 import { errors } from '#shared/responses';
 import { PreferencePatch, PreferenceResponse } from './model';
 import { getPreferences, isValidTimezone, updatePreferences } from './service';
+import { usableSummaryAgent } from '#modules/supervision/brief-summary';
 
 // The session user's own interface preferences: timezone, language, theme, how a clicked issue
 // opens, which section the app root lands on, whether the AI chat starts open, where an
 // agent run opens, how an issue's status stats section starts out, whether they are
-// subscribed to the issues they touch, and the project they were in last. Every
+// subscribed to the issues they touch, the project they were in last, and the agent that
+// writes their brief summary. Every
 // route is self-scoped to the session user, so no project guard applies — a user
 // only ever reads or writes their own row. Not MCP tools: an agent has no business
 // changing a person's UI settings.
@@ -46,6 +48,12 @@ export const userPreferenceRoutes = new Elysia({
       }
       if (body.lastProjectId != null && !(await getProjectAccess(body.lastProjectId, current.id))) {
         throw new HttpError(403, 'You do not have access to this project');
+      }
+      if (
+        body.briefSummaryAgentId != null &&
+        !(await usableSummaryAgent(body.briefSummaryAgentId, current.id))
+      ) {
+        throw new HttpError(400, 'Choose an internal agent of a team you are in');
       }
       return updatePreferences(
         current.id,

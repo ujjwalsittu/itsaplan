@@ -68,6 +68,7 @@ export const notificationRoutes = new Elysia({
       if (query.projectId) filters.projectId = Number(query.projectId);
       filters.includeRead = query.includeRead !== 'false';
       filters.includeSnoozed = query.includeSnoozed === 'true';
+      filters.priority = query.priority;
       filters.mcpOnly = isMcpRequest(request.headers);
       return listNotifications(userId, { before, limit, filters });
     },
