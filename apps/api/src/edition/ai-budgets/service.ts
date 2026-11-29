@@ -262,23 +262,28 @@ export async function listBudgets(
 
 // The budgets that apply to the work of a team: the workspace's, the team's and those of
 // its agents.
+export async function workspaceOfTeam(teamId: number): Promise<number | null> {
+  const [row] = await db
+    .select({ workspaceId: team.workspaceId })
+    .from(team)
+    .where(eq(team.id, teamId));
+  return row?.workspaceId ?? null;
+}
+
 export async function listTeamBudgets(
   teamId: number,
   month = monthOf(),
   projectIds?: number[],
 ): Promise<BudgetDto[]> {
-  const [row] = await db
-    .select({ workspaceId: team.workspaceId })
-    .from(team)
-    .where(eq(team.id, teamId));
-  if (!row) return [];
+  const workspaceId = await workspaceOfTeam(teamId);
+  if (workspaceId == null) return [];
   const agents = db.select({ id: aiAgent.id }).from(aiAgent).where(eq(aiAgent.teamId, teamId));
   const rows = await db
     .select()
     .from(agentBudget)
     .where(
       and(
-        eq(agentBudget.workspaceId, row.workspaceId),
+        eq(agentBudget.workspaceId, workspaceId),
         or(
           eq(agentBudget.scope, 'workspace'),
           eq(agentBudget.teamId, teamId),
@@ -438,17 +443,14 @@ const monthName = (month: Month) =>
 // The reason the work is refused when a budget that applies to it is used up: the
 // workspace's, its team's or its agent's, checked in that order.
 export async function refusalFor(work: InternalWork): Promise<string | null> {
-  const [owner] = await db
-    .select({ workspaceId: team.workspaceId })
-    .from(team)
-    .where(eq(team.id, work.teamId));
-  if (!owner) return null;
+  const workspaceId = await workspaceOfTeam(work.teamId);
+  if (workspaceId == null) return null;
   const rows = await db
     .select()
     .from(agentBudget)
     .where(
       and(
-        eq(agentBudget.workspaceId, owner.workspaceId),
+        eq(agentBudget.workspaceId, workspaceId),
         or(
           eq(agentBudget.scope, 'workspace'),
           eq(agentBudget.teamId, work.teamId),
