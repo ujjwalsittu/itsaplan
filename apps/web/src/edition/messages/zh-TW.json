@@ -1,1 +1,19 @@
-{}
+{
+  "workspaceDashboard": {
+    "runs": "代理執行",
+    "logged": "已記錄",
+    "created": "已建立",
+    "completed": "已完成",
+    "open": "{count} 個未關閉",
+    "projectLine": "{changes, plural, other {# 次變更}} · {open} 個未關閉",
+    "teamLine": "{projects, plural, other {# 個專案}} · {members, plural, other {# 名成員}}",
+    "empty": {
+      "agents": "此期間沒有代理執行",
+      "schedules": "沒有排程的執行",
+      "time": "此期間沒有記錄工時",
+      "flow": "沒有未關閉的議題",
+      "projects": "此期間沒有專案活動",
+      "teams": "此期間沒有團隊活動"
+    }
+  }
+}

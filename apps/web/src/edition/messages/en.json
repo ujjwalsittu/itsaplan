@@ -1,1 +1,19 @@
-{}
+{
+  "workspaceDashboard": {
+    "runs": "Agent runs",
+    "logged": "Logged",
+    "created": "Created",
+    "completed": "Completed",
+    "open": "{count} open",
+    "projectLine": "{changes, plural, one {# change} other {# changes}} · {open} open",
+    "teamLine": "{projects, plural, one {# project} other {# projects}} · {members, plural, one {# member} other {# members}}",
+    "empty": {
+      "agents": "No agent runs in this period",
+      "schedules": "No scheduled runs",
+      "time": "No time logged in this period",
+      "flow": "No open issues",
+      "projects": "No project activity in this period",
+      "teams": "No team activity in this period"
+    }
+  }
+}

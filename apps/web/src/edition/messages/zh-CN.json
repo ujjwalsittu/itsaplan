@@ -1,1 +1,19 @@
-{}
+{
+  "workspaceDashboard": {
+    "runs": "智能体运行",
+    "logged": "已记录",
+    "created": "已创建",
+    "completed": "已完成",
+    "open": "{count} 个未关闭",
+    "projectLine": "{changes, plural, other {# 次变更}} · {open} 个未关闭",
+    "teamLine": "{projects, plural, other {# 个项目}} · {members, plural, other {# 名成员}}",
+    "empty": {
+      "agents": "此期间没有智能体运行",
+      "schedules": "没有计划的运行",
+      "time": "此期间没有记录工时",
+      "flow": "没有未关闭的问题",
+      "projects": "此期间没有项目活动",
+      "teams": "此期间没有团队活动"
+    }
+  }
+}

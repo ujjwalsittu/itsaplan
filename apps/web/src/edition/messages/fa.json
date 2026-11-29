@@ -1,1 +1,19 @@
-{}
+{
+  "workspaceDashboard": {
+    "runs": "اجراهای عامل",
+    "logged": "ثبت‌شده",
+    "created": "ایجادشده",
+    "completed": "تکمیل‌شده",
+    "open": "{count} باز",
+    "projectLine": "{changes, plural, one {# تغییر} other {# تغییر}} · {open} باز",
+    "teamLine": "{projects, plural, one {# پروژه} other {# پروژه}} · {members, plural, one {# عضو} other {# عضو}}",
+    "empty": {
+      "agents": "در این بازه اجرای عاملی وجود ندارد",
+      "schedules": "اجرای زمان‌بندی‌شده‌ای وجود ندارد",
+      "time": "در این بازه زمانی ثبت نشده است",
+      "flow": "مسئله‌ی بازی وجود ندارد",
+      "projects": "در این بازه فعالیتی در پروژه‌ها نبوده است",
+      "teams": "در این بازه فعالیتی در تیم‌ها نبوده است"
+    }
+  }
+}

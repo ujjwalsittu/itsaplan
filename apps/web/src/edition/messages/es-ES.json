@@ -1,1 +1,19 @@
-{}
+{
+  "workspaceDashboard": {
+    "runs": "Ejecuciones de agentes",
+    "logged": "Registrado",
+    "created": "Creadas",
+    "completed": "Completadas",
+    "open": "{count} abiertas",
+    "projectLine": "{changes, plural, one {# cambio} other {# cambios}} · {open} abiertas",
+    "teamLine": "{projects, plural, one {# proyecto} other {# proyectos}} · {members, plural, one {# miembro} other {# miembros}}",
+    "empty": {
+      "agents": "No hay ejecuciones de agentes en este periodo",
+      "schedules": "No hay ejecuciones programadas",
+      "time": "No se registró tiempo en este periodo",
+      "flow": "No hay incidencias abiertas",
+      "projects": "No hay actividad de proyectos en este periodo",
+      "teams": "No hay actividad de equipos en este periodo"
+    }
+  }
+}

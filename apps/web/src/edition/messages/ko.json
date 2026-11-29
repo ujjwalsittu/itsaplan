@@ -1,1 +1,19 @@
-{}
+{
+  "workspaceDashboard": {
+    "runs": "에이전트 실행",
+    "logged": "기록됨",
+    "created": "생성됨",
+    "completed": "완료됨",
+    "open": "{count}개 열림",
+    "projectLine": "{changes, plural, other {변경 #건}} · {open}개 열림",
+    "teamLine": "{projects, plural, other {프로젝트 #개}} · {members, plural, other {멤버 #명}}",
+    "empty": {
+      "agents": "이 기간에 에이전트 실행이 없습니다",
+      "schedules": "예약된 실행이 없습니다",
+      "time": "이 기간에 기록된 시간이 없습니다",
+      "flow": "열린 이슈가 없습니다",
+      "projects": "이 기간에 프로젝트 활동이 없습니다",
+      "teams": "이 기간에 팀 활동이 없습니다"
+    }
+  }
+}

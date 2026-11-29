@@ -1,1 +1,19 @@
-{}
+{
+  "workspaceDashboard": {
+    "runs": "تشغيلات الوكلاء",
+    "logged": "المسجَّل",
+    "created": "المُنشأة",
+    "completed": "المكتملة",
+    "open": "{count} مفتوحة",
+    "projectLine": "{changes, plural, zero {لا تغييرات} one {تغيير واحد} two {تغييران} few {# تغييرات} many {# تغييرًا} other {# تغيير}} · {open} مفتوحة",
+    "teamLine": "{projects, plural, zero {لا مشاريع} one {مشروع واحد} two {مشروعان} few {# مشاريع} many {# مشروعًا} other {# مشروع}} · {members, plural, zero {لا أعضاء} one {عضو واحد} two {عضوان} few {# أعضاء} many {# عضوًا} other {# عضو}}",
+    "empty": {
+      "agents": "لا توجد تشغيلات للوكلاء في هذه الفترة",
+      "schedules": "لا توجد تشغيلات مجدولة",
+      "time": "لم يُسجَّل وقت في هذه الفترة",
+      "flow": "لا توجد مهام مفتوحة",
+      "projects": "لا يوجد نشاط للمشاريع في هذه الفترة",
+      "teams": "لا يوجد نشاط للفرق في هذه الفترة"
+    }
+  }
+}

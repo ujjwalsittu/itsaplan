@@ -1,1 +1,19 @@
-{}
+{
+  "workspaceDashboard": {
+    "runs": "Eksekusi agen",
+    "logged": "Tercatat",
+    "created": "Dibuat",
+    "completed": "Selesai",
+    "open": "{count} terbuka",
+    "projectLine": "{changes, plural, other {# perubahan}} · {open} terbuka",
+    "teamLine": "{projects, plural, other {# proyek}} · {members, plural, other {# anggota}}",
+    "empty": {
+      "agents": "Tidak ada eksekusi agen pada periode ini",
+      "schedules": "Tidak ada eksekusi terjadwal",
+      "time": "Tidak ada waktu tercatat pada periode ini",
+      "flow": "Tidak ada isu terbuka",
+      "projects": "Tidak ada aktivitas proyek pada periode ini",
+      "teams": "Tidak ada aktivitas tim pada periode ini"
+    }
+  }
+}

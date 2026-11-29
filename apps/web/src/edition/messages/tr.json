@@ -1,1 +1,19 @@
-{}
+{
+  "workspaceDashboard": {
+    "runs": "Ajan çalıştırmaları",
+    "logged": "Kaydedilen",
+    "created": "Oluşturulan",
+    "completed": "Tamamlanan",
+    "open": "{count} açık",
+    "projectLine": "{changes, plural, one {# değişiklik} other {# değişiklik}} · {open} açık",
+    "teamLine": "{projects, plural, one {# proje} other {# proje}} · {members, plural, one {# üye} other {# üye}}",
+    "empty": {
+      "agents": "Bu dönemde ajan çalıştırması yok",
+      "schedules": "Planlanmış çalıştırma yok",
+      "time": "Bu dönemde kaydedilen süre yok",
+      "flow": "Açık iş yok",
+      "projects": "Bu dönemde proje etkinliği yok",
+      "teams": "Bu dönemde ekip etkinliği yok"
+    }
+  }
+}
