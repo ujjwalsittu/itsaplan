@@ -181,6 +181,28 @@ projects (`readableProjects`), and `projectIds` narrows the dashboard to some of
 `GET /workspaces/:workspaceId/agent-analytics` reads it over every team of a workspace, with the
 teams compared, for its owner and its admins.
 
+### Extra panels
+
+Our edition (`docs/edition.md`) adds panels below both dashboards. They are read from
+`GET /teams/:teamId/agent-analytics/extras` and `GET /workspaces/:workspaceId/agent-analytics/extras`
+(MCP `get_team_agent_analytics_extras` and `get_workspace_agent_analytics_extras`), over the same
+window. The team route checks `agent_usage` `read` and reads the same projects as the team
+dashboard, and `projectIds` narrows it. The workspace route is for the workspace's owner and
+admins. Over MCP both read only the projects open to MCP.
+
+- **By person:** runs, input and output tokens and cost per initiator: the person a queued run
+  works for, or the person who chatted. A run with no initiator is in no person's figures.
+- **By trigger:** runs and cost per trigger (mention, delegation, manual, api, field, status,
+  event, schedule or chat). A trace that names no trigger counts as `unknown`.
+- **By schedule:** runs, failed runs and cost per agent schedule.
+- **Tools:** the 20 tools called most, with their failed calls.
+- **Run time:** the median and 95th percentile run time of the runs that ended, per day, or per
+  hour for a window of one day.
+
+The cost is priced as on the dashboard, the workspace's own prices first. A deleted person or
+schedule keeps its figures under an empty name, which the web app shows as "Deleted person" or
+"Deleted schedule".
+
 The api applies the cost to the token counts of the `model_inference` spans. Mastra attaches a cost
 to its metric events, but `PostgresStore`, the store of `runtime/store.ts`, does not implement
 `batchCreateMetrics`, so the exporter drops them. `PostgresStoreVNext` in `@mastra/pg` implements

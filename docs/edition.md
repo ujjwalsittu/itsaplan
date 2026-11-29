@@ -4,6 +4,46 @@ This fork adds its own features as an edition. The edition is loaded through the
 Community code exposes, and its code is kept in `edition/` folders, so an upstream merge touches
 few of our lines.
 
+## Features
+
+- **Workspace dashboard**, in the workspace settings → Dashboard.
+  `GET /workspaces/:workspaceId/dashboard`, MCP `get_workspace_dashboard`.
+- **Extra agent analytics panels**, below the team and the workspace agent dashboards.
+  `GET /teams/:teamId/agent-analytics/extras` and
+  `GET /workspaces/:workspaceId/agent-analytics/extras`, MCP `get_team_agent_analytics_extras`
+  and `get_workspace_agent_analytics_extras`.
+
+### Workspace dashboard
+
+The workspace's owner and admins open it in the workspace settings. It shows the activity of the
+teams and projects of the workspace over the last 7, 30 or 90 days, 30 by default:
+
+- **Summary:** teams, projects, people, agents, open issues and the storage of the workspace's
+  attachments. People are the distinct members of its teams and projects, agents excluded.
+- **Agents:** agent runs per day and the three agents with the most runs.
+- **Schedules:** the next five runs of active agent schedules.
+- **Time:** minutes logged per day and the three people who logged the most.
+- **Flow:** issues created and issues completed in the window, and open issues by state (backlog,
+  unstarted, started).
+- **Projects:** the five projects with the most issue changes, with their open issues and health.
+- **Teams:** the five teams with the most issue changes, with their projects, members and open
+  issues.
+
+Archived projects are left out. Code: `apps/api/src/edition/workspace-dashboard` and
+`apps/web/src/edition/workspace-dashboard`.
+
+### Extra agent analytics panels
+
+The panels are shown below the agent dashboard of a team and of a workspace, for the same window,
+and are described in `docs/dev/agents.md` under "Extra panels". Code:
+`apps/api/src/edition/agent-analytics` and `apps/web/src/edition/agent-analytics`.
+
+### Over MCP
+
+A call from an MCP client reads only the projects open to MCP. A team counts on the workspace
+dashboard only through such a project. `storageBytes` is `null` over MCP, because the storage
+figure covers the whole workspace.
+
 ## How the edition loads
 
 | Part     | Entry                                | How it is selected                                        |
