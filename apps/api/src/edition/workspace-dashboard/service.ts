@@ -94,6 +94,8 @@ export async function getWorkspaceDashboard(
 ): Promise<Dashboard> {
   const to = new Date();
   const from = new Date(to.getTime() - days * DAY_MS);
+  // A worklog is dated by day only, so the time figures start at the whole first day, the
+  // first bar of the chart.
   const fromDay = from.toISOString().slice(0, 10);
   const { teams, projects } = await dashboardScope(workspaceId, reachable);
   const teamIds = teams.map((t) => t.id);
@@ -229,7 +231,7 @@ export async function getWorkspaceDashboard(
           .orderBy(desc(sql`sum(${issueWorklog.minutes})`), asc(user.name))
           .limit(3)
       : none,
-    anyTeam ? runsPerDayAndAgent(teamIds, reachable ?? null, from) : none,
+    anyProject ? runsPerDayAndAgent(teamIds, projectIds, from) : none,
     reachable ? null : workspaceStoredBytes(workspaceId),
   ]);
 
@@ -350,7 +352,7 @@ type RunRow = { day: string; agent_id: number | null; runs: number };
 
 async function runsPerDayAndAgent(
   teamIds: number[],
-  projectIds: number[] | null,
+  projectIds: number[],
   from: Date,
 ): Promise<RunRow[]> {
   if (!(await spansTableExists())) return [];

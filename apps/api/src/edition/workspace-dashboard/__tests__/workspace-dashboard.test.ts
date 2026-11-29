@@ -105,7 +105,7 @@ async function setup() {
     projectId: mkt.id,
   });
 
-  return { owner, api, workspaceId, mkt, ops, opsProject, member, agent };
+  return { owner, api, workspaceId, mkt, old, ops, opsProject, member, agent };
 }
 
 describe('workspace dashboard', () => {
@@ -152,6 +152,20 @@ describe('workspace dashboard', () => {
     const teams = Object.fromEntries(data.teams.map((t: { teamId: number }) => [t.teamId, t]));
     expect(teams[mkt.teamId]).toMatchObject({ projects: 1, members: 2, openIssues: 1 });
     expect(teams[ops.id]).toMatchObject({ projects: 1, members: 1, openIssues: 1 });
+  });
+
+  it('leaves the runs of an archived project out', async () => {
+    const { owner, workspaceId, mkt, old, agent } = await setup();
+    await seedRun(`dash-${crypto.randomUUID()}`, {
+      agentId: agent.id,
+      teamId: mkt.teamId,
+      projectId: old.id,
+    });
+
+    const { data } = await dashboard(owner.cookie, workspaceId);
+
+    expect(data.agents.runsPerDay.at(-1)).toEqual({ day: today(), runs: 1 });
+    expect(data.agents.top).toEqual([{ agentId: agent.id, name: 'Scout', runs: 1 }]);
   });
 
   it('takes the window in days and refuses one out of range', async () => {

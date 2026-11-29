@@ -17,7 +17,8 @@ const TOOL_LIMIT = 20;
 
 // The runs of the window with who they are for, what started them and their schedule. A
 // queued run's initiator and trigger are read from its `agent_run` row; a chat run names the
-// person who chatted and has no row. A run whose row is gone keeps the trigger on its trace.
+// person who chatted (`chatted_by`) and has no row. A run whose row is gone keeps the trigger
+// on its trace.
 function taggedRuns(scope: AnalyticsScope, from: Date) {
   return sql`
     runs AS (${tracedRuns(scope, from)}),
@@ -27,6 +28,7 @@ function taggedRuns(scope: AnalyticsScope, from: Date) {
              runs.ended_at,
              runs.failed,
              coalesce(ar.requested_by_user_id, runs.metadata->>'userId') AS person,
+             runs.metadata->>'userId' AS chatted_by,
              coalesce(ar.trigger, runs.metadata->>'trigger',
                       CASE WHEN runs.metadata ? 'userId' THEN 'chat' END) AS trigger,
              CASE WHEN runs.metadata->>'scheduleId' ~ '^[0-9]+$'
@@ -38,7 +40,12 @@ function taggedRuns(scope: AnalyticsScope, from: Date) {
     )`;
 }
 
-type GroupKey = { person: string | null; trigger: string | null; schedule_id: number | null };
+type GroupKey = {
+  person: string | null;
+  chatted_by: string | null;
+  trigger: string | null;
+  schedule_id: number | null;
+};
 
 type CallRow = GroupKey & {
   provider: string | null;
@@ -52,6 +59,8 @@ type CallRow = GroupKey & {
 
 type RunRow = GroupKey & { runs: number; failures: number };
 
+type TimeRow = { day: unknown; median_ms: unknown; p95_ms: unknown };
+
 // The model calls of the window, split by the input band one call reaches, so a sum is
 // priced as getAgentAnalytics prices it.
 async function calls(scope: AnalyticsScope, from: Date): Promise<CallRow[]> {
@@ -62,6 +71,7 @@ async function calls(scope: AnalyticsScope, from: Date): Promise<CallRow[]> {
   const rows = await db.execute(sql`
     WITH ${taggedRuns(scope, from)}
     SELECT tagged.person,
+           tagged.chatted_by,
            tagged.trigger,
            tagged.schedule_id,
            s.attributes->>'provider' AS provider,
@@ -78,21 +88,47 @@ async function calls(scope: AnalyticsScope, from: Date): Promise<CallRow[]> {
       FROM mastra_ai_spans s
       JOIN tagged ON tagged.trace_id = s."traceId"
      WHERE s."spanType" = 'model_inference'
-     GROUP BY 1, 2, 3, 4, 5, 6
+     GROUP BY 1, 2, 3, 4, 5, 6, 7
   `);
   return rows as unknown as CallRow[];
 }
 
-async function runs(scope: AnalyticsScope, from: Date): Promise<RunRow[]> {
-  const rows = await db.execute(sql`
-    WITH ${taggedRuns(scope, from)}
-    SELECT person, trigger, schedule_id,
+// The runs per group and the run time per bucket, from one pass over the runs. The
+// median and 95th percentile cover the runs that ended; a bucket where none ended is left out.
+async function runsAndTime(
+  scope: AnalyticsScope,
+  from: Date,
+  bucket: 'hour' | 'day',
+): Promise<{ runs: RunRow[]; runTime: Extras['runTime'] }> {
+  const rows = (await db.execute(sql`
+    WITH ${taggedRuns(scope, from)},
+    timed AS (
+      SELECT tagged.*,
+             date_trunc(${bucket}::text, started_at) AS bucket_start,
+             extract(epoch FROM ended_at - started_at) * 1000 AS ms
+        FROM tagged
+    )
+    SELECT GROUPING(bucket_start) = 0 AS is_time,
+           person, chatted_by, trigger, schedule_id,
+           bucket_start AS day,
            count(*)::int AS runs,
-           count(*) FILTER (WHERE failed)::int AS failures
-      FROM tagged
-     GROUP BY 1, 2, 3
-  `);
-  return rows as unknown as RunRow[];
+           count(*) FILTER (WHERE failed)::int AS failures,
+           percentile_cont(0.5) WITHIN GROUP (ORDER BY ms) AS median_ms,
+           percentile_cont(0.95) WITHIN GROUP (ORDER BY ms) AS p95_ms
+      FROM timed
+     GROUP BY GROUPING SETS ((person, chatted_by, trigger, schedule_id), (bucket_start))
+     ORDER BY bucket_start
+  `)) as unknown as (RunRow & TimeRow & { is_time: boolean })[];
+  return {
+    runs: rows.filter((row) => !row.is_time),
+    runTime: rows
+      .filter((row) => row.is_time && row.median_ms != null)
+      .map((row) => ({
+        day: iso(row.day instanceof Date ? row.day : new Date(String(row.day))),
+        medianMs: Math.round(num(row.median_ms)),
+        p95Ms: Math.round(num(row.p95_ms)),
+      })),
+  };
 }
 
 // A tool span is named after the tool in `entityName`; an older one only in its name.
@@ -112,34 +148,6 @@ async function tools(scope: AnalyticsScope, from: Date): Promise<Extras['tools']
   return rows as unknown as Extras['tools'];
 }
 
-// The median and 95th percentile of the runs that ended, per bucket of the window.
-async function runTime(
-  scope: AnalyticsScope,
-  from: Date,
-  bucket: 'hour' | 'day',
-): Promise<Extras['runTime']> {
-  const rows = await db.execute(sql`
-    WITH runs AS (${tracedRuns(scope, from)}),
-    timed AS (
-      SELECT started_at, extract(epoch FROM ended_at - started_at) * 1000 AS ms
-        FROM runs WHERE ended_at IS NOT NULL
-    )
-    SELECT date_trunc(${bucket}::text, started_at) AS day,
-           percentile_cont(0.5) WITHIN GROUP (ORDER BY ms) AS median_ms,
-           percentile_cont(0.95) WITHIN GROUP (ORDER BY ms) AS p95_ms
-      FROM timed
-     GROUP BY 1
-     ORDER BY 1
-  `);
-  return (rows as unknown as { day: unknown; median_ms: unknown; p95_ms: unknown }[]).map(
-    (row) => ({
-      day: iso(row.day instanceof Date ? row.day : new Date(String(row.day))),
-      medianMs: Math.round(num(row.median_ms)),
-      p95Ms: Math.round(num(row.p95_ms)),
-    }),
-  );
-}
-
 function entryOf<K, V>(map: Map<K, V>, key: K, init: () => V): V {
   let entry = map.get(key);
   if (!entry) {
@@ -155,10 +163,12 @@ function addCost(entry: { cost: number | null }, cost: number | null) {
 
 // The panels below the agent dashboard over the same scope and window: by person, by
 // trigger, by schedule, tools and run time. A run with no initiator, the project's own work,
-// is in no person's figures; a run of no schedule in none of the schedules'.
+// is in no person's figures; a run of no schedule in none of the schedules'. With `chatViewer`
+// set, a chat run is in the person figures only when that viewer chatted, as its trace is.
 export async function getAgentAnalyticsExtras(
   scope: AnalyticsScope,
   days: number,
+  chatViewer?: string,
 ): Promise<Extras> {
   const window = analyticsWindow(days);
   const result: Extras = {
@@ -173,15 +183,18 @@ export async function getAgentAnalyticsExtras(
   if (scope.teamIds.length === 0 || scope.projectIds?.length === 0) return result;
   if (!(await spansTableExists())) return result;
 
-  const [callRows, runRows, toolRows, timeRows, own] = await Promise.all([
+  const [callRows, { runs: runRows, runTime }, toolRows, own] = await Promise.all([
     calls(scope, window.from),
-    runs(scope, window.from),
+    runsAndTime(scope, window.from, window.bucket),
     tools(scope, window.from),
-    runTime(scope, window.from, window.bucket),
     ownPrices(scope),
   ]);
+  const personOf = (row: GroupKey) =>
+    chatViewer !== undefined && row.chatted_by != null && row.chatted_by !== chatViewer
+      ? null
+      : row.person;
 
-  const personIds = [...new Set(runRows.map((row) => row.person).filter((id) => id != null))];
+  const personIds = [...new Set(runRows.map(personOf).filter((id) => id != null))];
   const scheduleIds = [
     ...new Set(runRows.map((row) => row.schedule_id).filter((id) => id != null)),
   ];
@@ -228,7 +241,8 @@ export async function getAgentAnalyticsExtras(
     }));
 
   for (const row of runRows) {
-    if (row.person != null) person(row.person).runs += row.runs;
+    const personId = personOf(row);
+    if (personId != null) person(personId).runs += row.runs;
     trigger(row.trigger).runs += row.runs;
     if (row.schedule_id != null) {
       const entry = schedule(row.schedule_id);
@@ -248,8 +262,9 @@ export async function getAgentAnalyticsExtras(
       row.provider && row.model
         ? estimateCost(row.provider, row.model, usage, row.calls, own)
         : null;
-    if (row.person != null) {
-      const entry = person(row.person);
+    const personId = personOf(row);
+    if (personId != null) {
+      const entry = person(personId);
       entry.inputTokens += usage.inputTokens;
       entry.outputTokens += usage.outputTokens;
       addCost(entry, cost);
@@ -262,6 +277,6 @@ export async function getAgentAnalyticsExtras(
   result.byTrigger = [...byTrigger.values()].sort((a, b) => b.runs - a.runs);
   result.bySchedule = [...bySchedule.values()].sort((a, b) => b.runs - a.runs);
   result.tools = toolRows;
-  result.runTime = timeRows;
+  result.runTime = runTime;
   return result;
 }

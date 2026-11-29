@@ -64,6 +64,5 @@ export function useWorkspaceDashboardQuery(workspaceId: number, days: number) {
     queryKey: ['workspace', workspaceId, 'dashboard', days],
     queryFn: () => getWorkspaceDashboard(workspaceId, days),
     placeholderData: keepPreviousData,
-    refetchOnWindowFocus: true,
   });
 }

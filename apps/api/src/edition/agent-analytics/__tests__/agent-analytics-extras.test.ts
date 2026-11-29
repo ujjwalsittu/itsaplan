@@ -180,7 +180,7 @@ async function setup() {
     inputTokens: 100,
     tools: [{ name: 'old_tool' }],
   });
-  return { owner, api, teamId, mkt, ops, schedule };
+  return { owner, api, teamId, mkt, ops, schedule, writer };
 }
 
 // openai/gpt-5-mini: 2.5e-7 per input token.
@@ -260,6 +260,44 @@ describe('agent analytics extras', () => {
     expect(status).toBe(200);
     expect(data.byPerson).toEqual([expect.objectContaining({ name: 'Owner', runs: 1 })]);
     expect(data.bySchedule).toEqual([]);
+  });
+
+  it("leaves another person's chat out of a member's person figures", async () => {
+    const { api, teamId, mkt, writer } = await setup();
+    const role = await createRole(api, 'MKT', {
+      name: 'Spend watcher',
+      permissions: { agent_usage: { read: true } },
+    });
+    const member = await signUpTestUser({ name: 'Watcher' });
+    const invite = await api
+      .projects({ projectKey: 'MKT' })
+      .invites.post({ email: member.email, role: 'member', roleId: role.data!.id });
+    await authedApi(member.cookie).invites({ token: invite.data!.token }).accept.post();
+    await seedRun('ex-member-chat', {
+      metadata: { teamId, projectId: mkt, agentId: writer, userId: member.userId },
+      startedAt: daysAgo(1),
+      durationMs: 1000,
+      inputTokens: 10,
+      tools: [],
+    });
+
+    const { data } = await teamExtras(member.cookie, teamId);
+
+    const people = Object.fromEntries(
+      data.byPerson.map((row: { name: string }) => [row.name, row]),
+    );
+    expect(people.Owner).toMatchObject({ runs: 1, inputTokens: 1_000_000 });
+    expect(people.Watcher).toMatchObject({ runs: 1, inputTokens: 10 });
+    expect(data.byTrigger).toContainEqual(expect.objectContaining({ trigger: 'chat', runs: 2 }));
+
+    await api.workspaces({ workspaceId: await ownWorkspaceId(api) }).managers.post({
+      userId: member.userId,
+    });
+    const managed = await workspaceExtras(member.cookie, await ownWorkspaceId(api));
+    expect(managed.data.byPerson).toEqual([
+      expect.objectContaining({ name: 'Owner', runs: 3 }),
+      expect.objectContaining({ name: 'Watcher', runs: 1 }),
+    ]);
   });
 
   it('closes the team panels to a member whose role does not grant usage', async () => {

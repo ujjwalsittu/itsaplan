@@ -2,6 +2,7 @@ import { Elysia } from 'elysia';
 import { authContext } from '#shared/auth-context';
 import { guards } from '#shared/guards';
 import { projectsWithPermission } from '#shared/access';
+import { runsTeam } from '#modules/teams/service';
 import { commonErrors, errors } from '#shared/responses';
 import { mcpTool } from '#mcp/generate';
 import { teamParams } from '#modules/teams/model';
@@ -31,6 +32,7 @@ export const agentAnalyticsExtrasRoutes = new Elysia({
     async ({ membership, query, request }) => {
       const readable = await projectsWithPermission(membership, 'agent_usage', 'read');
       const reachable = await requestProjectIds({ teamId: membership.teamId }, request.headers);
+      // The scope of GET /teams/:teamId/agent-analytics in modules/agents/core/index.ts.
       const scope = {
         teamIds: [membership.teamId],
         projectIds: bothProjectIds(readable ?? undefined, reachable) ?? null,
@@ -38,6 +40,7 @@ export const agentAnalyticsExtrasRoutes = new Elysia({
       return getAgentAnalyticsExtras(
         onlyProjects(scope, queryProjectIds(query.projectIds)),
         query.days ?? DEFAULT_DAYS,
+        runsTeam(membership.role) ? undefined : membership.userId,
       );
     },
     {
@@ -50,9 +53,10 @@ export const agentAnalyticsExtrasRoutes = new Elysia({
         description:
           'Runs, tokens and model cost of the agents of the team over the last `days` days, ' +
           'by the person each run works for, by what started it and by schedule, with the ' +
-          'tools called and the median and 95th percentile run time per day. Read for the ' +
-          'same projects as get_team_agent_analytics; `projectIds` narrows it. Over MCP it ' +
-          'counts only the projects open to MCP.',
+          'tools called and the median and 95th percentile run time per day. A chat run counts ' +
+          'for its person only to an owner or a manager of the team and to the person who ' +
+          'chatted. Read for the same projects as get_team_agent_analytics; `projectIds` ' +
+          'narrows it. Over MCP it counts only the projects open to MCP.',
         ...mcpTool('get_team_agent_analytics_extras'),
       },
     },

@@ -191,7 +191,9 @@ dashboard, and `projectIds` narrows it. The workspace route is for the workspace
 admins. Over MCP both read only the projects open to MCP.
 
 - **By person:** runs, input and output tokens and cost per initiator: the person a queued run
-  works for, or the person who chatted. A run with no initiator is in no person's figures.
+  works for, or the person who chatted. A run with no initiator is in no person's figures. On the
+  team route a chat run is in the person figures only for an owner or a manager of the team and
+  for the person who chatted, as its trace is; it still counts by trigger.
 - **By trigger:** runs and cost per trigger (mention, delegation, manual, api, field, status,
   event, schedule or chat). A trace that names no trigger counts as `unknown`.
 - **By schedule:** runs, failed runs and cost per agent schedule.
