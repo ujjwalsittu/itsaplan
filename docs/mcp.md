@@ -71,7 +71,7 @@ Each area with representative tools (the full list is in the [appendix](#appendi
   `revoke_project_shares`.
 - **Agents:** `create_ai_agent`, `set_ai_agent_projects`, `run_ai_agent`, `get_agent_run`,
   `list_ai_agent_traces`, `create_agent_schedule`, `create_agent_skill`,
-  `create_configured_tool`, `create_integration_credential`, `set_model_price`.
+  `create_configured_tool`, `create_integration_credential`, `list_used_model_prices`.
 - **Git:** `create_git_connection`, `connect_git_repositories`, `update_project_git_settings`,
   `import_git_repository_issues`, `link_issue_pull_request`.
 - **Imports and templates:** `create_import_job`, `preview_linear_import`, `export_project`,
@@ -132,7 +132,10 @@ The god mode tools (`list_instance_users`, `deactivate_instance_user`, `list_ins
 - `PATCH /teams/:teamId/mcp`: it governs MCP access itself.
 - Adding, changing and removing an AI budget (`POST /workspaces/:workspaceId/ai-budgets`,
   `PATCH /ai-budgets/:budgetId`, `DELETE /ai-budgets/:budgetId`): an agent must not lift its own
-  spending limit.
+  spending limit. These routes also refuse an API key with 403.
+- Setting and removing a model price (`PUT /workspaces/:workspaceId/model-prices`,
+  `DELETE /workspaces/:workspaceId/model-prices/:priceId`): prices decide the spend an AI budget
+  counts, so an agent must not change them.
 - Sign-in, sessions, connected apps, user preferences and avatar upload (`/api/auth/*`,
   `.well-known/*`): account security and personal settings, and better-auth refuses API keys
   there on purpose.
@@ -250,8 +253,6 @@ tools above.
 | `list_workspace_agent_run_projects` | `GET /workspaces/:workspaceId/agent-runs/projects/options` |
 | `list_workspace_agent_run_queue` | `GET /workspaces/:workspaceId/agent-runs/queue` |
 | `get_workspace_ai_budgets` | `GET /workspaces/:workspaceId/ai-budgets` |
-| `set_model_price` | `PUT /workspaces/:workspaceId/model-prices` |
-| `delete_model_price` | `DELETE /workspaces/:workspaceId/model-prices/:priceId` |
 | `list_model_price_catalog` | `GET /workspaces/:workspaceId/model-prices/catalog` |
 | `list_used_model_prices` | `GET /workspaces/:workspaceId/model-prices/used` |
 

@@ -4,7 +4,7 @@ import { auth } from '@repo/auth';
 import { authedApi, createProject, ownWorkspaceId, type Api } from '#tests/helpers/app';
 import { signUpTestUser } from '#tests/helpers/auth';
 import { resetDb } from '#tests/helpers/db';
-import { mcpRpc } from '#tests/helpers/mcp';
+import { mcpRpc, untaggedRoutes } from '#tests/helpers/mcp';
 import { createRole } from '#tests/helpers/roles';
 import { getStore } from '#modules/agents/core/runtime/store';
 
@@ -126,8 +126,6 @@ const NEW_TOOLS = [
   'get_workspace_agent_runs_in_flight',
   'list_used_model_prices',
   'list_model_price_catalog',
-  'set_model_price',
-  'delete_model_price',
   'list_integration_options',
   'create_integration_credential',
   'check_integration_credential',
@@ -270,26 +268,31 @@ describe('MCP agent, run and integration tools', () => {
     });
   });
 
-  it('sets and removes a model price', async () => {
-    const { key, workspaceId } = await setup();
-    const set = await call(key, 'set_model_price', {
-      workspaceId,
+  it('reads the model prices but cannot change them', async () => {
+    const { api, key, workspaceId } = await setup();
+    const set = await api.workspaces({ workspaceId })['model-prices'].put({
       provider: 'openai',
       model: 'gpt-5-mini',
       input: 1,
       output: 2,
     });
-    expect(set).toMatchObject({ status: 200, data: { model: 'gpt-5-mini', input: 1 } });
     expect(await call(key, 'list_used_model_prices', { workspaceId })).toMatchObject({
       status: 200,
-      data: [{ model: 'gpt-5-mini', own: { id: set.data.id } }],
+      data: [{ model: 'gpt-5-mini', own: { id: set.data!.id } }],
     });
     expect(
       await call(key, 'list_model_price_catalog', { workspaceId, search: 'gpt-5-mini' }),
     ).toMatchObject({ status: 200 });
-    expect(
-      await call(key, 'delete_model_price', { workspaceId, priceId: set.data.id }),
-    ).toMatchObject({ status: 204 });
+
+    // Prices drive the spend an AI budget counts.
+    expect(untaggedRoutes((route) => route.includes('model-prices')).sort()).toEqual([
+      'DELETE /workspaces/:workspaceId/model-prices/:priceId',
+      'PUT /workspaces/:workspaceId/model-prices',
+    ]);
+    const { tools } = await mcpRpc(key, 'tools/list');
+    const names = tools.map((tool: { name: string }) => tool.name);
+    expect(names).not.toContain('set_model_price');
+    expect(names).not.toContain('delete_model_price');
   });
 
   it('writes a credential without ever returning its secret', async () => {
@@ -361,7 +364,7 @@ describe('MCP agent, run and integration tools', () => {
     for (const [name, args] of [
       ['create_integration_credential', { teamId, integrationKey: 'jina', credential: {} }],
       ['create_configured_tool', { teamId, toolKey: 'jina_reader' }],
-      ['set_model_price', { workspaceId, provider: 'a', model: 'b', input: 1, output: 1 }],
+      ['list_used_model_prices', { workspaceId }],
       ['list_team_agent_run_queue', { teamId }],
       ['get_team_agent_analytics', { teamId }],
     ] as const) {

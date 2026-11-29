@@ -3,6 +3,7 @@ import { authContext } from '#shared/auth-context';
 import { guards } from '#shared/guards';
 import { noContent } from '#shared/http';
 import { HttpError } from '#shared/lib';
+import { requireBrowserSession } from '#shared/mcp-request';
 import { commonErrors, errors } from '#shared/responses';
 import { mcpTool } from '#mcp/generate';
 import { teamParams } from '#modules/teams/model';
@@ -32,7 +33,9 @@ import {
 
 // Monthly limits on what the internal agents of a workspace spend on models. Its owner and
 // admins read and change them; a team's owners and managers read those that apply to the
-// team. Only the reads are MCP tools: an agent must not lift its own spending limit.
+// team. Only the reads are MCP tools, and a write with an API key or an OAuth token is
+// refused with 403: an agent must not lift its own spending limit.
+const BROWSER_ONLY = 'AI budgets are changed from a browser session';
 export const aiBudgetRoutes = new Elysia({ name: 'ai-budgets', detail: { tags: ['AI Agents'] } })
   .use(authContext)
   .use(guards)
@@ -84,7 +87,9 @@ export const aiBudgetRoutes = new Elysia({ name: 'ai-budgets', detail: { tags: [
           'What the internal agents of every team of a workspace you manage (owner or admin) ' +
           'spent on models in the month, with the workspace limit, what is left, a linear ' +
           'forecast and the spend per day, and each budget with its spend. Work that a used-up ' +
-          'budget applies to is refused. Over MCP it counts only the projects open to MCP.',
+          'budget applies to is refused. Over MCP the spend counts only the projects open to ' +
+          'MCP, so `spent` and `usedUp` can be lower than the figures that refuse work, which ' +
+          'count every project.',
         ...mcpTool('get_workspace_ai_budgets'),
       },
     },
@@ -92,7 +97,8 @@ export const aiBudgetRoutes = new Elysia({ name: 'ai-budgets', detail: { tags: [
 
   .post(
     '/workspaces/:workspaceId/ai-budgets',
-    async ({ standing, body, set }) => {
+    async ({ standing, body, set, request }) => {
+      requireBrowserSession(request, BROWSER_ONLY);
       set.status = 201;
       return createBudget(standing.workspaceId, body, standing.userId);
     },
@@ -105,14 +111,16 @@ export const aiBudgetRoutes = new Elysia({ name: 'ai-budgets', detail: { tags: [
         summary: 'Add an AI budget',
         description:
           'A monthly limit for the whole workspace, one of its teams or one of its internal ' +
-          'agents. One budget per target.',
+          'agents. One budget per target. Only from a browser session: an API key or an ' +
+          'OAuth token is refused with 403.',
       },
     },
   )
 
   .patch(
     '/ai-budgets/:budgetId',
-    async ({ params, body }) => {
+    async ({ params, body, request }) => {
+      requireBrowserSession(request, BROWSER_ONLY);
       const budget = await updateBudget(params.budgetId, body);
       if (!budget) throw new HttpError(404, 'Budget not found');
       return budget;
@@ -122,13 +130,18 @@ export const aiBudgetRoutes = new Elysia({ name: 'ai-budgets', detail: { tags: [
       params: budgetParams,
       body: updateBudgetBody,
       response: { 200: BudgetResponse, ...commonErrors },
-      detail: { summary: 'Change the limit of an AI budget' },
+      detail: {
+        summary: 'Change the limit of an AI budget',
+        description:
+          'Only from a browser session: an API key or an OAuth token is refused with 403.',
+      },
     },
   )
 
   .delete(
     '/ai-budgets/:budgetId',
-    async ({ params }) => {
+    async ({ params, request }) => {
+      requireBrowserSession(request, BROWSER_ONLY);
       if (!(await deleteBudget(params.budgetId))) throw new HttpError(404, 'Budget not found');
       return noContent();
     },
@@ -136,7 +149,11 @@ export const aiBudgetRoutes = new Elysia({ name: 'ai-budgets', detail: { tags: [
       budgetManager: true,
       params: budgetParams,
       response: { 204: t.Void(), ...commonErrors },
-      detail: { summary: 'Remove an AI budget' },
+      detail: {
+        summary: 'Remove an AI budget',
+        description:
+          'Only from a browser session: an API key or an OAuth token is refused with 403.',
+      },
     },
   )
 
@@ -161,7 +178,9 @@ export const aiBudgetRoutes = new Elysia({ name: 'ai-budgets', detail: { tags: [
         description:
           "The workspace's budget, the team's and those of its agents, each with what it " +
           'spent in the month, for an owner or a manager of the team. Work that a used-up ' +
-          'budget applies to is refused. Over MCP it counts only the projects open to MCP.',
+          'budget applies to is refused. Over MCP the spend counts only the projects open to ' +
+          'MCP, so `spent` and `usedUp` can be lower than the figures that refuse work, which ' +
+          'count every project.',
         ...mcpTool('list_team_ai_budgets'),
       },
     },

@@ -73,7 +73,11 @@ async function render(data: WorkspaceAiBudgets) {
     calls.push({ method, path, body });
     if (method === 'DELETE') return new Response(null, { status: 204 });
     if (path.endsWith('/ai-budgets') && method === 'GET') return Response.json(data);
-    if (path === '/teams') return Response.json([]);
+    if (path === '/teams')
+      return Response.json([
+        { id: 5, workspaceId: 1, name: 'Azeonics' },
+        { id: 6, workspaceId: 1, name: 'Bravo' },
+      ]);
     return Response.json(budget({ id: 9, ...body }));
   }) as typeof fetch;
   const { default: WorkspaceAiBudgetsSection } = await import('./WorkspaceAiBudgetsSection');
@@ -213,6 +217,30 @@ describe('WorkspaceAiBudgetsSection', () => {
     await click(button(edition.aiBudgets.add));
     await type('ai-budget-limit', '0');
     assert.equal(button(common.add).disabled, true);
+  });
+
+  it('refuses a limit below one cent or above one million', async () => {
+    await render(withoutLimit);
+    await click(button(edition.aiBudgets.add));
+    for (const [value, disabled] of [
+      ['0.009', true],
+      ['0.01', false],
+      ['1000000', false],
+      ['1000000.01', true],
+    ] as const) {
+      await type('ai-budget-limit', value);
+      assert.equal(button(common.add).disabled, disabled, value);
+    }
+  });
+
+  it('offers only the teams without a budget', async () => {
+    await render(withLimit);
+    await click(button(edition.aiBudgets.add));
+    const field = document.getElementById('ai-budget-team')!.parentElement!;
+    const teams = [...field.querySelectorAll('select option')]
+      .map((option) => option.textContent)
+      .filter(Boolean);
+    assert.deepEqual(teams, ['Bravo']);
   });
 
   it('changes the limit of a budget', async () => {

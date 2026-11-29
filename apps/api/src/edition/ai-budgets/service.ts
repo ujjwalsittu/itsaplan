@@ -30,19 +30,31 @@ export function monthOf(value?: string): Month {
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
+// How long before the month a run may start and still make calls in it. A run is stopped
+// after at most an hour (MAX_RUN_SECONDS) and a chat stream after 30 minutes.
+const RUN_LOOKBACK_MS = DAY_MS;
+
+// The spans table is created by the agent runtime on its first start and never dropped.
+let spansReady = false;
+async function spansExist(): Promise<boolean> {
+  spansReady ||= await spansTableExists();
+  return spansReady;
+}
+
 // What a budget reads: the teams of its scope, narrowed to one agent for an agent budget.
 interface SpendTarget extends AnalyticsScope {
   agentId?: number;
 }
 
-// The model cost of the target's internal-agent runs in the month, per UTC day. The calls
-// are priced as getAgentAnalytics prices them: summed per model and long-input band, then
-// costed with the workspace's own prices before the built-in table. A call no price covers
-// costs nothing here.
+// The model cost of the calls the target's internal agents made in the month, per UTC day,
+// including the calls of a run that started in the month before. The calls are priced as
+// getAgentAnalytics prices them: summed per model and long-input band, then costed with
+// the workspace's own prices before the built-in table. A call no price covers costs
+// nothing here.
 async function spendByDay(target: SpendTarget, month: Month): Promise<Map<string, number>> {
   const byDay = new Map<string, number>();
   if (target.teamIds.length === 0 || target.projectIds?.length === 0) return byDay;
-  if (!(await spansTableExists())) return byDay;
+  if (!(await spansExist())) return byDay;
   const sizes = sql.join(
     longInputSizes().map((size) => sql`${size}`),
     sql`, `,
@@ -50,7 +62,7 @@ async function spendByDay(target: SpendTarget, month: Month): Promise<Map<string
   const agent = target.agentId != null ? sql` AND runs.agent_id = ${target.agentId}` : sql``;
   const [rows, own] = await Promise.all([
     db.execute(sql`
-      WITH runs AS (${tracedRuns(target, month.start)})
+      WITH runs AS (${tracedRuns(target, new Date(month.start.getTime() - RUN_LOOKBACK_MS))})
       SELECT to_char(s."startedAtZ" AT TIME ZONE 'UTC', 'YYYY-MM-DD') AS day,
              s.attributes->>'provider' AS provider,
              s.attributes->>'model' AS model,
@@ -66,6 +78,7 @@ async function spendByDay(target: SpendTarget, month: Month): Promise<Map<string
         FROM mastra_ai_spans s
         JOIN runs ON runs.trace_id = s."traceId"
        WHERE s."spanType" = 'model_inference'
+         AND s."startedAtZ" >= ${month.start.toISOString()}::timestamptz
          AND s."startedAtZ" < ${month.end.toISOString()}::timestamptz${agent}
        GROUP BY 1, 2, 3, 4
     `),
@@ -260,8 +273,6 @@ export async function listBudgets(
   return sorted(await toDtos(rows, month, projectIds));
 }
 
-// The budgets that apply to the work of a team: the workspace's, the team's and those of
-// its agents.
 export async function workspaceOfTeam(teamId: number): Promise<number | null> {
   const [row] = await db
     .select({ workspaceId: team.workspaceId })
@@ -270,6 +281,8 @@ export async function workspaceOfTeam(teamId: number): Promise<number | null> {
   return row?.workspaceId ?? null;
 }
 
+// The budgets that apply to the work of a team: the workspace's, the team's and those of
+// its agents.
 export async function listTeamBudgets(
   teamId: number,
   month = monthOf(),
@@ -402,9 +415,7 @@ export async function updateBudget(
     .set({ monthlyLimitUsd: cents(input.monthlyLimitUsd).toFixed(2), updatedAt: new Date() })
     .where(eq(agentBudget.id, id))
     .returning();
-  if (!row) return null;
-  forgetSpend(row);
-  return oneDto(row);
+  return row ? oneDto(row) : null;
 }
 
 export async function deleteBudget(id: number): Promise<boolean> {

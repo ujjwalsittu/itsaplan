@@ -25,6 +25,7 @@ async function seedCall(
   meta: { teamId: number; projectId: number; agentId: number },
   inputTokens: number,
   startedAt = new Date(),
+  calledAt = startedAt,
 ) {
   await getStore().init();
   const store = (await getStore().getStore('observability'))!;
@@ -49,8 +50,8 @@ async function seedCall(
       name: 'inference: 0',
       spanType: SpanType.MODEL_INFERENCE,
       isEvent: false,
-      startedAt,
-      endedAt: startedAt,
+      startedAt: calledAt,
+      endedAt: calledAt,
       attributes: {
         provider: 'openai',
         model: 'gpt-5-mini',
@@ -165,6 +166,22 @@ describe('AI budget spend and refusal', () => {
     const previous = monthOf(lastMonth.toISOString().slice(0, 7));
     expect((await listBudgets(s.workspaceId, previous))[0]!.spent).toBeCloseTo(1.002, 6);
     expect((await apiTask(s)).status).toBe(202);
+  });
+
+  it('counts a call in the month it was made, not the month its run started', async () => {
+    const s = await setup();
+    await seedCall(
+      { teamId: s.teamId, projectId: s.projectId, agentId: s.agent.id },
+      DOLLAR,
+      new Date('2025-10-31T23:58:00Z'),
+      new Date('2025-11-01T00:01:00Z'),
+    );
+    await createBudget(s.workspaceId, { scope: 'workspace', monthlyLimitUsd: 1 }, null);
+
+    const [november] = await listBudgets(s.workspaceId, monthOf('2025-11'));
+    const [october] = await listBudgets(s.workspaceId, monthOf('2025-10'));
+    expect(november!.spent).toBeCloseTo(1.002, 6);
+    expect(october!.spent).toBe(0);
   });
 
   for (const scope of ['workspace', 'team', 'agent'] as const) {

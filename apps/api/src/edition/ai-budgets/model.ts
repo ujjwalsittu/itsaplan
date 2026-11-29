@@ -5,7 +5,7 @@ const usd = (description: string) => t.Number({ description: `USD. ${description
 const monthlyLimitUsd = t.Number({
   minimum: 0.01,
   maximum: 1_000_000,
-  description: 'USD per calendar month (UTC), above 0 and at most 1,000,000.',
+  description: 'USD per calendar month (UTC), from 0.01 to 1,000,000.',
 });
 
 export const monthQuery = t.Object({

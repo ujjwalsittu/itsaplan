@@ -225,7 +225,9 @@ dashboard is read, so a price also recounts past calls whose traces are still st
 
 `modules/agents/prices` lets the workspace's owner and admins read and set those prices. It lists
 the models the workspace called in the last 90 days or priced, those no price covers first, and the
-whole table, paged, each beside the workspace's own price.
+whole table, paged, each beside the workspace's own price. The two reads are MCP tools
+(`list_used_model_prices`, `list_model_price_catalog`). Setting and removing a price are not:
+prices decide the spend an AI budget counts, so an agent must not change them.
 
 ### Budgets
 
@@ -235,12 +237,14 @@ Our edition (`docs/edition.md`) adds monthly limits on what internal agents spen
 - **Scopes:** the whole workspace, one team, or one internal agent. Each target has at most one
   budget. An external agent cannot have one.
 - **Who:** the workspace's owner and admins read and change its budgets
-  (`GET`/`POST /workspaces/:workspaceId/ai-budgets`, `PATCH`/`DELETE /ai-budgets/:budgetId`). A
+  (`GET`/`POST /workspaces/:workspaceId/ai-budgets`, `PATCH`/`DELETE /ai-budgets/:budgetId`). The
+  three writes take only a browser session: an API key or an MCP OAuth token gets 403. A
   team's owner and managers read the budgets that apply to the team: the workspace's, the team's
   and those of its agents (`GET /teams/:teamId/ai-budgets`).
-- **Limit:** USD per calendar month in UTC, above 0 and at most 1,000,000.
-- **Spend:** the model cost of the target's internal-agent traces in the month, priced as on the
-  dashboard, the workspace's own prices first. A call no price covers costs nothing.
+- **Limit:** USD per calendar month in UTC, from 0.01 to 1,000,000.
+- **Spend:** the model cost of the calls the target's internal agents made in the month, priced as
+  on the dashboard, the workspace's own prices first. A call counts in the month it was made, also
+  when its run started in the month before. A call no price covers costs nothing.
 - **Forecast:** the spend so far divided by the days of the month so far, today counted whole,
   times the days of the month. A month that has ended forecasts what it spent.
 
@@ -253,11 +257,12 @@ refused queued run fails with the reason and is not retried. A chat answer and a
 403 with code `run_refused`.
 
 The spend of each budget is cached in memory for 60 seconds, so a burst of runs can go slightly
-over a limit. A change to a budget or its removal clears its entries. External agents are not
+over a limit. The removal of a budget clears its entries. External agents are not
 covered, because they run on their own machines.
 
 Only the two reads are MCP tools (`get_workspace_ai_budgets`, `list_team_ai_budgets`): an agent
-must not lift its own spending limit. Over MCP they count only the projects open to MCP.
+must not lift its own spending limit. Over MCP they count only the projects open to MCP, so their
+`spent` and `usedUp` can be lower than the figures that refuse work, which count every project.
 
 ## API runs
 

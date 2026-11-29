@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import AiBudgetsTargetFields, { type AiBudgetTarget } from './AiBudgetsTargetFields';
+import { budgetedTargets } from './aiBudgetTargets';
 import {
   type AiBudget,
   type AiBudgetInput,
@@ -16,11 +17,12 @@ import {
   useUpdateAiBudget,
 } from './aiBudgets.service';
 
+const MIN_LIMIT = 0.01;
 const MAX_LIMIT = 1_000_000;
 
 function limitOf(text: string): number | null {
   const value = Number(text);
-  return text.trim() !== '' && Number.isFinite(value) && value > 0 && value <= MAX_LIMIT
+  return text.trim() !== '' && Number.isFinite(value) && value >= MIN_LIMIT && value <= MAX_LIMIT
     ? value
     : null;
 }
@@ -38,17 +40,18 @@ function inputOf(target: AiBudgetTarget, monthlyLimitUsd: number): AiBudgetInput
 export default function AiBudgetsDialog({
   workspaceId,
   budget,
-  hasWorkspaceBudget,
+  budgets,
   onClose,
 }: {
   workspaceId: number;
   budget: AiBudget | null;
-  hasWorkspaceBudget: boolean;
+  budgets: AiBudget[];
   onClose: () => void;
 }) {
   const t = useTranslations('edition.aiBudgets.dialog');
   const tCommon = useTranslations('common');
-  const scopes: AiBudgetScope[] = hasWorkspaceBudget
+  const budgeted = budgetedTargets(budgets);
+  const scopes: AiBudgetScope[] = budgeted.workspace
     ? ['team', 'agent']
     : ['workspace', 'team', 'agent'];
   const [target, setTarget] = useState<AiBudgetTarget>({
@@ -89,6 +92,7 @@ export default function AiBudgetsDialog({
           <AiBudgetsTargetFields
             workspaceId={workspaceId}
             scopes={scopes}
+            budgeted={budgeted}
             value={target}
             onChange={setTarget}
           />
@@ -99,7 +103,7 @@ export default function AiBudgetsDialog({
             id="ai-budget-limit"
             type="number"
             inputMode="decimal"
-            min="0.01"
+            min={MIN_LIMIT}
             max={MAX_LIMIT}
             step="0.01"
             required

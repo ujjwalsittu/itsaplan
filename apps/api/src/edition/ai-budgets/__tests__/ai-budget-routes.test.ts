@@ -11,11 +11,17 @@ import { getStore } from '#modules/agents/core/runtime/store';
 // The AI budget routes. They are the edition's, so Treaty, typed on the core app, cannot
 // drive them. openai/gpt-5-mini costs USD 0.25 per million input tokens.
 
-async function call(cookie: string, method: string, path: string, body?: unknown) {
+async function call(
+  cookie: string,
+  method: string,
+  path: string,
+  body?: unknown,
+  credential: Record<string, string> = { cookie },
+) {
   const res = await app.handle(
     new Request(`http://localhost${path}`, {
       method,
-      headers: { cookie, ...(body ? { 'content-type': 'application/json' } : {}) },
+      headers: { ...credential, ...(body ? { 'content-type': 'application/json' } : {}) },
       body: body ? JSON.stringify(body) : undefined,
     }),
   );
@@ -291,6 +297,32 @@ describe('AI budget routes', () => {
     const member = await join('member');
     expect((await call(member.cookie, 'GET', `/teams/${teamId}/ai-budgets`)).status).toBe(403);
     expect((await call(member.cookie, 'GET', path)).status).toBe(404);
+  });
+
+  it('changes budgets only from a browser session', async () => {
+    const { owner, workspaceId } = await setup();
+    const path = budgetsPath(workspaceId);
+    const created = await call(owner.cookie, 'POST', path, {
+      scope: 'workspace',
+      monthlyLimitUsd: 5,
+    });
+    const { key } = await auth.api.createApiKey({ body: { userId: owner.userId, name: 'cli' } });
+    const withKey = (method: string, target: string, body?: unknown) =>
+      call('', method, target, body, { 'x-api-key': key });
+
+    const reason = { error: 'AI budgets are changed from a browser session' };
+    const post = await withKey('POST', path, { scope: 'workspace', monthlyLimitUsd: 7 });
+    expect(post).toMatchObject({ status: 403, data: reason });
+    const patch = await withKey('PATCH', `/ai-budgets/${created.data.id}`, {
+      monthlyLimitUsd: 999,
+    });
+    expect(patch).toMatchObject({ status: 403, data: reason });
+    const del = await withKey('DELETE', `/ai-budgets/${created.data.id}`);
+    expect(del).toMatchObject({ status: 403, data: reason });
+    expect((await withKey('GET', path)).status).toBe(200);
+
+    const after = await call(owner.cookie, 'GET', path);
+    expect(after.data.budgets).toMatchObject([{ id: created.data.id, monthlyLimitUsd: 5 }]);
   });
 
   it('offers only the reads over MCP, leaving out projects closed to MCP', async () => {

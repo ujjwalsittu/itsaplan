@@ -12,6 +12,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import type { AiBudgetScope } from './aiBudgets.service';
+import type { BudgetedTargets } from './aiBudgetTargets';
 
 export interface AiBudgetTarget {
   scope: AiBudgetScope;
@@ -20,25 +21,33 @@ export interface AiBudgetTarget {
 }
 
 // What a new budget covers: the workspace, one of its teams, or an internal agent of one
-// of them. External agents run on their own machines, so no budget covers them.
+// of them. External agents run on their own machines, so no budget covers them. A team or
+// an agent that already has a budget is not offered.
 export default function AiBudgetsTargetFields({
   workspaceId,
   scopes,
+  budgeted,
   value,
   onChange,
 }: {
   workspaceId: number;
   scopes: AiBudgetScope[];
+  budgeted: BudgetedTargets;
   value: AiBudgetTarget;
   onChange: (next: AiBudgetTarget) => void;
 }) {
   const t = useTranslations('edition.aiBudgets.dialog');
   const tScopes = useTranslations('edition.aiBudgets.scopes');
-  const teams = useTeamsQuery().data?.filter((team) => team.workspaceId === workspaceId) ?? [];
+  const teams =
+    useTeamsQuery().data?.filter(
+      (team) =>
+        team.workspaceId === workspaceId &&
+        !(value.scope === 'team' && budgeted.teamIds.has(team.id)),
+    ) ?? [];
   const teamId = value.scope === 'workspace' || !value.teamId ? null : Number(value.teamId);
   const agents =
     useAiAgentsQuery(value.scope === 'agent' ? teamId : null).data?.filter(
-      (agent) => agent.kind === 'internal',
+      (agent) => agent.kind === 'internal' && !budgeted.agentIds.has(agent.id),
     ) ?? [];
 
   return (
@@ -47,7 +56,9 @@ export default function AiBudgetsTargetFields({
         <Label htmlFor="ai-budget-scope">{t('scope')}</Label>
         <Select
           value={value.scope}
-          onValueChange={(scope) => onChange({ ...value, scope: scope as AiBudgetScope })}
+          onValueChange={(scope) =>
+            onChange({ scope: scope as AiBudgetScope, teamId: '', agentId: '' })
+          }
         >
           <SelectTrigger id="ai-budget-scope" className="w-full">
             <SelectValue />

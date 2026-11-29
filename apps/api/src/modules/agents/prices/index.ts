@@ -79,7 +79,6 @@ export const modelPriceRoutes = new Elysia({
           "Sets the workspace's own price for a model, replacing the one it had. The " +
           'agent dashboards cost every call of that model with it, past calls included. ' +
           'Prices are USD per million tokens. For a workspace you manage.',
-        ...mcpTool('set_model_price'),
       },
     },
   )
@@ -100,7 +99,6 @@ export const modelPriceRoutes = new Elysia({
         description:
           "Remove the workspace's own price by its id (the `own.id` of a price row). The " +
           'model is costed at the built-in price again, or not at all.',
-        ...mcpTool('delete_model_price'),
       },
     },
   );

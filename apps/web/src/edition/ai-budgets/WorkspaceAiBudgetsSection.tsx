@@ -69,7 +69,7 @@ export default function WorkspaceAiBudgetsSection({ workspaceId }: { workspaceId
         <AiBudgetsDialog
           workspaceId={workspaceId}
           budget={editing}
-          hasWorkspaceBudget={data?.limit != null}
+          budgets={data?.budgets ?? []}
           onClose={() => setEditing(undefined)}
         />
       )}
