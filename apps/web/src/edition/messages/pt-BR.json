@@ -37,5 +37,45 @@
       "tools": "Nenhuma chamada de ferramenta neste período",
       "runTime": "Nenhuma execução concluída neste período"
     }
+  },
+  "aiBudgets": {
+    "noLimit": "Sem limite",
+    "month": "Mês",
+    "add": "Adicionar orçamento",
+    "note": "Os limites valem apenas para agentes internos. O gasto é verificado no máximo a cada 60 segundos, então uma rajada de execuções pode passar um pouco do limite.",
+    "empty": "Nenhum orçamento ainda.",
+    "usedUp": "Esgotado",
+    "spentOf": "{spent} de {limit}",
+    "scopes": {
+      "workspace": "Workspace inteiro",
+      "team": "Equipe",
+      "agent": "Agente"
+    },
+    "chart": {
+      "spent": "Gasto",
+      "forecast": "Previsão",
+      "limit": "Limite {amount}",
+      "label": "Gasto no mês"
+    },
+    "dialog": {
+      "scope": "Aplica-se a",
+      "team": "Equipe",
+      "agent": "Agente",
+      "selectTeam": "Selecione uma equipe",
+      "selectAgent": "Selecione um agente",
+      "noAgents": "Esta equipe não tem agentes internos.",
+      "limit": "Limite mensal (USD)",
+      "limitHint": "Por mês de calendário em UTC. Quando o gasto o atinge, novos trabalhos dos agentes são recusados.",
+      "addTitle": "Adicionar orçamento de IA",
+      "editTitle": "Alterar orçamento de IA",
+      "added": "Orçamento adicionado",
+      "saved": "Orçamento salvo"
+    },
+    "deleteDialog": {
+      "title": "Excluir o orçamento de {name}?",
+      "description": "Seus agentes deixam de ser limitados por ele. Os outros orçamentos aplicáveis continuam valendo.",
+      "confirm": "Excluir orçamento",
+      "deleted": "Orçamento excluído"
+    }
   }
 }

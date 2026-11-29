@@ -37,5 +37,45 @@
       "tools": "No hay llamadas a herramientas en este periodo",
       "runTime": "No hay ejecuciones terminadas en este periodo"
     }
+  },
+  "aiBudgets": {
+    "noLimit": "Sin límite",
+    "month": "Mes",
+    "add": "Añadir presupuesto",
+    "note": "Los límites solo se aplican a los agentes internos. El gasto se comprueba como mucho cada 60 segundos, así que una ráfaga de ejecuciones puede superar un poco el límite.",
+    "empty": "Aún no hay presupuestos.",
+    "usedUp": "Agotado",
+    "spentOf": "{spent} de {limit}",
+    "scopes": {
+      "workspace": "Todo el espacio de trabajo",
+      "team": "Equipo",
+      "agent": "Agente"
+    },
+    "chart": {
+      "spent": "Gastado",
+      "forecast": "Previsión",
+      "limit": "Límite {amount}",
+      "label": "Gasto del mes"
+    },
+    "dialog": {
+      "scope": "Se aplica a",
+      "team": "Equipo",
+      "agent": "Agente",
+      "selectTeam": "Selecciona un equipo",
+      "selectAgent": "Selecciona un agente",
+      "noAgents": "Este equipo no tiene agentes internos.",
+      "limit": "Límite mensual (USD)",
+      "limitHint": "Por mes natural en UTC. Cuando el gasto lo alcanza, se rechaza el trabajo nuevo de los agentes.",
+      "addTitle": "Añadir presupuesto de IA",
+      "editTitle": "Cambiar presupuesto de IA",
+      "added": "Presupuesto añadido",
+      "saved": "Presupuesto guardado"
+    },
+    "deleteDialog": {
+      "title": "¿Eliminar el presupuesto de {name}?",
+      "description": "Sus agentes dejan de estar limitados por él. Los demás presupuestos que se aplican siguen vigentes.",
+      "confirm": "Eliminar presupuesto",
+      "deleted": "Presupuesto eliminado"
+    }
   }
 }

@@ -37,5 +37,45 @@
       "tools": "Nessuna chiamata a strumenti in questo periodo",
       "runTime": "Nessuna esecuzione terminata in questo periodo"
     }
+  },
+  "aiBudgets": {
+    "noLimit": "Nessun limite",
+    "month": "Mese",
+    "add": "Aggiungi budget",
+    "note": "I limiti si applicano solo agli agenti interni. La spesa viene controllata al massimo ogni 60 secondi, quindi una raffica di esecuzioni può superare di poco un limite.",
+    "empty": "Ancora nessun budget.",
+    "usedUp": "Esaurito",
+    "spentOf": "{spent} di {limit}",
+    "scopes": {
+      "workspace": "Intero workspace",
+      "team": "Team",
+      "agent": "Agente"
+    },
+    "chart": {
+      "spent": "Speso",
+      "forecast": "Previsione",
+      "limit": "Limite {amount}",
+      "label": "Spesa del mese"
+    },
+    "dialog": {
+      "scope": "Si applica a",
+      "team": "Team",
+      "agent": "Agente",
+      "selectTeam": "Seleziona un team",
+      "selectAgent": "Seleziona un agente",
+      "noAgents": "Questo team non ha agenti interni.",
+      "limit": "Limite mensile (USD)",
+      "limitHint": "Per mese di calendario in UTC. Quando la spesa lo raggiunge, il nuovo lavoro degli agenti viene rifiutato.",
+      "addTitle": "Aggiungi budget IA",
+      "editTitle": "Modifica budget IA",
+      "added": "Budget aggiunto",
+      "saved": "Budget salvato"
+    },
+    "deleteDialog": {
+      "title": "Eliminare il budget di {name}?",
+      "description": "I suoi agenti non sono più limitati da questo budget. Gli altri budget applicabili restano validi.",
+      "confirm": "Elimina budget",
+      "deleted": "Budget eliminato"
+    }
   }
 }

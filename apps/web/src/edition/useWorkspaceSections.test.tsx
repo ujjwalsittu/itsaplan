@@ -6,6 +6,7 @@ import type { WorkspaceSummary } from '@/lib/api/endpoints/workspaces';
 import type { WorkspaceSection } from '@/features/teams/types/workspaceSection';
 import sections from '../../messages/en/sections.json';
 import teams from '../../messages/en/teams.json';
+import WorkspaceAiBudgetsSection from './ai-budgets/WorkspaceAiBudgetsSection';
 import WorkspaceDashboardSection from './workspace-dashboard/WorkspaceDashboardSection';
 import WorkspaceScimSection from './WorkspaceScimSection';
 import useWorkspaceSections from './useWorkspaceSections';
@@ -24,10 +25,16 @@ function sectionsOf(role: WorkspaceSummary['role']): WorkspaceSection[] {
   return result;
 }
 
-it('replaces the dashboard and SCIM previews with the edition pages', () => {
+it('replaces the dashboard, AI budgets and SCIM previews with the edition pages', () => {
   const byId = new Map(sectionsOf('owner').map((s) => [s.id, s.Component]));
   assert.equal(byId.get('dashboard'), WorkspaceDashboardSection);
+  assert.equal(byId.get('agent-budgets'), WorkspaceAiBudgetsSection);
   assert.equal(byId.get('scim'), WorkspaceScimSection);
+});
+
+it('gives an admin the AI budgets too', () => {
+  const budgets = sectionsOf('admin').find((s) => s.id === 'agent-budgets');
+  assert.equal(budgets?.Component, WorkspaceAiBudgetsSection);
 });
 
 it('gives an admin the dashboard too', () => {

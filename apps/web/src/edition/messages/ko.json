@@ -37,5 +37,45 @@
       "tools": "이 기간에 도구 호출이 없습니다",
       "runTime": "이 기간에 완료된 실행이 없습니다"
     }
+  },
+  "aiBudgets": {
+    "noLimit": "한도 없음",
+    "month": "월",
+    "add": "예산 추가",
+    "note": "한도는 내부 에이전트에만 적용됩니다. 지출은 최대 60초마다 확인되므로 실행이 한꺼번에 몰리면 한도를 약간 넘을 수 있습니다.",
+    "empty": "아직 예산이 없습니다.",
+    "usedUp": "소진됨",
+    "spentOf": "{limit} 중 {spent}",
+    "scopes": {
+      "workspace": "전체 워크스페이스",
+      "team": "팀",
+      "agent": "에이전트"
+    },
+    "chart": {
+      "spent": "지출",
+      "forecast": "예상",
+      "limit": "한도 {amount}",
+      "label": "월간 지출"
+    },
+    "dialog": {
+      "scope": "적용 대상",
+      "team": "팀",
+      "agent": "에이전트",
+      "selectTeam": "팀 선택",
+      "selectAgent": "에이전트 선택",
+      "noAgents": "이 팀에는 내부 에이전트가 없습니다.",
+      "limit": "월 한도(USD)",
+      "limitHint": "UTC 기준 달력 월 단위입니다. 지출이 한도에 도달하면 새 에이전트 작업이 거부됩니다.",
+      "addTitle": "AI 예산 추가",
+      "editTitle": "AI 예산 변경",
+      "added": "예산이 추가되었습니다",
+      "saved": "예산이 저장되었습니다"
+    },
+    "deleteDialog": {
+      "title": "{name}의 예산을 삭제할까요?",
+      "description": "해당 에이전트는 더 이상 이 예산으로 제한되지 않습니다. 적용되는 다른 예산은 계속 유효합니다.",
+      "confirm": "예산 삭제",
+      "deleted": "예산이 삭제되었습니다"
+    }
   }
 }

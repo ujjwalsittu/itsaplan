@@ -37,5 +37,45 @@
       "tools": "Bu dönemde araç çağrısı yok",
       "runTime": "Bu dönemde tamamlanan çalıştırma yok"
     }
+  },
+  "aiBudgets": {
+    "noLimit": "Limit yok",
+    "month": "Ay",
+    "add": "Bütçe ekle",
+    "note": "Limitler yalnızca dahili ajanlara uygulanır. Harcama en geç 60 saniyede bir denetlenir, bu yüzden art arda çalıştırmalar limiti biraz aşabilir.",
+    "empty": "Henüz bütçe yok.",
+    "usedUp": "Tükendi",
+    "spentOf": "{spent} / {limit}",
+    "scopes": {
+      "workspace": "Tüm çalışma alanı",
+      "team": "Ekip",
+      "agent": "Ajan"
+    },
+    "chart": {
+      "spent": "Harcanan",
+      "forecast": "Tahmin",
+      "limit": "Limit {amount}",
+      "label": "Ay boyunca harcama"
+    },
+    "dialog": {
+      "scope": "Uygulandığı yer",
+      "team": "Ekip",
+      "agent": "Ajan",
+      "selectTeam": "Bir ekip seçin",
+      "selectAgent": "Bir ajan seçin",
+      "noAgents": "Bu ekipte dahili ajan yok.",
+      "limit": "Aylık limit (USD)",
+      "limitHint": "UTC'ye göre takvim ayı başına. Harcama buna ulaştığında yeni ajan işleri reddedilir.",
+      "addTitle": "Yapay zekâ bütçesi ekle",
+      "editTitle": "Yapay zekâ bütçesini değiştir",
+      "added": "Bütçe eklendi",
+      "saved": "Bütçe kaydedildi"
+    },
+    "deleteDialog": {
+      "title": "{name} bütçesi silinsin mi?",
+      "description": "Ajanları artık bu bütçeyle sınırlanmaz. Geçerli diğer bütçeler uygulanmaya devam eder.",
+      "confirm": "Bütçeyi sil",
+      "deleted": "Bütçe silindi"
+    }
   }
 }

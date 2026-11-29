@@ -37,5 +37,45 @@
       "tools": "此期间没有工具调用",
       "runTime": "此期间没有已完成的运行"
     }
+  },
+  "aiBudgets": {
+    "noLimit": "无限额",
+    "month": "月份",
+    "add": "添加预算",
+    "note": "限额仅适用于内部智能体。支出最多每 60 秒检查一次，因此一批集中的运行可能会略微超出限额。",
+    "empty": "暂无预算。",
+    "usedUp": "已用完",
+    "spentOf": "{spent} / {limit}",
+    "scopes": {
+      "workspace": "整个工作区",
+      "team": "团队",
+      "agent": "智能体"
+    },
+    "chart": {
+      "spent": "已花费",
+      "forecast": "预测",
+      "limit": "限额 {amount}",
+      "label": "本月支出"
+    },
+    "dialog": {
+      "scope": "适用于",
+      "team": "团队",
+      "agent": "智能体",
+      "selectTeam": "选择团队",
+      "selectAgent": "选择智能体",
+      "noAgents": "该团队没有内部智能体。",
+      "limit": "每月限额（USD）",
+      "limitHint": "按 UTC 日历月计算。支出达到限额后，新的智能体工作将被拒绝。",
+      "addTitle": "添加 AI 预算",
+      "editTitle": "修改 AI 预算",
+      "added": "预算已添加",
+      "saved": "预算已保存"
+    },
+    "deleteDialog": {
+      "title": "删除 {name} 的预算？",
+      "description": "其智能体将不再受此预算限制。其他适用的预算仍然有效。",
+      "confirm": "删除预算",
+      "deleted": "预算已删除"
+    }
   }
 }

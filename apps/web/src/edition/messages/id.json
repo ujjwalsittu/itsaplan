@@ -37,5 +37,45 @@
       "tools": "Tidak ada panggilan alat pada periode ini",
       "runTime": "Tidak ada eksekusi yang selesai pada periode ini"
     }
+  },
+  "aiBudgets": {
+    "noLimit": "Tanpa batas",
+    "month": "Bulan",
+    "add": "Tambah anggaran",
+    "note": "Batas hanya berlaku untuk agen internal. Pengeluaran diperiksa paling lama setiap 60 detik, jadi serangkaian run dapat sedikit melewati batas.",
+    "empty": "Belum ada anggaran.",
+    "usedUp": "Habis",
+    "spentOf": "{spent} dari {limit}",
+    "scopes": {
+      "workspace": "Seluruh ruang kerja",
+      "team": "Tim",
+      "agent": "Agen"
+    },
+    "chart": {
+      "spent": "Terpakai",
+      "forecast": "Perkiraan",
+      "limit": "Batas {amount}",
+      "label": "Pengeluaran sepanjang bulan"
+    },
+    "dialog": {
+      "scope": "Berlaku untuk",
+      "team": "Tim",
+      "agent": "Agen",
+      "selectTeam": "Pilih tim",
+      "selectAgent": "Pilih agen",
+      "noAgents": "Tim ini tidak memiliki agen internal.",
+      "limit": "Batas bulanan (USD)",
+      "limitHint": "Per bulan kalender dalam UTC. Saat pengeluaran mencapainya, pekerjaan agen yang baru ditolak.",
+      "addTitle": "Tambah anggaran AI",
+      "editTitle": "Ubah anggaran AI",
+      "added": "Anggaran ditambahkan",
+      "saved": "Anggaran disimpan"
+    },
+    "deleteDialog": {
+      "title": "Hapus anggaran {name}?",
+      "description": "Agennya tidak lagi dibatasi olehnya. Anggaran lain yang berlaku tetap berlaku.",
+      "confirm": "Hapus anggaran",
+      "deleted": "Anggaran dihapus"
+    }
   }
 }

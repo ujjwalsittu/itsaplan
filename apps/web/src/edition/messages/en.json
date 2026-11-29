@@ -37,5 +37,45 @@
       "tools": "No tool calls in this period",
       "runTime": "No finished runs in this period"
     }
+  },
+  "aiBudgets": {
+    "noLimit": "No limit",
+    "month": "Month",
+    "add": "Add budget",
+    "note": "Limits apply to internal agents only. Spend is checked at most every 60 seconds, so a burst of runs can go slightly over a limit.",
+    "empty": "No budgets yet.",
+    "usedUp": "Used up",
+    "spentOf": "{spent} of {limit}",
+    "scopes": {
+      "workspace": "Whole workspace",
+      "team": "Team",
+      "agent": "Agent"
+    },
+    "chart": {
+      "spent": "Spent",
+      "forecast": "Forecast",
+      "limit": "Limit {amount}",
+      "label": "Spend over the month"
+    },
+    "dialog": {
+      "scope": "Applies to",
+      "team": "Team",
+      "agent": "Agent",
+      "selectTeam": "Select a team",
+      "selectAgent": "Select an agent",
+      "noAgents": "This team has no internal agents.",
+      "limit": "Monthly limit (USD)",
+      "limitHint": "Per calendar month in UTC. When the spend reaches it, new agent work is refused.",
+      "addTitle": "Add AI budget",
+      "editTitle": "Change AI budget",
+      "added": "Budget added",
+      "saved": "Budget saved"
+    },
+    "deleteDialog": {
+      "title": "Delete the budget of {name}?",
+      "description": "Its agents are no longer limited by it. Other budgets that apply still do.",
+      "confirm": "Delete budget",
+      "deleted": "Budget deleted"
+    }
   }
 }

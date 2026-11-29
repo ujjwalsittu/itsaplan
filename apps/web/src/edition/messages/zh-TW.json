@@ -37,5 +37,45 @@
       "tools": "此期間沒有工具呼叫",
       "runTime": "此期間沒有已完成的執行"
     }
+  },
+  "aiBudgets": {
+    "noLimit": "無限額",
+    "month": "月份",
+    "add": "新增預算",
+    "note": "限額僅適用於內部代理程式。支出最多每 60 秒檢查一次，因此一批集中的執行可能會略微超出限額。",
+    "empty": "尚無預算。",
+    "usedUp": "已用完",
+    "spentOf": "{spent} / {limit}",
+    "scopes": {
+      "workspace": "整個工作區",
+      "team": "團隊",
+      "agent": "代理程式"
+    },
+    "chart": {
+      "spent": "已花費",
+      "forecast": "預測",
+      "limit": "限額 {amount}",
+      "label": "本月支出"
+    },
+    "dialog": {
+      "scope": "適用於",
+      "team": "團隊",
+      "agent": "代理程式",
+      "selectTeam": "選擇團隊",
+      "selectAgent": "選擇代理程式",
+      "noAgents": "此團隊沒有內部代理程式。",
+      "limit": "每月限額（USD）",
+      "limitHint": "依 UTC 日曆月計算。支出達到限額後，新的代理程式工作將被拒絕。",
+      "addTitle": "新增 AI 預算",
+      "editTitle": "變更 AI 預算",
+      "added": "預算已新增",
+      "saved": "預算已儲存"
+    },
+    "deleteDialog": {
+      "title": "刪除 {name} 的預算？",
+      "description": "其代理程式將不再受此預算限制。其他適用的預算仍然有效。",
+      "confirm": "刪除預算",
+      "deleted": "預算已刪除"
+    }
   }
 }
