@@ -227,6 +227,38 @@ dashboard is read, so a price also recounts past calls whose traces are still st
 the models the workspace called in the last 90 days or priced, those no price covers first, and the
 whole table, paged, each beside the workspace's own price.
 
+### Budgets
+
+Our edition (`docs/edition.md`) adds monthly limits on what internal agents spend on models. Code:
+`apps/api/src/edition/ai-budgets`, table `agent_budget`.
+
+- **Scopes:** the whole workspace, one team, or one internal agent. Each target has at most one
+  budget. An external agent cannot have one.
+- **Who:** the workspace's owner and admins read and change its budgets
+  (`GET`/`POST /workspaces/:workspaceId/ai-budgets`, `PATCH`/`DELETE /ai-budgets/:budgetId`). A
+  team's owner and managers read the budgets that apply to the team: the workspace's, the team's
+  and those of its agents (`GET /teams/:teamId/ai-budgets`).
+- **Limit:** USD per calendar month in UTC, above 0 and at most 1,000,000.
+- **Spend:** the model cost of the target's internal-agent traces in the month, priced as on the
+  dashboard, the workspace's own prices first. A call no price covers costs nothing.
+- **Forecast:** the spend so far divided by the days of the month so far, today counted whole,
+  times the days of the month. A month that has ended forecasts what it spent.
+
+`edition/extensions.ts` sets `refusalFor` as the run refusal (`agents/core/run-refusal.ts`). It
+is asked before a queued run starts, before a chat answer, and when an API task is queued, and
+before an agent writes a brief summary, which is then left out. It checks the workspace budget, then the team's,
+then the agent's. The first one whose spend is at or above its limit refuses the work with a reason
+such as "The AI budget of team Azeonics for November 2026 is used up (USD 50.00 of 50.00)." A
+refused queued run fails with the reason and is not retried. A chat answer and an API task get a
+403 with code `run_refused`.
+
+The spend of each budget is cached in memory for 60 seconds, so a burst of runs can go slightly
+over a limit. A change to a budget or its removal clears its entries. External agents are not
+covered, because they run on their own machines.
+
+Only the two reads are MCP tools (`get_workspace_ai_budgets`, `list_team_ai_budgets`): an agent
+must not lift its own spending limit. Over MCP they count only the projects open to MCP.
+
 ## API runs
 
 `POST /projects/:projectKey/ai-agents/:agentId/run` (MCP `run_ai_agent`) queues its prompt as a run

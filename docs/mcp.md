@@ -130,6 +130,9 @@ The god mode tools (`list_instance_users`, `deactivate_instance_user`, `list_ins
 ## Not available over MCP
 
 - `PATCH /teams/:teamId/mcp`: it governs MCP access itself.
+- Adding, changing and removing an AI budget (`POST /workspaces/:workspaceId/ai-budgets`,
+  `PATCH /ai-budgets/:budgetId`, `DELETE /ai-budgets/:budgetId`): an agent must not lift its own
+  spending limit.
 - Sign-in, sessions, connected apps, user preferences and avatar upload (`/api/auth/*`,
   `.well-known/*`): account security and personal settings, and better-auth refuses API keys
   there on purpose.
@@ -230,6 +233,7 @@ tools above.
 | `list_ai_agent_traces` | `GET /teams/:teamId/ai-agents/:agentId/traces` |
 | `get_ai_agent_trace` | `GET /teams/:teamId/ai-agents/:agentId/traces/:traceId` |
 | `list_ai_agent_tools` | `GET /teams/:teamId/ai-agents/tools` |
+| `list_team_ai_budgets` | `GET /teams/:teamId/ai-budgets` |
 | `list_integration_credentials` | `GET /teams/:teamId/integrations` |
 | `create_integration_credential` | `POST /teams/:teamId/integrations` |
 | `delete_integration_credential` | `DELETE /teams/:teamId/integrations/:credentialId` |
@@ -245,6 +249,7 @@ tools above.
 | `list_workspace_agent_run_initiators` | `GET /workspaces/:workspaceId/agent-runs/initiators/options` |
 | `list_workspace_agent_run_projects` | `GET /workspaces/:workspaceId/agent-runs/projects/options` |
 | `list_workspace_agent_run_queue` | `GET /workspaces/:workspaceId/agent-runs/queue` |
+| `get_workspace_ai_budgets` | `GET /workspaces/:workspaceId/ai-budgets` |
 | `set_model_price` | `PUT /workspaces/:workspaceId/model-prices` |
 | `delete_model_price` | `DELETE /workspaces/:workspaceId/model-prices/:priceId` |
 | `list_model_price_catalog` | `GET /workspaces/:workspaceId/model-prices/catalog` |

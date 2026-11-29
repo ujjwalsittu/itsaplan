@@ -12,6 +12,9 @@ few of our lines.
   `GET /teams/:teamId/agent-analytics/extras` and
   `GET /workspaces/:workspaceId/agent-analytics/extras`, MCP `get_team_agent_analytics_extras`
   and `get_workspace_agent_analytics_extras`.
+- **AI budgets**, in the workspace settings → AI budgets.
+  `GET /workspaces/:workspaceId/ai-budgets` and `GET /teams/:teamId/ai-budgets`, MCP
+  `get_workspace_ai_budgets` and `list_team_ai_budgets`.
 
 ### Workspace dashboard
 
@@ -37,6 +40,16 @@ Archived projects are left out. Code: `apps/api/src/edition/workspace-dashboard`
 The panels are shown below the agent dashboard of a team and of a workspace, for the same window,
 and are described in `docs/dev/agents.md` under "Extra panels". Code:
 `apps/api/src/edition/agent-analytics` and `apps/web/src/edition/agent-analytics`.
+
+### AI budgets
+
+Monthly limits on what the internal agents of a workspace spend on models: one for the whole
+workspace, one per team and one per internal agent. The workspace's owner and admins set them in
+the workspace settings. The page shows what the workspace spent in the month, its limit, what is
+left and a forecast, the spend per day, and each budget with its spend. A month picker shows the
+current month and the twelve before it. Work that a used-up budget applies to is refused. How the
+spend is counted and which work is refused is described in `docs/dev/agents.md` under "Budgets".
+Code: `apps/api/src/edition/ai-budgets` and `apps/web/src/edition/ai-budgets`.
 
 ### Over MCP
 
