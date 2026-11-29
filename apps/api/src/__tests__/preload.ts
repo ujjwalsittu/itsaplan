@@ -40,16 +40,18 @@ if (worker) {
 }
 
 // The suite runs against our edition app. The core's tests assume the core's SCIM, SCIM
-// address policy and integrations, so the setters the edition calls are reset here; the
-// edition's own tests turn them back on. The edition must not set `password` through
-// extendAuth: it would replace the cheap hash above.
+// address policy, integrations and run refusal, so the setters the edition calls are reset
+// here; the edition's own tests turn them back on. The edition must not set `password`
+// through extendAuth: it would replace the cheap hash above.
 await import('../edition/app');
 const { setWorkspaceScim } = await import('@repo/auth');
 const { setExtraIntegrations } = await import('@repo/agent-tools');
 const { setScimEmailPolicy } = await import('#modules/scim/email-policy');
+const { setRunRefusal } = await import('#modules/agents/core/run-refusal');
 setWorkspaceScim(false);
 setExtraIntegrations();
 setScimEmailPolicy();
+setRunRefusal();
 
 // Saving a credential asks its service whether it accepts it. The tests' secrets are made
 // up and the suite does not reach the internet, so every check answers "unknown". Imported

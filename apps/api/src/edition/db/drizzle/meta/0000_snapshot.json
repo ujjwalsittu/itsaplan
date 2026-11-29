@@ -1,0 +1,140 @@
+{
+  "id": "0e76e08f-fa83-44c3-a1fc-8c66c2d99807",
+  "prevId": "00000000-0000-0000-0000-000000000000",
+  "version": "7",
+  "dialect": "postgresql",
+  "tables": {
+    "public.agent_budget": {
+      "name": "agent_budget",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "workspace_id": {
+          "name": "workspace_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "scope": {
+          "name": "scope",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "team_id": {
+          "name": "team_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "agent_id": {
+          "name": "agent_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "monthly_limit_usd": {
+          "name": "monthly_limit_usd",
+          "type": "numeric(12, 2)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_by_user_id": {
+          "name": "created_by_user_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "agent_budget_workspace_id_workspace_id_fk": {
+          "name": "agent_budget_workspace_id_workspace_id_fk",
+          "tableFrom": "agent_budget",
+          "tableTo": "workspace",
+          "columnsFrom": ["workspace_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "agent_budget_team_id_team_id_fk": {
+          "name": "agent_budget_team_id_team_id_fk",
+          "tableFrom": "agent_budget",
+          "tableTo": "team",
+          "columnsFrom": ["team_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "agent_budget_agent_id_ai_agent_id_fk": {
+          "name": "agent_budget_agent_id_ai_agent_id_fk",
+          "tableFrom": "agent_budget",
+          "tableTo": "ai_agent",
+          "columnsFrom": ["agent_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "agent_budget_created_by_user_id_user_id_fk": {
+          "name": "agent_budget_created_by_user_id_user_id_fk",
+          "tableFrom": "agent_budget",
+          "tableTo": "user",
+          "columnsFrom": ["created_by_user_id"],
+          "columnsTo": ["id"],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "agent_budget_target_unique": {
+          "name": "agent_budget_target_unique",
+          "nullsNotDistinct": true,
+          "columns": ["workspace_id", "scope", "team_id", "agent_id"]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "agent_budget_scope_check": {
+          "name": "agent_budget_scope_check",
+          "value": "(\"agent_budget\".\"scope\" = 'workspace' AND \"agent_budget\".\"team_id\" IS NULL AND \"agent_budget\".\"agent_id\" IS NULL)\n        OR (\"agent_budget\".\"scope\" = 'team' AND \"agent_budget\".\"team_id\" IS NOT NULL AND \"agent_budget\".\"agent_id\" IS NULL)\n        OR (\"agent_budget\".\"scope\" = 'agent' AND \"agent_budget\".\"agent_id\" IS NOT NULL AND \"agent_budget\".\"team_id\" IS NULL)"
+        },
+        "agent_budget_limit_check": {
+          "name": "agent_budget_limit_check",
+          "value": "\"agent_budget\".\"monthly_limit_usd\" > 0"
+        }
+      },
+      "isRLSEnabled": false
+    }
+  },
+  "enums": {},
+  "schemas": {},
+  "sequences": {},
+  "roles": {},
+  "policies": {},
+  "views": {},
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  }
+}
