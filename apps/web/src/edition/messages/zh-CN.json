@@ -15,5 +15,27 @@
       "projects": "此期间没有项目活动",
       "teams": "此期间没有团队活动"
     }
+  },
+  "agentAnalyticsExtras": {
+    "runs": "{label} · {runs, plural, other {# 次运行}}",
+    "runsFailed": "{label} · {runs, plural, other {# 次运行}} · {failures} 次失败",
+    "failed": "{label} · {failures} 次失败",
+    "deletedPerson": "已删除的成员",
+    "deletedSchedule": "已删除的计划",
+    "triggers": {
+      "chat": "聊天",
+      "unknown": "其他"
+    },
+    "series": {
+      "median": "中位数",
+      "p95": "第 95 百分位"
+    },
+    "empty": {
+      "byPerson": "此期间没有由成员发起的运行",
+      "byTrigger": "此期间没有智能体运行",
+      "bySchedule": "此期间没有计划运行",
+      "tools": "此期间没有工具调用",
+      "runTime": "此期间没有已完成的运行"
+    }
   }
 }

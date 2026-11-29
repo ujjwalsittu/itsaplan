@@ -15,5 +15,27 @@
       "projects": "در این بازه فعالیتی در پروژه‌ها نبوده است",
       "teams": "در این بازه فعالیتی در تیم‌ها نبوده است"
     }
+  },
+  "agentAnalyticsExtras": {
+    "runs": "{label} · {runs, plural, one {# اجرا} other {# اجرا}}",
+    "runsFailed": "{label} · {runs, plural, one {# اجرا} other {# اجرا}} · {failures} ناموفق",
+    "failed": "{label} · {failures} ناموفق",
+    "deletedPerson": "شخص حذف‌شده",
+    "deletedSchedule": "زمان‌بندی حذف‌شده",
+    "triggers": {
+      "chat": "گفتگو",
+      "unknown": "سایر"
+    },
+    "series": {
+      "median": "میانه",
+      "p95": "صدک ۹۵"
+    },
+    "empty": {
+      "byPerson": "در این بازه هیچ اجرایی توسط شخصی آغاز نشده است",
+      "byTrigger": "در این بازه هیچ اجرای عاملی وجود ندارد",
+      "bySchedule": "در این بازه هیچ اجرای زمان‌بندی‌شده‌ای وجود ندارد",
+      "tools": "در این بازه هیچ فراخوانی ابزاری وجود ندارد",
+      "runTime": "در این بازه هیچ اجرای پایان‌یافته‌ای وجود ندارد"
+    }
   }
 }

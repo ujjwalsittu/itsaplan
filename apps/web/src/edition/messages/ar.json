@@ -15,5 +15,27 @@
       "projects": "لا يوجد نشاط للمشاريع في هذه الفترة",
       "teams": "لا يوجد نشاط للفرق في هذه الفترة"
     }
+  },
+  "agentAnalyticsExtras": {
+    "runs": "{label} · {runs, plural, zero {لا تشغيلات} one {تشغيل واحد} two {تشغيلان} few {# تشغيلات} many {# تشغيلًا} other {# تشغيل}}",
+    "runsFailed": "{label} · {runs, plural, zero {لا تشغيلات} one {تشغيل واحد} two {تشغيلان} few {# تشغيلات} many {# تشغيلًا} other {# تشغيل}} · {failures} فشل",
+    "failed": "{label} · {failures} فشل",
+    "deletedPerson": "شخص محذوف",
+    "deletedSchedule": "جدول محذوف",
+    "triggers": {
+      "chat": "محادثة",
+      "unknown": "أخرى"
+    },
+    "series": {
+      "median": "الوسيط",
+      "p95": "المئين 95"
+    },
+    "empty": {
+      "byPerson": "لا توجد تشغيلات بدأها شخص في هذه الفترة",
+      "byTrigger": "لا توجد تشغيلات للوكلاء في هذه الفترة",
+      "bySchedule": "لا توجد تشغيلات مجدولة في هذه الفترة",
+      "tools": "لا توجد استدعاءات أدوات في هذه الفترة",
+      "runTime": "لا توجد تشغيلات منتهية في هذه الفترة"
+    }
   }
 }

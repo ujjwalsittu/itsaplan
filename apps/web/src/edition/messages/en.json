@@ -15,5 +15,27 @@
       "projects": "No project activity in this period",
       "teams": "No team activity in this period"
     }
+  },
+  "agentAnalyticsExtras": {
+    "runs": "{label} · {runs, plural, one {# run} other {# runs}}",
+    "runsFailed": "{label} · {runs, plural, one {# run} other {# runs}} · {failures} failed",
+    "failed": "{label} · {failures} failed",
+    "deletedPerson": "Deleted person",
+    "deletedSchedule": "Deleted schedule",
+    "triggers": {
+      "chat": "Chat",
+      "unknown": "Other"
+    },
+    "series": {
+      "median": "Median",
+      "p95": "95th percentile"
+    },
+    "empty": {
+      "byPerson": "No runs started by a person in this period",
+      "byTrigger": "No agent runs in this period",
+      "bySchedule": "No scheduled runs in this period",
+      "tools": "No tool calls in this period",
+      "runTime": "No finished runs in this period"
+    }
   }
 }

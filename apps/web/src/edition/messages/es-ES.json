@@ -15,5 +15,27 @@
       "projects": "No hay actividad de proyectos en este periodo",
       "teams": "No hay actividad de equipos en este periodo"
     }
+  },
+  "agentAnalyticsExtras": {
+    "runs": "{label} · {runs, plural, one {# ejecución} other {# ejecuciones}}",
+    "runsFailed": "{label} · {runs, plural, one {# ejecución} other {# ejecuciones}} · {failures} con error",
+    "failed": "{label} · {failures} con error",
+    "deletedPerson": "Persona eliminada",
+    "deletedSchedule": "Programación eliminada",
+    "triggers": {
+      "chat": "Chat",
+      "unknown": "Otro"
+    },
+    "series": {
+      "median": "Mediana",
+      "p95": "Percentil 95"
+    },
+    "empty": {
+      "byPerson": "Ninguna persona inició ejecuciones en este periodo",
+      "byTrigger": "No hay ejecuciones de agentes en este periodo",
+      "bySchedule": "No hay ejecuciones programadas en este periodo",
+      "tools": "No hay llamadas a herramientas en este periodo",
+      "runTime": "No hay ejecuciones terminadas en este periodo"
+    }
   }
 }

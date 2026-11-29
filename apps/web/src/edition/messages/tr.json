@@ -15,5 +15,27 @@
       "projects": "Bu dönemde proje etkinliği yok",
       "teams": "Bu dönemde ekip etkinliği yok"
     }
+  },
+  "agentAnalyticsExtras": {
+    "runs": "{label} · {runs, plural, one {# çalıştırma} other {# çalıştırma}}",
+    "runsFailed": "{label} · {runs, plural, one {# çalıştırma} other {# çalıştırma}} · {failures} başarısız",
+    "failed": "{label} · {failures} başarısız",
+    "deletedPerson": "Silinmiş kişi",
+    "deletedSchedule": "Silinmiş zamanlama",
+    "triggers": {
+      "chat": "Sohbet",
+      "unknown": "Diğer"
+    },
+    "series": {
+      "median": "Medyan",
+      "p95": "95. yüzdelik"
+    },
+    "empty": {
+      "byPerson": "Bu dönemde bir kişinin başlattığı çalıştırma yok",
+      "byTrigger": "Bu dönemde ajan çalıştırması yok",
+      "bySchedule": "Bu dönemde zamanlanmış çalıştırma yok",
+      "tools": "Bu dönemde araç çağrısı yok",
+      "runTime": "Bu dönemde tamamlanan çalıştırma yok"
+    }
   }
 }

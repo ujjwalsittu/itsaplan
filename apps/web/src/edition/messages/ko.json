@@ -15,5 +15,27 @@
       "projects": "이 기간에 프로젝트 활동이 없습니다",
       "teams": "이 기간에 팀 활동이 없습니다"
     }
+  },
+  "agentAnalyticsExtras": {
+    "runs": "{label} · {runs, plural, other {실행 #회}}",
+    "runsFailed": "{label} · {runs, plural, other {실행 #회}} · {failures}회 실패",
+    "failed": "{label} · {failures}회 실패",
+    "deletedPerson": "삭제된 사용자",
+    "deletedSchedule": "삭제된 일정",
+    "triggers": {
+      "chat": "채팅",
+      "unknown": "기타"
+    },
+    "series": {
+      "median": "중앙값",
+      "p95": "95번째 백분위수"
+    },
+    "empty": {
+      "byPerson": "이 기간에 사람이 시작한 실행이 없습니다",
+      "byTrigger": "이 기간에 에이전트 실행이 없습니다",
+      "bySchedule": "이 기간에 예약된 실행이 없습니다",
+      "tools": "이 기간에 도구 호출이 없습니다",
+      "runTime": "이 기간에 완료된 실행이 없습니다"
+    }
   }
 }
