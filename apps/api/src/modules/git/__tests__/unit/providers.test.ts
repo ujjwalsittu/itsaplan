@@ -398,4 +398,25 @@ describe('repository provider events', () => {
       commits: [{ sha: 'abc', message: 'MKT-1 login', author: 'Octo Cat', url: null }],
     });
   });
+
+  it('keeps the GitHub pull request transitions apart', () => {
+    const headers = { 'x-github-event': 'pull_request' };
+    const parse = (action: string) =>
+      detectProvider(headers)!.parse(
+        {
+          action,
+          pull_request: { number: 1, user: { login: 'octocat' }, base: { ref: 'main' } },
+          repository: { full_name: 'acme/site' },
+        },
+        headers,
+      );
+    expect(parse('review_requested')).toMatchObject({
+      action: 'review_requested',
+      author: 'octocat',
+    });
+    expect(parse('converted_to_draft')).toMatchObject({ action: 'converted_to_draft' });
+    expect(parse('ready_for_review')).toMatchObject({ action: 'ready_for_review' });
+    expect(parse('reopened')).toMatchObject({ action: 'opened' });
+    expect(parse('review_request_removed')).toBeNull();
+  });
 });

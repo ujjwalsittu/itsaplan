@@ -75,6 +75,9 @@ export const GitSettingsResponse = t.Object({
   secret: t.String(),
   onMergeColumnId: t.Nullable(t.Number()),
   onOpenColumnId: t.Nullable(t.Number()),
+  onDraftColumnId: t.Nullable(t.Number()),
+  onReviewRequestedColumnId: t.Nullable(t.Number()),
+  closeKeywords: t.Boolean(),
   linkbackComments: t.Boolean(),
   repositories: t.Array(
     t.Object({ repo: t.String(), provider: t.String(), lastEventAt: t.String() }),
@@ -85,6 +88,14 @@ export const updateGitSettingsBody = t.Object({
   enabled: t.Optional(t.Boolean()),
   onMergeColumnId: t.Optional(t.Nullable(t.Number())),
   onOpenColumnId: t.Optional(t.Nullable(t.Number())),
+  onDraftColumnId: t.Optional(t.Nullable(t.Number())),
+  onReviewRequestedColumnId: t.Optional(t.Nullable(t.Number())),
+  closeKeywords: t.Optional(
+    t.Boolean({
+      description:
+        'On by default. Off makes a closing word ("Fixes KEY-1") in a description a plain link.',
+    }),
+  ),
   linkbackComments: t.Optional(t.Boolean()),
 });
 

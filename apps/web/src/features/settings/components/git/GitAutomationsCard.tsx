@@ -1,14 +1,14 @@
 import { useTranslations } from 'next-intl';
 import type { Column } from '@/lib/api/endpoints/columns';
-import type { GitSettings } from '@/lib/api/endpoints/git';
+import type { GitSettings, GitSettingsPatch } from '@/lib/api/endpoints/git';
 import SettingsCard from '@/components/common/page/SettingsCard';
 import SettingsSection from '@/components/common/page/SettingsSection';
 import SettingsRow from '@/components/common/page/SettingsRow';
 import { Switch } from '@/components/ui/switch';
 import GitColumnSelect from './GitColumnSelect';
 
-// The pull request automations: which state a linked issue moves to when the pull
-// request merges into the default branch, and (optionally) when it is opened.
+// The pull request automations: which state a linked issue moves to at each step of
+// the pull request, from draft to the merge into the default branch.
 export default function GitAutomationsCard({
   columns,
   settings,
@@ -16,13 +16,20 @@ export default function GitAutomationsCard({
 }: {
   columns: Column[];
   settings: GitSettings;
-  onChange: (patch: {
-    onMergeColumnId?: number | null;
-    onOpenColumnId?: number | null;
-    linkbackComments?: boolean;
-  }) => void;
+  onChange: (patch: GitSettingsPatch) => void;
 }) {
   const t = useTranslations('settings.git');
+  const steps = [
+    { key: 'onDraftColumnId', label: 'onDraft', hint: 'onDraftHint', none: 'onOpenNone' },
+    { key: 'onOpenColumnId', label: 'onOpen', hint: 'onOpenHint', none: 'onOpenNone' },
+    {
+      key: 'onReviewRequestedColumnId',
+      label: 'onReviewRequested',
+      hint: 'onReviewRequestedHint',
+      none: 'onOpenNone',
+    },
+    { key: 'onMergeColumnId', label: 'onMerge', hint: 'onMergeHint', none: 'onMergeNone' },
+  ] as const;
 
   return (
     <SettingsSection title={t('automations')} description={t('automationsHint')}>
@@ -38,29 +45,30 @@ export default function GitAutomationsCard({
           }
         />
         <SettingsRow
-          title={t('onMerge')}
-          description={t('onMergeHint')}
+          title={t('closeKeywords')}
+          description={t('closeKeywordsHint')}
           control={
-            <GitColumnSelect
-              columns={columns}
-              value={settings.onMergeColumnId}
-              noneLabel={t('onMergeNone')}
-              onChange={(id) => onChange({ onMergeColumnId: id })}
+            <Switch
+              checked={settings.closeKeywords}
+              onCheckedChange={(closeKeywords) => onChange({ closeKeywords })}
             />
           }
         />
-        <SettingsRow
-          title={t('onOpen')}
-          description={t('onOpenHint')}
-          control={
-            <GitColumnSelect
-              columns={columns}
-              value={settings.onOpenColumnId}
-              noneLabel={t('onOpenNone')}
-              onChange={(id) => onChange({ onOpenColumnId: id })}
-            />
-          }
-        />
+        {steps.map((step) => (
+          <SettingsRow
+            key={step.key}
+            title={t(step.label)}
+            description={t(step.hint)}
+            control={
+              <GitColumnSelect
+                columns={columns}
+                value={settings[step.key]}
+                noneLabel={t(step.none)}
+                onChange={(id) => onChange({ [step.key]: id })}
+              />
+            }
+          />
+        ))}
       </SettingsCard>
     </SettingsSection>
   );

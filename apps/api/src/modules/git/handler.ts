@@ -19,7 +19,7 @@ import {
   upsertPullRequestLinks,
 } from './development';
 import type { GitEvent, GitProviderKey, PullRequestEvent, PushEvent } from './providers';
-import { columnStateTypes, firstColumnId, type GitSettings } from './service';
+import { columnOrder, columnStateTypes, firstColumnId, type GitSettings } from './service';
 import { postPullRequestLinkback } from './connections-service';
 import { issueWebPath } from '#modules/teams/ref';
 import type { ProjectRow } from '#modules/projects/service';
@@ -28,16 +28,16 @@ import { handleIssueComment, handleIssueEvent } from './issue-sync';
 // Stores normalized repository events and applies pull request automation:
 // - a pull request links every issue it names, and a pushed commit every issue its
 //   message names;
-// - a pull request merged into the repository's default branch moves the issues it is
-//   about to the configured (or first completed) column;
-// - a pull request opened, or a draft marked ready, moves the ones still in a backlog
-//   or unstarted column to the configured column, when one is set.
+// - a pull request opened, marked ready, opened as or turned into a draft, or given a
+//   review request moves the issues it is about to the column set for that step;
+// - a pull request merged into the repository's default branch moves them to the
+//   configured (or first completed) column.
 // Every move goes through updateIssue, so the status activity entry, outgoing
 // webhooks, subtask automation, and notifications fire as for a user's move.
 
 const CLOSED_STATE_TYPES = ['completed', 'canceled'];
 
-export type PullRequestOutcome = 'merged' | 'opened' | 'ignored';
+export type PullRequestOutcome = 'merged' | 'opened' | 'draft' | 'review_requested' | 'ignored';
 
 const refId = (ref: IssueRef) => `${ref.key}-${ref.sequenceNumber}`;
 
@@ -115,7 +115,7 @@ export async function handleGitEvent(
   }
 
   await updatePullRequestLinks(project.id, providerKey, event);
-  const refs = pullRequestRefs(event);
+  const refs = pullRequestRefs(event, settings);
   const skippedIssues = await resolveIssues(project, refs.skipped);
   await removePullRequestLinks(
     skippedIssues.map((issue) => issue.id),
@@ -183,9 +183,9 @@ interface PullRequestRefs {
 
 // A key anywhere in the title or description links the pull request. Only the keys the
 // pull request is about move: those in its title or source branch, or after a closing
-// word. A key after a non-closing word ("Refs KEY-1") also
+// word while closeKeywords is on. A key after a non-closing word ("Refs KEY-1") also
 // moves on open, draft and review, and never on merge.
-function pullRequestRefs(event: PullRequestEvent): PullRequestRefs {
+function pullRequestRefs(event: PullRequestEvent, settings: GitSettings): PullRequestRefs {
   const magic = parseMagicWords(`${event.title}\n${event.body}`);
   const skipped = new Set(magic.skipped.map(refId));
   const references = new Set(magic.references.map(refId));
@@ -193,7 +193,7 @@ function pullRequestRefs(event: PullRequestEvent): PullRequestRefs {
   const primary = kept([
     ...parseBareIdentifiers(event.title),
     ...parseIssueIdentifiers(event.sourceBranch ?? ''),
-    ...magic.closes,
+    ...(settings.closeKeywords ? magic.closes : []),
   ]);
   return {
     linked: uniqueRefs([
@@ -213,7 +213,7 @@ export async function handlePullRequestEvent(
   settings: GitSettings,
   providerLabel: string,
   event: PullRequestEvent,
-  refs = pullRequestRefs(event),
+  refs = pullRequestRefs(event, settings),
 ): Promise<PullRequestOutcome> {
   const actor: ActivityActor = { system: providerLabel };
   const projectKey = project.key.toUpperCase();
@@ -239,36 +239,69 @@ export async function handlePullRequestEvent(
       // A task may need several pull requests. Wait for all linked work to leave
       // the open state before applying the merge automation, as Linear does.
       if (await hasOpenDevelopmentLinks(issue.id)) continue;
-      const stateType = (await columnStateTypes([issue.columnId])).get(issue.columnId);
-      if (stateType && CLOSED_STATE_TYPES.includes(stateType)) continue;
+      if (!(await movesForward(issue.columnId, targetId))) continue;
       await recordActivity(issue.id, [prEntry('merged')], actor);
       await updateIssue(issue.id, { columnId: targetId }, actor, {
+        onlyIfColumnId: issue.columnId,
         skipIfColumnFull: true,
       });
     }
     return 'merged';
   }
 
-  if (event.action === 'updated' || event.action === 'closed') return 'ignored';
-
-  if (event.draft) return 'ignored';
-  const targetId = await openTargetColumnId(settings);
+  const step = automationStep(event, settings);
+  if (!step) return 'ignored';
+  const targetId = await existingColumnId(step.columnId);
+  // An open pull request is recorded on its issues even when no column is set.
+  if (targetId == null && step.outcome !== 'opened') return 'ignored';
   for (const ref of inProject(refs.moved)) {
     const issue = await getIssueBySequence(project.id, ref.sequenceNumber);
     if (!issue || issue.archivedAt) continue;
-    await recordActivity(issue.id, [prEntry('opened')], actor);
-    if (targetId == null || issue.columnId === targetId || issue.projectId !== project.id) continue;
-    const stateType = (await columnStateTypes([issue.columnId])).get(issue.columnId);
-    // Only pull work forward: an issue already started or closed stays put.
-    // The guard makes that atomic — a user moving the issue between this read
-    // and the write wins over the automation.
-    if (stateType === 'backlog' || stateType === 'unstarted')
-      await updateIssue(issue.id, { columnId: targetId }, actor, {
-        onlyIfColumnId: issue.columnId,
-        skipIfColumnFull: true,
-      });
+    if (step.outcome === 'opened') await recordActivity(issue.id, [prEntry('opened')], actor);
+    if (targetId == null || issue.projectId !== project.id) continue;
+    if (!(await movesForward(issue.columnId, targetId))) continue;
+    // The guard makes the move atomic: a user moving the issue between the read
+    // and this write wins over the automation.
+    await updateIssue(issue.id, { columnId: targetId }, actor, {
+      onlyIfColumnId: issue.columnId,
+      skipIfColumnFull: true,
+    });
   }
-  return 'opened';
+  return step.outcome;
+}
+
+function automationStep(
+  event: PullRequestEvent,
+  settings: GitSettings,
+): { columnId: number | null; outcome: 'opened' | 'draft' | 'review_requested' } | null {
+  if (event.action === 'review_requested')
+    return { columnId: settings.onReviewRequestedColumnId, outcome: 'review_requested' };
+  if (event.action === 'converted_to_draft' || (event.action === 'opened' && event.draft))
+    return { columnId: settings.onDraftColumnId, outcome: 'draft' };
+  if (event.action === 'opened' || event.action === 'ready_for_review')
+    return { columnId: settings.onOpenColumnId, outcome: 'opened' };
+  return null;
+}
+
+// Columns order by state type, then by position within a state type. An issue moves
+// only to a later column and never leaves a completed or canceled one.
+const STATE_RANK: Record<string, number> = {
+  backlog: 0,
+  unstarted: 1,
+  started: 2,
+  completed: 3,
+  canceled: 3,
+};
+
+async function movesForward(fromId: number, toId: number): Promise<boolean> {
+  if (fromId === toId) return false;
+  const order = await columnOrder([fromId, toId]);
+  const from = order.get(fromId);
+  const to = order.get(toId);
+  if (!from || !to || CLOSED_STATE_TYPES.includes(from.stateType)) return false;
+  const rankFrom = STATE_RANK[from.stateType] ?? 0;
+  const rankTo = STATE_RANK[to.stateType] ?? 0;
+  return rankTo > rankFrom || (rankTo === rankFrom && to.position > from.position);
 }
 
 // The configured merge target if it still exists, else the first completed column.
@@ -282,9 +315,8 @@ async function mergeTargetColumnId(
   return firstColumnId(projectId, 'completed');
 }
 
-// The configured open target if it still exists; null means the automation is off.
-async function openTargetColumnId(settings: GitSettings): Promise<number | null> {
-  const configured = settings.onOpenColumnId;
+// The configured target if it still exists; null means the automation is off.
+async function existingColumnId(configured: number | null): Promise<number | null> {
   if (configured != null && (await columnStateTypes([configured])).has(configured))
     return configured;
   return null;

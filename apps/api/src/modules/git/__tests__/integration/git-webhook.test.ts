@@ -1274,6 +1274,13 @@ describe('Repository webhook', () => {
       return res.data!;
     }
 
+    async function addReviewColumn(client: Api) {
+      const res = await client
+        .projects({ projectKey: 'MKT' })
+        .columns.post({ name: 'In Review', stateType: 'started' });
+      return res.data!;
+    }
+
     function pushPayload(commits: { id: string; message: string }[], ref = 'refs/heads/main') {
       return {
         ref,
@@ -1367,6 +1374,163 @@ describe('Repository webhook', () => {
       );
       expect(res.data).toMatchObject({ handled: 'ignored' });
       expect((await issueState(asOwner, issue.id)).development).toEqual([]);
+    });
+
+    it('moves a draft to the draft column, then to the open column once ready', async () => {
+      const { asOwner, webhookId, secret, columns } = await setupProject();
+      const todo = columns.find((c) => c.stateType === 'unstarted')!;
+      const started = columns.find((c) => c.stateType === 'started')!;
+      await setColumns(asOwner, { onDraftColumnId: todo.id, onOpenColumnId: started.id });
+      const issue = (await createIssue(asOwner, columns[0].id)).data!;
+      const body = `Refs MKT-${issue.sequenceNumber}`;
+
+      const draft = await deliver(
+        webhookId,
+        secret,
+        prPayload({ action: 'opened', merged: false, draft: true, body }),
+      );
+      expect(draft.data).toMatchObject({ handled: 'draft' });
+      expect((await issueState(asOwner, issue.id)).columnId).toBe(todo.id);
+
+      await deliver(
+        webhookId,
+        secret,
+        prPayload({ action: 'ready_for_review', merged: false, body }),
+      );
+      expect((await issueState(asOwner, issue.id)).columnId).toBe(started.id);
+
+      // Back to draft would be a step back, so the issue stays.
+      const back = await deliver(
+        webhookId,
+        secret,
+        prPayload({ action: 'converted_to_draft', merged: false, draft: true, body }),
+      );
+      expect(back.data).toMatchObject({ handled: 'draft' });
+      expect((await issueState(asOwner, issue.id)).columnId).toBe(started.id);
+      expect((await issueState(asOwner, issue.id)).development[0]).toMatchObject({ draft: true });
+    });
+
+    it('moves the issue to the review column on a review request', async () => {
+      const { asOwner, webhookId, secret, columns } = await setupProject();
+      const started = columns.find((c) => c.stateType === 'started')!;
+      const review = await addReviewColumn(asOwner);
+      await setColumns(asOwner, { onReviewRequestedColumnId: review.id });
+      const issue = (await createIssue(asOwner, started.id)).data!;
+
+      const res = await deliver(
+        webhookId,
+        secret,
+        prPayload({
+          action: 'review_requested',
+          merged: false,
+          headRef: `MKT-${issue.sequenceNumber}-login`,
+        }),
+      );
+      expect(res.data).toMatchObject({ handled: 'review_requested' });
+      const after = await issueState(asOwner, issue.id);
+      expect(after.columnId).toBe(review.id);
+      const feed = await asOwner.issues({ issueId: issue.id }).feed.get({ query: {} });
+      expect(
+        feed.data!.items.find((i: { action: string | null }) => i.action === 'status'),
+      ).toMatchObject({ actorName: 'GitHub', payload: { to: { id: review.id } } });
+    });
+
+    it('moves only forward and never out of a completed or canceled column', async () => {
+      const { asOwner, webhookId, secret, columns } = await setupProject();
+      const started = columns.find((c) => c.stateType === 'started')!;
+      const done = columns.find((c) => c.stateType === 'completed')!;
+      const review = await addReviewColumn(asOwner);
+      await setColumns(asOwner, {
+        onOpenColumnId: started.id,
+        onReviewRequestedColumnId: review.id,
+      });
+      const inReview = (await createIssue(asOwner, review.id)).data!;
+      const closed = (await createIssue(asOwner, done.id)).data!;
+      const body = `Refs MKT-${inReview.sequenceNumber}, MKT-${closed.sequenceNumber}`;
+
+      await deliver(webhookId, secret, prPayload({ action: 'opened', merged: false, body }));
+      expect((await issueState(asOwner, inReview.id)).columnId).toBe(review.id);
+      expect((await issueState(asOwner, closed.id)).columnId).toBe(done.id);
+
+      await deliver(
+        webhookId,
+        secret,
+        prPayload({ action: 'review_requested', merged: false, body }),
+      );
+      expect((await issueState(asOwner, closed.id)).columnId).toBe(done.id);
+    });
+
+    it('treats a closing word as a plain link while closeKeywords is off', async () => {
+      const { asOwner, webhookId, secret, columns } = await setupProject();
+      expect((await asOwner.projects({ projectKey: 'MKT' }).settings.git.get()).data).toMatchObject(
+        { closeKeywords: true, onDraftColumnId: null, onReviewRequestedColumnId: null },
+      );
+      expect((await setColumns(asOwner, { closeKeywords: false })).closeKeywords).toBe(false);
+      const issue = (await createIssue(asOwner, columns[0].id)).data!;
+
+      const res = await deliver(
+        webhookId,
+        secret,
+        prPayload({ body: `Fixes MKT-${issue.sequenceNumber}` }),
+      );
+      expect(res.data).toMatchObject({ handled: 'merged' });
+      const after = await issueState(asOwner, issue.id);
+      expect(after.columnId).toBe(columns[0].id);
+      expect(after.development).toMatchObject([{ number: 42, state: 'merged' }]);
+    });
+
+    it('refuses a draft or review column from another project', async () => {
+      const { asOwner } = await setupProject();
+      await createProject(asOwner, { key: 'OTH', name: 'Other' });
+      const other = (await asOwner.projects({ projectKey: 'OTH' }).get()).data!.columns[0]!;
+
+      for (const patch of [
+        { onDraftColumnId: other.id },
+        { onReviewRequestedColumnId: other.id },
+      ]) {
+        const res = await asOwner.projects({ projectKey: 'MKT' }).settings.git.patch(patch);
+        expect(res.status).toBe(400);
+      }
+    });
+
+    it('moves a GitLab merge request turned into a draft, and links no commits from a push', async () => {
+      const { asOwner, webhookId, secret, columns } = await setupProject();
+      const todo = columns.find((c) => c.stateType === 'unstarted')!;
+      await setColumns(asOwner, { onDraftColumnId: todo.id });
+      const issue = (await createIssue(asOwner, columns[0].id)).data!;
+      const headers = () => ({
+        'x-gitlab-event': 'Merge Request Hook',
+        'x-gitlab-token': secret,
+        'idempotency-key': crypto.randomUUID(),
+      });
+
+      const drafted = await deliverRaw(
+        webhookId,
+        {
+          ...gitlabPayload(`Refs MKT-${issue.sequenceNumber}`, 'update'),
+          changes: { draft: { previous: false, current: true } },
+        },
+        headers(),
+      );
+      expect(drafted.data).toMatchObject({ handled: 'draft' });
+      expect((await issueState(asOwner, issue.id)).columnId).toBe(todo.id);
+
+      const pushed = await deliverRaw(
+        webhookId,
+        {
+          object_kind: 'push',
+          before: 'a'.repeat(40),
+          after: 'b'.repeat(40),
+          ref: 'refs/heads/main',
+          commits: [{ id: 'b'.repeat(40), message: `MKT-${issue.sequenceNumber} fix` }],
+          project: { path_with_namespace: 'acme/site', default_branch: 'main' },
+        },
+        { ...headers(), 'x-gitlab-event': 'Push Hook' },
+      );
+      expect(pushed.data).toMatchObject({ handled: 'ignored' });
+      expect((await issueState(asOwner, issue.id)).development).toMatchObject([
+        { kind: 'pull_request', number: 7, author: null },
+      ]);
     });
   });
 });

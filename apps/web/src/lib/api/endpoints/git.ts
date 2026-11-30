@@ -12,9 +12,25 @@ export interface GitSettings {
   secret: string;
   onMergeColumnId: number | null;
   onOpenColumnId: number | null;
+  onDraftColumnId: number | null;
+  onReviewRequestedColumnId: number | null;
+  closeKeywords: boolean;
   linkbackComments: boolean;
   repositories: GitRepository[];
 }
+
+export type GitSettingsPatch = Partial<
+  Pick<
+    GitSettings,
+    | 'enabled'
+    | 'onMergeColumnId'
+    | 'onOpenColumnId'
+    | 'onDraftColumnId'
+    | 'onReviewRequestedColumnId'
+    | 'closeKeywords'
+    | 'linkbackComments'
+  >
+>;
 
 // One repository that has delivered to the project, with the host it came from
 // and when its last delivery arrived.
@@ -179,15 +195,7 @@ export interface CreateIssuePullRequestInput {
 export const getGitSettings = (projectKey: string) =>
   request<GitSettings>(`/projects/${projectKey}/settings/git`);
 
-export const updateGitSettings = (
-  projectKey: string,
-  patch: {
-    enabled?: boolean;
-    onMergeColumnId?: number | null;
-    onOpenColumnId?: number | null;
-    linkbackComments?: boolean;
-  },
-) =>
+export const updateGitSettings = (projectKey: string, patch: GitSettingsPatch) =>
   request<GitSettings>(`/projects/${projectKey}/settings/git`, {
     method: 'PATCH',
     body: JSON.stringify(patch),

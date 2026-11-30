@@ -19,15 +19,21 @@ export const GIT_SETTING_KEY = 'git';
 // and `secret` authenticates it the way the sending provider supports (a body
 // signature or a token header). The secret is encrypted at rest. `onMergeColumnId`
 // is the column an issue moves to when a linked pull request merges (null = the
-// project's first completed column); `onOpenColumnId` is where an issue moves when a
-// linked pull request is opened (null = no action). `repositories` shows the settings
-// page which repositories have delivered, and when each of them last did.
+// project's first completed column); `onOpenColumnId`, `onDraftColumnId` and
+// `onReviewRequestedColumnId` are where an issue moves when a linked pull request is
+// opened or marked ready, opened as or turned into a draft, and gets a review request
+// (null = no action). `closeKeywords` off makes "Fixes KEY-1" in a description a plain
+// mention. `repositories` shows the settings page which repositories have delivered,
+// and when each of them last did.
 interface StoredGitSettings {
   enabled: boolean;
   webhookId: string;
   secret: EncryptedSecret;
   onMergeColumnId: number | null;
   onOpenColumnId: number | null;
+  onDraftColumnId?: number | null;
+  onReviewRequestedColumnId?: number | null;
+  closeKeywords?: boolean;
   linkbackComments?: boolean;
   // Every repository that has delivered, newest first, capped at REPOSITORIES_CAP.
   // Written only by recordGitEvent.
@@ -50,6 +56,9 @@ export interface GitSettings {
   secret: string;
   onMergeColumnId: number | null;
   onOpenColumnId: number | null;
+  onDraftColumnId: number | null;
+  onReviewRequestedColumnId: number | null;
+  closeKeywords: boolean;
   linkbackComments: boolean;
   repositories: GitRepository[];
 }
@@ -67,6 +76,9 @@ function toDto(stored: StoredGitSettings): GitSettings {
   return {
     ...rest,
     payloadUrl: webhookPayloadUrl(stored.webhookId),
+    onDraftColumnId: stored.onDraftColumnId ?? null,
+    onReviewRequestedColumnId: stored.onReviewRequestedColumnId ?? null,
+    closeKeywords: stored.closeKeywords ?? true,
     linkbackComments: stored.linkbackComments ?? true,
     secret: decryptSecret(stored.secret),
     repositories: stored.repositories ?? [],
@@ -92,6 +104,9 @@ export async function getOrCreateGitSettings(projectId: number): Promise<GitSett
     secret: encryptSecret(newSecret()),
     onMergeColumnId: null,
     onOpenColumnId: null,
+    onDraftColumnId: null,
+    onReviewRequestedColumnId: null,
+    closeKeywords: true,
     linkbackComments: true,
     repositories: [],
   };
@@ -121,22 +136,36 @@ async function mergeGitSettings(
     .where(and(eq(projectSetting.projectId, projectId), eq(projectSetting.key, GIT_SETTING_KEY)));
 }
 
+export type GitSettingsPatch = Partial<
+  Pick<
+    StoredGitSettings,
+    | 'enabled'
+    | 'onMergeColumnId'
+    | 'onOpenColumnId'
+    | 'onDraftColumnId'
+    | 'onReviewRequestedColumnId'
+    | 'closeKeywords'
+    | 'linkbackComments'
+  >
+>;
+
 export async function updateGitSettings(
   projectId: number,
-  patch: {
-    enabled?: boolean;
-    onMergeColumnId?: number | null;
-    onOpenColumnId?: number | null;
-    linkbackComments?: boolean;
-  },
+  patch: GitSettingsPatch,
 ): Promise<GitSettings> {
   await assertProjectColumn(projectId, patch.onMergeColumnId);
   await assertProjectColumn(projectId, patch.onOpenColumnId);
+  await assertProjectColumn(projectId, patch.onDraftColumnId);
+  await assertProjectColumn(projectId, patch.onReviewRequestedColumnId);
   await getOrCreateGitSettings(projectId);
   const fields: Partial<StoredGitSettings> = {};
   if (patch.enabled !== undefined) fields.enabled = patch.enabled;
   if (patch.onMergeColumnId !== undefined) fields.onMergeColumnId = patch.onMergeColumnId;
   if (patch.onOpenColumnId !== undefined) fields.onOpenColumnId = patch.onOpenColumnId;
+  if (patch.onDraftColumnId !== undefined) fields.onDraftColumnId = patch.onDraftColumnId;
+  if (patch.onReviewRequestedColumnId !== undefined)
+    fields.onReviewRequestedColumnId = patch.onReviewRequestedColumnId;
+  if (patch.closeKeywords !== undefined) fields.closeKeywords = patch.closeKeywords;
   if (patch.linkbackComments !== undefined) fields.linkbackComments = patch.linkbackComments;
   if (Object.keys(fields).length > 0) await mergeGitSettings(projectId, fields);
   return getOrCreateGitSettings(projectId);
@@ -287,4 +316,21 @@ export async function columnStateTypes(columnIds: number[]): Promise<Map<number,
     .from(projectColumn)
     .where(inArray(projectColumn.id, ids));
   return new Map(rows.map((r) => [r.id, r.stateType]));
+}
+
+// The state type and position of each existing column among the given ids.
+export async function columnOrder(
+  columnIds: number[],
+): Promise<Map<number, { stateType: string; position: number }>> {
+  const ids = [...new Set(columnIds)];
+  if (ids.length === 0) return new Map();
+  const rows = await db
+    .select({
+      id: projectColumn.id,
+      stateType: projectColumn.stateType,
+      position: projectColumn.position,
+    })
+    .from(projectColumn)
+    .where(inArray(projectColumn.id, ids));
+  return new Map(rows.map((r) => [r.id, { stateType: r.stateType, position: r.position }]));
 }

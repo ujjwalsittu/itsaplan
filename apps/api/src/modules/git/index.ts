@@ -154,8 +154,12 @@ export const gitSettingsRoutes = new Elysia({
         summary: "Update a project's repository integration settings",
         description:
           'Turn the integration on or off, and set the columns an issue moves to when a ' +
-          'linked pull request opens or merges (column ids from get_project) and whether ' +
-          'Plan comments back on it. Returns the settings as get_project_git_settings does.',
+          'linked pull request opens or is marked ready, is a draft, gets a review request, or ' +
+          'merges (column ids from get_project). Null turns a move off, except for the merge, ' +
+          'where it means the first completed column. Issues only move forward ' +
+          'and never leave a completed or canceled column. Also sets whether closing words ' +
+          'count and whether Plan comments back on the pull request. Returns the settings as ' +
+          'get_project_git_settings does.',
         ...mcpTool('update_project_git_settings'),
       },
     },

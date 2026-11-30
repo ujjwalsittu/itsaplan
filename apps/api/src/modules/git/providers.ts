@@ -11,9 +11,18 @@ export type GitProviderKey = 'github' | 'gitlab' | 'gitea' | 'forgejo' | 'bitbuc
 export type PullRequestState = 'open' | 'merged' | 'closed';
 export type PipelineStatus = 'pending' | 'running' | 'success' | 'failed' | 'canceled' | 'skipped';
 
+// 'opened' covers a reopen too. Only GitHub, Gitea and Forgejo report review requests; GitLab
+// reports a draft change as an update with a changes diff.
 export interface PullRequestEvent {
   kind: 'pull_request';
-  action: 'opened' | 'updated' | 'merged' | 'closed';
+  action:
+    | 'opened'
+    | 'ready_for_review'
+    | 'converted_to_draft'
+    | 'review_requested'
+    | 'updated'
+    | 'merged'
+    | 'closed';
   number: number;
   title: string;
   body: string;
@@ -326,22 +335,25 @@ export function pipelineStatus(status: string | undefined): PipelineStatus | nul
   return null;
 }
 
+const PULL_REQUEST_TRANSITIONS = [
+  'ready_for_review',
+  'converted_to_draft',
+  'review_requested',
+] as const;
+
 function parseGithubPullRequest(payload: unknown): PullRequestEvent | null {
   const { action, pull_request: pr, repository } = payload as GithubPayload;
   if (!pr?.number || !repository?.full_name) return null;
   const merged = action === 'closed' && pr.merged === true;
   const closed = action === 'closed' && !merged;
-  const opened = action === 'opened' || action === 'reopened' || action === 'ready_for_review';
+  const opened = action === 'opened' || action === 'reopened';
+  const transition = PULL_REQUEST_TRANSITIONS.find((value) => value === action);
   // GitHub names a push to the pull request 'synchronize', Gitea and Forgejo 'synchronized'.
-  const updated =
-    action === 'edited' ||
-    action === 'synchronize' ||
-    action === 'synchronized' ||
-    action === 'converted_to_draft';
-  if (!opened && !updated && !merged && !closed) return null;
+  const updated = action === 'edited' || action === 'synchronize' || action === 'synchronized';
+  if (!opened && !transition && !updated && !merged && !closed) return null;
   return {
     kind: 'pull_request',
-    action: merged ? 'merged' : closed ? 'closed' : opened ? 'opened' : 'updated',
+    action: merged ? 'merged' : closed ? 'closed' : opened ? 'opened' : (transition ?? 'updated'),
     number: pr.number,
     title: pr.title ?? '',
     body: pr.body ?? '',
@@ -632,18 +644,27 @@ const gitlab: GitProvider = {
     if (kind !== 'merge_request' || !mr?.iid) return null;
     // Marking a draft merge request ready is one of the many edits GitLab reports
     // as "update"; only the changes diff says which one it was.
-    const readied =
-      mr.action === 'update' &&
-      changes?.draft?.previous === true &&
-      changes.draft.current === false;
-    const opened = mr.action === 'open' || mr.action === 'reopen' || readied;
+    const draftChange = mr.action === 'update' ? changes?.draft : undefined;
+    const readied = draftChange?.previous === true && draftChange.current === false;
+    const drafted = draftChange?.previous === false && draftChange.current === true;
+    const opened = mr.action === 'open' || mr.action === 'reopen';
     const merged = mr.action === 'merge';
     const closed = mr.action === 'close';
-    const updated = mr.action === 'update' && !readied;
+    const updated = mr.action === 'update';
     if (!opened && !merged && !closed && !updated) return null;
     return {
       kind: 'pull_request',
-      action: merged ? 'merged' : closed ? 'closed' : opened ? 'opened' : 'updated',
+      action: merged
+        ? 'merged'
+        : closed
+          ? 'closed'
+          : opened
+            ? 'opened'
+            : readied
+              ? 'ready_for_review'
+              : drafted
+                ? 'converted_to_draft'
+                : 'updated',
       number: mr.iid,
       title: mr.title ?? '',
       body: mr.description ?? '',
