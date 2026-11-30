@@ -97,6 +97,7 @@ import { deleteThreadsWhere } from '#modules/agents/core/runtime/memory';
 import { queueStatusRuns } from '#modules/agents/schedules/issue-runs';
 import { applySubtaskAutomation } from './automation';
 import { pushLinkedIssueState } from '#modules/git/issue-sync';
+import { changesRequestedExists, checksFailingExists } from '#modules/git/flags';
 import { assertWipLimit, columnAutoAssignee, wipLimitBreach } from '#modules/columns/service';
 
 // Data access for issues and their per-issue data: labels, custom field values,
@@ -313,6 +314,8 @@ export interface IssueSearchHit {
   updatedAt: string;
   statusSince: string;
   completedAt: string | null;
+  checksFailing: boolean;
+  changesRequested: boolean;
 }
 
 // When an issue entered the completed state it is still in, read the way the
@@ -434,6 +437,8 @@ const hitColumns = {
   completedAt,
   parentSequenceNumber,
   parentTitle,
+  checksFailing: checksFailingExists(issue.id),
+  changesRequested: changesRequestedExists(issue.id),
 };
 
 type HitRow = Omit<

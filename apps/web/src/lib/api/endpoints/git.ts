@@ -148,8 +148,11 @@ export interface DevelopmentLink {
   pipelineUrl: string | null;
   checkStatus: PipelineStatus | null;
   checks: DevelopmentCheck[];
+  reviewState: ReviewState | null;
   updatedAt: string;
 }
+
+export type ReviewState = 'approved' | 'changes_requested' | 'commented' | 'dismissed';
 
 export interface DevelopmentRepository {
   id: number;

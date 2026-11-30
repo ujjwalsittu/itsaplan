@@ -26,6 +26,7 @@ const pullRequest: DevelopmentLink = {
   pipelineUrl: null,
   checkStatus: null,
   checks: [],
+  reviewState: null,
   updatedAt: '2026-11-30T10:00:00.000Z',
 };
 
@@ -76,4 +77,23 @@ it('shows a commit with its short sha, branch and author', () => {
 
 it('offers to copy the branch name', () => {
   assert.match(markup([pullRequest]), /aria-label="Copy branch name"/);
+});
+
+it('flags failing checks and requested changes on an open pull request', () => {
+  const html = markup([
+    { ...pullRequest, checkStatus: 'failed', reviewState: 'changes_requested' },
+    { ...pullRequest, id: 3, number: 43, reviewState: 'approved' },
+  ]);
+  assert.match(html, />Checks failing</);
+  assert.equal(html.match(/>Changes requested</g)?.length, 2);
+  assert.match(html, />Approved</);
+});
+
+it('does not flag a closed pull request or a failed commit', () => {
+  const html = markup([
+    { ...pullRequest, state: 'closed', pipelineStatus: 'failed', reviewState: null },
+    { ...commit, checkStatus: 'failed' },
+  ]);
+  assert.doesNotMatch(html, /Checks failing/);
+  assert.doesNotMatch(html, /Changes requested/);
 });

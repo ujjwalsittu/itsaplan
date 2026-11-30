@@ -20,6 +20,8 @@
   "subtasksProgress": "Подзадачи {done}/{total}",
   "subtasksDone": "Выполнено {done} из {total} подзадач",
   "waitingOn": "Ожидание: {who}",
+  "checksFailing": "Проверки не пройдены",
+  "changesRequested": "Запрошены изменения",
   "wip": {
     "reached": "Статус «{column}» достиг предела в {limit} задач.",
     "tooltip": "Лимит задач в работе: {max}",

@@ -138,7 +138,18 @@ describe('Managed repository webhooks', () => {
     await setup('github', fake);
 
     expect(fake.created).toMatchObject([
-      { events: ['pull_request', 'check_run', 'create', 'delete', 'push'] },
+      {
+        events: [
+          'pull_request',
+          'pull_request_review',
+          'check_run',
+          'check_suite',
+          'status',
+          'create',
+          'delete',
+          'push',
+        ],
+      },
     ]);
   });
 

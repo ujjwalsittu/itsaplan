@@ -64,6 +64,21 @@ export const DevelopmentLinkResponse = t.Object({
   pipelineUrl: t.Nullable(t.String()),
   checkStatus: t.Nullable(PipelineStatusResponse),
   checks: t.Array(DevelopmentCheckResponse),
+  reviewState: t.Nullable(
+    t.Union(
+      [
+        t.Literal('approved'),
+        t.Literal('changes_requested'),
+        t.Literal('commented'),
+        t.Literal('dismissed'),
+      ],
+      {
+        description:
+          "A pull request's review state from each reviewer's latest review: " +
+          'changes_requested while any reviewer requests changes, else approved if any approved.',
+      },
+    ),
+  ),
   updatedAt: t.String(),
 });
 

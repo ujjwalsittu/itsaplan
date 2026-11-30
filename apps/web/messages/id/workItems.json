@@ -20,6 +20,8 @@
   "subtasksProgress": "Subtugas {done}/{total}",
   "subtasksDone": "{done} dari {total} subtugas selesai",
   "waitingOn": "Menunggu {who}",
+  "checksFailing": "Pemeriksaan gagal",
+  "changesRequested": "Perubahan diminta",
   "wip": {
     "reached": "{column} telah mencapai batas {limit} issue.",
     "tooltip": "Batas pekerjaan yang sedang berlangsung: {max}",

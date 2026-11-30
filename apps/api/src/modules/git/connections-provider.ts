@@ -857,7 +857,17 @@ function providerWebhookApi(
     body: (create) => ({
       ...(create ? { name: 'web' } : {}),
       active: true,
-      events: ['pull_request', 'check_run', 'create', 'delete', 'push', ...issueHooks],
+      events: [
+        'pull_request',
+        'pull_request_review',
+        'check_run',
+        'check_suite',
+        'status',
+        'create',
+        'delete',
+        'push',
+        ...issueHooks,
+      ],
       config: { url: payloadUrl, content_type: 'json', insecure_ssl: '0', secret },
     }),
   };

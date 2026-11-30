@@ -29,6 +29,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { StateIcon } from '@/features/issue/components/shared/IssueIcons';
 import { IssueIdentifier } from '../shared/IssueIdentifier';
 import { IssueWaitingMarker } from '../shared/IssueWaitingMarker';
+import { IssueDevelopmentFlagIcons } from '../shared/IssueDevelopmentFlagIcons';
 import { IssueCardLinks } from './IssueCardLinks';
 import { IssueCardSubtasks } from './IssueCardSubtasks';
 
@@ -219,9 +220,10 @@ export function IssueCardBody({
         </div>
       )}
 
-      {issue.waiting && (
-        <div className="mt-2 flex">
+      {(issue.waiting || issue.checksFailing || issue.changesRequested) && (
+        <div className="mt-2 flex items-center gap-1.5">
           <IssueWaitingMarker waiting={issue.waiting} />
+          <IssueDevelopmentFlagIcons issue={issue} />
         </div>
       )}
       <IssueCardSubtasks issueId={issue.id} maps={maps} onOpen={onOpen} />

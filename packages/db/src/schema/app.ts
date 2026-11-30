@@ -2178,6 +2178,10 @@ export const issueDevelopmentLink = pgTable(
     author: text('author'),
     pipelineStatus: text('pipeline_status'),
     pipelineUrl: text('pipeline_url'),
+    // A pull request's latest review state per reviewer login, and the state they add
+    // up to: 'changes_requested', 'approved', 'commented', 'dismissed' or null.
+    reviews: jsonb('reviews').$type<Record<string, string>>().notNull().default({}),
+    reviewState: text('review_state'),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [

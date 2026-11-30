@@ -174,6 +174,10 @@ export interface BoardIssue extends Issue {
   subtaskCount: number;
   // Who the issue waits on while a waiting row is open, else null.
   waiting: { name: string | null; text: string } | null;
+  // An open or draft pull request has a failing check, or a reviewer requested changes.
+  // The public share bundle leaves them out.
+  checksFailing?: boolean;
+  changesRequested?: boolean;
 }
 
 export interface BoardIssues {

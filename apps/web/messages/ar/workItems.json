@@ -20,6 +20,8 @@
   "subtasksProgress": "المهام الفرعية {done}/{total}",
   "subtasksDone": "{done} من {total} مهام فرعية مكتملة",
   "waitingOn": "بانتظار {who}",
+  "checksFailing": "فشل الفحوصات",
+  "changesRequested": "طُلبت تغييرات",
   "columns": {
     "title": "العنوان",
     "status": "الحالة",

@@ -448,6 +448,14 @@
     "closed": "Ditutup",
     "updated": "Diperbarui {date}",
     "openPipeline": "Buka pipeline",
+    "checksFailing": "Pemeriksaan gagal",
+    "changesRequested": "Perubahan diminta",
+    "review": {
+      "approved": "Disetujui",
+      "changes_requested": "Perubahan diminta",
+      "commented": "Dikomentari",
+      "dismissed": "Ulasan diabaikan"
+    },
     "checks": "{count, plural, one {# pemeriksaan} other {# pemeriksaan}}",
     "pipeline": {
       "pending": "Tertunda",

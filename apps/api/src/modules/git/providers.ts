@@ -81,6 +81,17 @@ export interface CheckEvent {
   url: string | null;
 }
 
+export type ReviewState = 'approved' | 'changes_requested' | 'commented' | 'dismissed';
+
+// Only GitHub, Gitea and Forgejo send reviews as their own event.
+export interface ReviewEvent {
+  kind: 'review';
+  repo: string;
+  pullRequestNumber: number;
+  reviewer: string;
+  state: ReviewState;
+}
+
 // A repository issue as it stands after the change a delivery reports. The sync applies
 // the whole state, so every action that changes something becomes 'updated'.
 export interface IssueSnapshot {
@@ -120,6 +131,7 @@ export type GitEvent =
   | PushEvent
   | PipelineEvent
   | CheckEvent
+  | ReviewEvent
   | IssueEvent
   | IssueCommentEvent;
 
@@ -208,6 +220,21 @@ interface GithubPayload {
     pull_requests?: { number?: number }[];
     app?: { id?: number };
   };
+  check_suite?: {
+    id?: number;
+    status?: string;
+    conclusion?: string | null;
+    head_sha?: string;
+    url?: string;
+    pull_requests?: { number?: number }[];
+    app?: { id?: number; name?: string };
+  };
+  // The commit status event, which has no pull request numbers: it matches by head SHA.
+  id?: number;
+  state?: string;
+  context?: string;
+  target_url?: string | null;
+  review?: { state?: string; user?: { login?: string } };
   repository?: { full_name?: string; default_branch?: string; html_url?: string };
   issue?: GithubIssue;
   comment?: { body?: string | null; user?: { login?: string } };
@@ -313,6 +340,7 @@ export function pipelineStatus(status: string | undefined): PipelineStatus | nul
   if (
     value === 'failure' ||
     value === 'failed' ||
+    value === 'error' ||
     value === 'timed_out' ||
     value === 'action_required' ||
     value === 'startup_failure'
@@ -416,6 +444,67 @@ function parseGithubCheck(payload: unknown): CheckEvent | null {
   };
 }
 
+// A suite sums up every check run of one app on a commit. It is stored as one more check
+// named after the app, so a repository that reports only suites still shows its result.
+function parseGithubCheckSuite(payload: unknown): CheckEvent | null {
+  const { check_suite: suite, repository } = payload as GithubPayload;
+  if (!suite?.id || !suite.head_sha || !repository?.full_name) return null;
+  const status =
+    suite.status === 'completed'
+      ? pipelineStatus(suite.conclusion ?? undefined)
+      : pipelineStatus(suite.status);
+  if (!status) return null;
+  return {
+    kind: 'check',
+    repo: repository.full_name,
+    pullRequestNumbers: (suite.pull_requests ?? [])
+      .map((pullRequest) => pullRequest.number)
+      .filter((number): number is number => number != null),
+    headSha: suite.head_sha,
+    externalId: String(suite.id),
+    appId: `suite:${suite.app?.id ?? 'unknown'}`,
+    name: suite.app?.name ?? 'Check suite',
+    status,
+    url: null,
+  };
+}
+
+function parseGithubStatus(payload: unknown): CheckEvent | null {
+  const { id, sha, state, context, target_url: url, repository } = payload as GithubPayload;
+  const status = pipelineStatus(state);
+  if (!id || !sha || !context || !status || !repository?.full_name) return null;
+  return {
+    kind: 'check',
+    repo: repository.full_name,
+    pullRequestNumbers: [],
+    headSha: sha,
+    externalId: String(id),
+    appId: 'status',
+    name: context,
+    status,
+    url: httpUrl(url ?? undefined),
+  };
+}
+
+const REVIEW_STATES: ReviewState[] = ['approved', 'changes_requested', 'commented', 'dismissed'];
+
+// GitHub writes the state in lower case in a webhook and in upper case in its API answers.
+function parseGithubReview(payload: unknown): ReviewEvent | null {
+  const { action, review, pull_request: pr, repository } = payload as GithubPayload;
+  if (!['submitted', 'edited', 'dismissed'].includes(action ?? '')) return null;
+  const value = action === 'dismissed' ? 'dismissed' : review?.state?.toLowerCase();
+  const state = REVIEW_STATES.find((item) => item === value);
+  const reviewer = review?.user?.login;
+  if (!state || !reviewer || !pr?.number || !repository?.full_name) return null;
+  return {
+    kind: 'review',
+    repo: repository.full_name,
+    pullRequestNumber: pr.number,
+    reviewer,
+    state,
+  };
+}
+
 function parseGithubBranch(payload: unknown, headers: DeliveryHeaders): BranchEvent | null {
   const value = payload as GithubPayload;
   const event = headers['x-github-event'] ?? headers['x-gitea-event'] ?? headers['x-forgejo-event'];
@@ -438,6 +527,9 @@ function parseGithubBranch(payload: unknown, headers: DeliveryHeaders): BranchEv
 function parseGithubPayload(payload: unknown, headers: DeliveryHeaders): GitEvent | null {
   const event = headers['x-github-event'] ?? headers['x-gitea-event'] ?? headers['x-forgejo-event'];
   if (event === 'check_run') return parseGithubCheck(payload);
+  if (event === 'check_suite') return parseGithubCheckSuite(payload);
+  if (event === 'status') return parseGithubStatus(payload);
+  if (event === 'pull_request_review') return parseGithubReview(payload);
   if (event === 'create' || event === 'delete') return parseGithubBranch(payload, headers);
   if (event === 'push') return parseGithubPush(payload);
   if (event === 'issues') return parseGithubIssue(payload);

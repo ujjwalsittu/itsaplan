@@ -448,6 +448,14 @@
     "closed": "Closed",
     "updated": "Updated {date}",
     "openPipeline": "Open pipeline",
+    "checksFailing": "Checks failing",
+    "changesRequested": "Changes requested",
+    "review": {
+      "approved": "Approved",
+      "changes_requested": "Changes requested",
+      "commented": "Commented",
+      "dismissed": "Review dismissed"
+    },
     "checks": "{count, plural, one {# check} other {# checks}}",
     "pipeline": {
       "pending": "Pending",

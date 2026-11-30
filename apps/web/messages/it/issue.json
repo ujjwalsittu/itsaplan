@@ -448,6 +448,14 @@
     "closed": "Chiuso",
     "updated": "Aggiornato {date}",
     "openPipeline": "Apri pipeline",
+    "checksFailing": "Controlli non superati",
+    "changesRequested": "Modifiche richieste",
+    "review": {
+      "approved": "Approvata",
+      "changes_requested": "Modifiche richieste",
+      "commented": "Commentata",
+      "dismissed": "Revisione respinta"
+    },
     "checks": "{count, plural, one {# check} other {# check}}",
     "pipeline": {
       "pending": "In sospeso",

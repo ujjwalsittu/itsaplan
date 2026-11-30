@@ -4,6 +4,7 @@ import type { DevelopmentLink } from '@/lib/api/endpoints/git';
 import { calendarSystem } from '@/utils/dates';
 import IssueDevelopmentChecks from './IssueDevelopmentChecks';
 import IssueDevelopmentCiBadge from './IssueDevelopmentCiBadge';
+import IssueDevelopmentReviewBadge from './IssueDevelopmentReviewBadge';
 import IssueDevelopmentStateBadge from './IssueDevelopmentStateBadge';
 import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
@@ -96,6 +97,7 @@ export default function IssueDevelopmentLinkCard({
         </div>
         <div className="flex shrink-0 flex-wrap justify-end gap-1.5">
           <IssueDevelopmentStateBadge link={link} />
+          {link.reviewState && <IssueDevelopmentReviewBadge state={link.reviewState} />}
           {ciStatus && <IssueDevelopmentCiBadge status={ciStatus} url={ciUrl} />}
           {canEdit && (
             <Tooltip>

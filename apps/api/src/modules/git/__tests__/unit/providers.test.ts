@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'bun:test';
+import { nextReviews } from '../../development';
 import { detectProvider } from '../../providers';
 
 describe('repository provider events', () => {
@@ -418,5 +419,94 @@ describe('repository provider events', () => {
     expect(parse('ready_for_review')).toMatchObject({ action: 'ready_for_review' });
     expect(parse('reopened')).toMatchObject({ action: 'opened' });
     expect(parse('review_request_removed')).toBeNull();
+  });
+});
+
+describe('GitHub reviews, check suites and commit statuses', () => {
+  const github = (event: string) => {
+    const headers = { 'x-github-event': event };
+    return (payload: unknown) => detectProvider(headers)!.parse(payload, headers);
+  };
+  const repository = { full_name: 'acme/site' };
+
+  it('reads a review state in either case and a dismissal', () => {
+    const parse = github('pull_request_review');
+    const payload = (action: string, state: string) => ({
+      action,
+      review: { state, user: { login: 'bo' } },
+      pull_request: { number: 7 },
+      repository,
+    });
+    expect(parse(payload('submitted', 'CHANGES_REQUESTED'))).toEqual({
+      kind: 'review',
+      repo: 'acme/site',
+      pullRequestNumber: 7,
+      reviewer: 'bo',
+      state: 'changes_requested',
+    });
+    expect(parse(payload('dismissed', 'approved'))).toMatchObject({ state: 'dismissed' });
+    expect(parse(payload('submitted', 'pending'))).toBeNull();
+  });
+
+  it('stores a check suite as one check named after its app', () => {
+    expect(
+      github('check_suite')({
+        check_suite: {
+          id: 3,
+          status: 'completed',
+          conclusion: 'timed_out',
+          head_sha: 'abc',
+          pull_requests: [{ number: 7 }],
+          app: { id: 1, name: 'CI' },
+        },
+        repository,
+      }),
+    ).toMatchObject({
+      kind: 'check',
+      pullRequestNumbers: [7],
+      appId: 'suite:1',
+      name: 'CI',
+      status: 'failed',
+    });
+  });
+
+  it('matches a commit status by its SHA and maps error to failed', () => {
+    expect(
+      github('status')({
+        id: 5,
+        sha: 'abc',
+        state: 'error',
+        context: 'ci/jenkins',
+        target_url: 'javascript:alert(1)',
+        repository,
+      }),
+    ).toEqual({
+      kind: 'check',
+      repo: 'acme/site',
+      pullRequestNumbers: [],
+      headSha: 'abc',
+      externalId: '5',
+      appId: 'status',
+      name: 'ci/jenkins',
+      status: 'failed',
+      url: null,
+    });
+  });
+});
+
+describe('review state', () => {
+  it('requests changes while any reviewer does, else approves if anyone approved', () => {
+    let reviews: Record<string, string> = {};
+    const step = (reviewer: string, state: Parameters<typeof nextReviews>[2]) => {
+      const next = nextReviews(reviews, reviewer, state);
+      reviews = next.reviews;
+      return next.reviewState;
+    };
+    expect(step('ana', 'commented')).toBe('commented');
+    expect(step('ana', 'approved')).toBe('approved');
+    expect(step('ana', 'commented')).toBe('approved');
+    expect(step('bo', 'changes_requested')).toBe('changes_requested');
+    expect(step('bo', 'dismissed')).toBe('approved');
+    expect(step('ana', 'dismissed')).toBe('dismissed');
   });
 });

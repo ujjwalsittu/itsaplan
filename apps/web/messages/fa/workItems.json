@@ -20,6 +20,8 @@
   "subtasksProgress": "زیرتسک‌ها {done}/{total}",
   "subtasksDone": "{done} از {total} زیرتسک انجام شد",
   "waitingOn": "در انتظار {who}",
+  "checksFailing": "بررسی‌ها ناموفق",
+  "changesRequested": "درخواست تغییرات",
   "wip": {
     "reached": "{column} به محدودیت {limit} تسک رسیده است.",
     "tooltip": "محدودیت کار در جریان: {max}",

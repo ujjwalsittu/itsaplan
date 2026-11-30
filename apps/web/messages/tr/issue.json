@@ -448,6 +448,14 @@
     "closed": "Kapatıldı",
     "updated": "Güncellendi: {date}",
     "openPipeline": "İşlem hattını (pipeline) aç",
+    "checksFailing": "Denetimler başarısız",
+    "changesRequested": "Değişiklik istendi",
+    "review": {
+      "approved": "Onaylandı",
+      "changes_requested": "Değişiklik istendi",
+      "commented": "Yorum yapıldı",
+      "dismissed": "İnceleme geçersiz kılındı"
+    },
     "checks": "{count, plural, one {# denetim} other {# denetim}}",
     "pipeline": {
       "pending": "Bekliyor",

@@ -95,6 +95,7 @@ import {
   removeIssueDevelopmentLink,
 } from '#modules/git/development';
 import { listDevelopmentRepositories, listManagedBranches } from '#modules/git/connections-service';
+import { attachDevelopmentFlags } from '#modules/git/flags';
 import { getLinkedRepositoryIssue } from '#modules/git/issue-sync';
 import { DevelopmentLinkResponse, DevelopmentRepositoryResponse } from '#modules/git/model';
 import {
@@ -585,9 +586,12 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
   .get(
     '/projects/:projectKey/issues/board',
     async ({ project }) => ({
-      issues: await attachBoardWaiting(
-        await attachSubtaskCounts(
-          await attachBoardLinks(await listIssues(project), project.id),
+      issues: await attachDevelopmentFlags(
+        await attachBoardWaiting(
+          await attachSubtaskCounts(
+            await attachBoardLinks(await listIssues(project), project.id),
+            project.id,
+          ),
           project.id,
         ),
         project.id,

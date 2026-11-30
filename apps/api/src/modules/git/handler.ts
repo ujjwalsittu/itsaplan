@@ -14,6 +14,7 @@ import {
   updateCheckLinks,
   updatePipelineLinks,
   updatePullRequestLinks,
+  updateReviewLinks,
   upsertBranchLinks,
   upsertCommitLinks,
   upsertPullRequestLinks,
@@ -82,13 +83,19 @@ export async function handleGitEvent(
   providerKey: GitProviderKey,
   providerLabel: string,
   event: GitEvent,
-): Promise<PullRequestOutcome | 'branch' | 'commit' | 'pipeline' | 'check' | 'issue' | 'comment'> {
+): Promise<
+  PullRequestOutcome | 'branch' | 'commit' | 'pipeline' | 'check' | 'review' | 'issue' | 'comment'
+> {
   if (event.kind === 'issue') return handleIssueEvent(project, providerKey, providerLabel, event);
   if (event.kind === 'issue_comment')
     return handleIssueComment(project, providerKey, providerLabel, event);
   if (event.kind === 'check') {
     await updateCheckLinks(project.id, providerKey, event);
     return 'check';
+  }
+  if (event.kind === 'review') {
+    await updateReviewLinks(project.id, providerKey, event);
+    return 'review';
   }
   if (event.kind === 'pipeline') {
     await updatePipelineLinks(project.id, providerKey, event);

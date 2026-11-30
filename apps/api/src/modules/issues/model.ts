@@ -340,6 +340,15 @@ export const IssueWithFieldsResponse = t.Composite([
   }),
 ]);
 
+const developmentFlagFields = {
+  checksFailing: t.Boolean({
+    description: 'An open or draft pull request of the issue has a failing check or pipeline.',
+  }),
+  changesRequested: t.Boolean({
+    description: 'A reviewer requested changes on an open or draft pull request of the issue.',
+  }),
+};
+
 // The board carries each issue's relations on the issue itself.
 export const BoardIssueResponse = t.Composite([
   IssueResponse,
@@ -349,6 +358,7 @@ export const BoardIssueResponse = t.Composite([
     // only active issues, so it cannot count them from the payload itself.
     subtaskCount: t.Number(),
     waiting: t.Nullable(t.Object({ name: t.Nullable(t.String()), text: t.String() })),
+    ...developmentFlagFields,
   }),
 ]);
 
@@ -381,6 +391,7 @@ export const IssueSearchHitResponse = t.Object({
   updatedAt: t.String(),
   statusSince: t.String(),
   completedAt: t.Nullable(t.String()),
+  ...developmentFlagFields,
 });
 
 export const CrossProjectIssueHitResponse = t.Composite([

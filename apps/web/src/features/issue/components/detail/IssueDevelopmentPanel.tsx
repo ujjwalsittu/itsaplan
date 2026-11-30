@@ -4,6 +4,7 @@ import { usePersistedOpen } from '@/hooks/usePersistedOpen';
 import IssueDevelopmentAddMenu from './IssueDevelopmentAddMenu';
 import IssueDevelopmentCopyBranchButton from './IssueDevelopmentCopyBranchButton';
 import IssueDevelopmentCreateDialog from './IssueDevelopmentCreateDialog';
+import IssueDevelopmentFlags from './IssueDevelopmentFlags';
 import IssueDevelopmentLinkCard from './IssueDevelopmentLinkCard';
 import IssueDevelopmentLinkDialog from './IssueDevelopmentLinkDialog';
 import IssueDevelopmentRepositoryIssueCard from './IssueDevelopmentRepositoryIssueCard';
@@ -43,6 +44,9 @@ export default function IssueDevelopmentPanel({
           onToggle={toggle}
         />
         <div className="flex items-center gap-0.5">
+          <div className="me-1 flex items-center gap-1">
+            <IssueDevelopmentFlags links={links} />
+          </div>
           <IssueDevelopmentCopyBranchButton identifier={identifier} issueTitle={issueTitle} />
           {canManage && (
             <IssueDevelopmentAddMenu

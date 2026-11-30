@@ -448,6 +448,14 @@
     "closed": "已關閉",
     "updated": "更新於 {date}",
     "openPipeline": "開啟管線",
+    "checksFailing": "檢查失敗",
+    "changesRequested": "要求變更",
+    "review": {
+      "approved": "已核准",
+      "changes_requested": "要求變更",
+      "commented": "已留言",
+      "dismissed": "審查已撤銷"
+    },
     "checks": "{count} 項檢查",
     "pipeline": {
       "pending": "等待中",

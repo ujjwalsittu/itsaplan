@@ -448,6 +448,14 @@
     "closed": "مغلق",
     "updated": "تم التحديث {date}",
     "openPipeline": "فتح خط الأنابيب",
+    "checksFailing": "فشل الفحوصات",
+    "changesRequested": "طُلبت تغييرات",
+    "review": {
+      "approved": "تمت الموافقة",
+      "changes_requested": "طُلبت تغييرات",
+      "commented": "تم التعليق",
+      "dismissed": "تم رفض المراجعة"
+    },
     "checks": "{count, plural, one {فحص واحد} two {فحصان} few {# فحوصات} many {# فحصًا} other {# فحص}}",
     "pipeline": {
       "pending": "قيد الانتظار",

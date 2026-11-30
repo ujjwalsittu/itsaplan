@@ -20,6 +20,8 @@
   "subtasksProgress": "Subtarefas {done}/{total}",
   "subtasksDone": "{done} de {total} subtarefas concluídas",
   "waitingOn": "Aguardando {who}",
+  "checksFailing": "Verificações falhando",
+  "changesRequested": "Alterações solicitadas",
   "wip": {
     "reached": "{column} está no limite de {limit} issues.",
     "tooltip": "Limite de trabalho em andamento: {max}",

@@ -20,6 +20,8 @@
   "subtasksProgress": "子任务 {done}/{total}",
   "subtasksDone": "已完成 {done}/{total} 个子任务",
   "waitingOn": "等待 {who}",
+  "checksFailing": "检查失败",
+  "changesRequested": "请求修改",
   "wip": {
     "reached": "「{column}」已达到 {limit} 个工作项的上限。",
     "tooltip": "在制品上限：{max}",

@@ -20,6 +20,8 @@
   "subtasksProgress": "Sotto-task {done}/{total}",
   "subtasksDone": "{done} di {total} sotto-task completati",
   "waitingOn": "In attesa di {who}",
+  "checksFailing": "Controlli non superati",
+  "changesRequested": "Modifiche richieste",
   "wip": {
     "reached": "{column} ha raggiunto il limite di {limit} issue.",
     "tooltip": "Limite in lavorazione: {max}",

@@ -448,6 +448,14 @@
     "closed": "Закрито",
     "updated": "Оновлено {date}",
     "openPipeline": "Відкрити pipeline",
+    "checksFailing": "Перевірки не пройдено",
+    "changesRequested": "Запитано зміни",
+    "review": {
+      "approved": "Схвалено",
+      "changes_requested": "Запитано зміни",
+      "commented": "Прокоментовано",
+      "dismissed": "Рев’ю відхилено"
+    },
     "checks": "{count, plural, one {# перевірка} few {# перевірки} many {# перевірок} other {# перевірки}}",
     "pipeline": {
       "pending": "Очікує",

@@ -20,6 +20,8 @@
   "subtasksProgress": "Alt işler {done}/{total}",
   "subtasksDone": "{total} alt işten {done} tanesi tamamlandı",
   "waitingOn": "{who} bekleniyor",
+  "checksFailing": "Denetimler başarısız",
+  "changesRequested": "Değişiklik istendi",
   "wip": {
     "reached": "{column} sınırı olan {limit} iş sayısına ulaştı.",
     "tooltip": "Devam eden iş (WIP) sınırı: {max}",

@@ -1,5 +1,7 @@
 import { createHmac } from 'node:crypto';
 import { describe, it, expect, beforeEach } from 'bun:test';
+import { db, issueDevelopmentCheck } from '@repo/db';
+import { eq } from 'drizzle-orm';
 import { app } from '../../../../app';
 import { authedApi, type Api, createProject } from '#tests/helpers/app';
 import { signUpTestUser } from '#tests/helpers/auth';
@@ -185,6 +187,27 @@ async function prActor(client: Api, issueId: number) {
 async function issueState(client: Api, issueId: number) {
   const res = await client.issues({ issueId }).get();
   return res.data!;
+}
+
+function reviewPayload(reviewer: string, state: string, action = 'submitted', number = 42) {
+  return {
+    action,
+    review: { state, user: { login: reviewer } },
+    pull_request: { number },
+    repository: { full_name: 'acme/site', default_branch: 'main' },
+  };
+}
+
+async function boardFlags(client: Api, issueId: number) {
+  const board = await client.projects({ projectKey: 'MKT' }).issues.board.get();
+  const card = board.data!.issues.find((item) => item.id === issueId)!;
+  return { checksFailing: card.checksFailing, changesRequested: card.changesRequested };
+}
+
+async function listFlags(client: Api, issueId: number) {
+  const list = await client.projects({ projectKey: 'MKT' }).issues.get({ query: {} });
+  const hit = list.data!.find((item) => item.id === issueId)!;
+  return { checksFailing: hit.checksFailing, changesRequested: hit.changesRequested };
 }
 
 describe('Repository webhook', () => {
@@ -1531,6 +1554,149 @@ describe('Repository webhook', () => {
       expect((await issueState(asOwner, issue.id)).development).toMatchObject([
         { kind: 'pull_request', number: 7, author: null },
       ]);
+    });
+  });
+});
+
+describe('Review and check flags', () => {
+  beforeEach(async () => {
+    await resetDb();
+  });
+
+  async function openPullRequest(draft = false) {
+    const setup = await setupProject();
+    const issue = (await createIssue(setup.asOwner, setup.columns[0].id)).data!;
+    const body = `Refs MKT-${issue.sequenceNumber}`;
+    await deliver(
+      setup.webhookId,
+      setup.secret,
+      prPayload({ action: 'opened', merged: false, draft, body }),
+    );
+    return { ...setup, issue, body };
+  }
+
+  it("keeps each reviewer's latest review and requests changes while anyone does", async () => {
+    const { asOwner, webhookId, secret, issue } = await openPullRequest();
+    const review = (payload: unknown) =>
+      deliver(webhookId, secret, payload, { event: 'pull_request_review' });
+    const state = async () => (await issueState(asOwner, issue.id)).development[0]!.reviewState;
+
+    expect(await review(reviewPayload('ana', 'commented'))).toMatchObject({
+      status: 200,
+      data: { handled: 'review' },
+    });
+    expect(await state()).toBe('commented');
+    await review(reviewPayload('ana', 'approved'));
+    expect(await state()).toBe('approved');
+    await review(reviewPayload('bo', 'changes_requested'));
+    expect(await state()).toBe('changes_requested');
+    expect(await boardFlags(asOwner, issue.id)).toEqual({
+      checksFailing: false,
+      changesRequested: true,
+    });
+    // A later comment keeps bo's change request.
+    await review(reviewPayload('bo', 'commented'));
+    expect(await state()).toBe('changes_requested');
+    await review(reviewPayload('bo', 'dismissed', 'dismissed'));
+    expect(await state()).toBe('approved');
+    expect(await listFlags(asOwner, issue.id)).toEqual({
+      checksFailing: false,
+      changesRequested: false,
+    });
+  });
+
+  it('ignores a review of a pull request that is not linked', async () => {
+    const { asOwner, webhookId, secret, issue } = await openPullRequest();
+    await deliver(webhookId, secret, reviewPayload('bo', 'changes_requested', 'submitted', 7), {
+      event: 'pull_request_review',
+    });
+    expect((await issueState(asOwner, issue.id)).development[0]!.reviewState).toBeNull();
+  });
+
+  it('flags a failing check suite on a draft pull request', async () => {
+    const { asOwner, webhookId, secret, issue } = await openPullRequest(true);
+    const suite = {
+      action: 'completed',
+      check_suite: {
+        id: 9,
+        status: 'completed',
+        conclusion: 'failure',
+        head_sha: 'head-sha-1',
+        pull_requests: [{ number: 42 }],
+        app: { id: 15368, name: 'GitHub Actions' },
+      },
+      repository: { full_name: 'acme/site', default_branch: 'main' },
+    };
+    await deliver(webhookId, secret, suite, { event: 'check_suite' });
+
+    expect((await issueState(asOwner, issue.id)).development[0]).toMatchObject({
+      checkStatus: 'failed',
+      checks: [{ name: 'GitHub Actions', status: 'failed' }],
+    });
+    expect(await boardFlags(asOwner, issue.id)).toEqual({
+      checksFailing: true,
+      changesRequested: false,
+    });
+    expect((await listFlags(asOwner, issue.id)).checksFailing).toBe(true);
+  });
+
+  it('flags a failing commit status and resets the checks when the head SHA changes', async () => {
+    const { asOwner, webhookId, secret, issue, body } = await openPullRequest();
+    const status = (state: string, sha = 'head-sha-1') => ({
+      id: 77,
+      sha,
+      state,
+      context: 'ci/jenkins',
+      target_url: 'https://ci.example/job/1',
+      repository: { full_name: 'acme/site', default_branch: 'main' },
+    });
+    await deliver(webhookId, secret, status('error'), { event: 'status' });
+    expect((await issueState(asOwner, issue.id)).development[0]).toMatchObject({
+      checkStatus: 'failed',
+      checks: [{ name: 'ci/jenkins', status: 'failed', url: 'https://ci.example/job/1' }],
+    });
+    expect((await listFlags(asOwner, issue.id)).checksFailing).toBe(true);
+
+    await deliver(
+      webhookId,
+      secret,
+      prPayload({ action: 'synchronize', merged: false, body, headSha: 'head-sha-2' }),
+    );
+    expect((await boardFlags(asOwner, issue.id)).checksFailing).toBe(false);
+    const [link] = (await issueState(asOwner, issue.id)).development;
+    // The stale check rows are deleted, not only hidden.
+    const stored = await db
+      .select({ id: issueDevelopmentCheck.id })
+      .from(issueDevelopmentCheck)
+      .where(eq(issueDevelopmentCheck.developmentLinkId, link!.id));
+    expect(stored).toEqual([]);
+
+    await deliver(webhookId, secret, status('success', 'head-sha-2'), { event: 'status' });
+    expect((await issueState(asOwner, issue.id)).development[0]).toMatchObject({
+      checkStatus: 'success',
+    });
+  });
+
+  it('drops the flags once the pull request is closed', async () => {
+    const { asOwner, webhookId, secret, issue, body } = await openPullRequest();
+    await deliver(webhookId, secret, reviewPayload('bo', 'changes_requested'), {
+      event: 'pull_request_review',
+    });
+    await deliver(
+      webhookId,
+      secret,
+      checkPayload({ id: 1, name: 'Build', conclusion: 'failure' }),
+      { event: 'check_run' },
+    );
+    expect(await boardFlags(asOwner, issue.id)).toEqual({
+      checksFailing: true,
+      changesRequested: true,
+    });
+
+    await deliver(webhookId, secret, prPayload({ action: 'closed', merged: false, body }));
+    expect(await boardFlags(asOwner, issue.id)).toEqual({
+      checksFailing: false,
+      changesRequested: false,
     });
   });
 });

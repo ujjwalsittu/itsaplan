@@ -448,6 +448,14 @@
     "closed": "بسته",
     "updated": "به‌روزرسانی {date}",
     "openPipeline": "باز کردن پایپ‌لاین",
+    "checksFailing": "بررسی‌ها ناموفق",
+    "changesRequested": "درخواست تغییرات",
+    "review": {
+      "approved": "تأیید شد",
+      "changes_requested": "درخواست تغییرات",
+      "commented": "نظر داده شد",
+      "dismissed": "بازبینی رد شد"
+    },
     "checks": "{count, plural, one {# بررسی} other {# بررسی}}",
     "pipeline": {
       "pending": "در انتظار",

@@ -448,6 +448,14 @@
     "closed": "종료됨",
     "updated": "{date}에 업데이트",
     "openPipeline": "파이프라인 열기",
+    "checksFailing": "검사 실패",
+    "changesRequested": "변경 요청됨",
+    "review": {
+      "approved": "승인됨",
+      "changes_requested": "변경 요청됨",
+      "commented": "댓글 남김",
+      "dismissed": "리뷰 해제됨"
+    },
     "checks": "{count, plural, one {검사 #개} other {검사 #개}}",
     "pipeline": {
       "pending": "대기 중",

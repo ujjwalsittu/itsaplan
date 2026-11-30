@@ -1,5 +1,5 @@
 import { db, issue, issueDevelopmentCheck, issueDevelopmentLink } from '@repo/db';
-import { and, desc, eq, inArray, isNull, or, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNull, ne, or, sql } from 'drizzle-orm';
 import { HttpError, iso } from '#shared/lib';
 import {
   createManagedPullRequest,
@@ -21,6 +21,8 @@ import type {
   PullRequestEvent,
   PullRequestState,
   PushedCommit,
+  ReviewEvent,
+  ReviewState,
 } from './providers';
 
 export interface DevelopmentCheck {
@@ -49,6 +51,7 @@ export interface DevelopmentLink {
   pipelineUrl: string | null;
   checkStatus: PipelineStatus | null;
   checks: DevelopmentCheck[];
+  reviewState: ReviewState | null;
   updatedAt: string;
 }
 
@@ -102,7 +105,7 @@ export async function listIssueDevelopmentLinks(issueId: number): Promise<Develo
         )
         .orderBy(issueDevelopmentCheck.name, desc(issueDevelopmentCheck.updatedAt))
     : [];
-  return links.map((link) => {
+  return links.map(({ reviews: _reviews, ...link }) => {
     const checks = rows
       .filter((row) => row.developmentLinkId === link.id && row.headSha === link.headSha)
       .map((row) => ({
@@ -120,6 +123,7 @@ export async function listIssueDevelopmentLinks(issueId: number): Promise<Develo
       pipelineStatus: link.pipelineStatus as PipelineStatus | null,
       checkStatus: aggregateChecks(checks),
       checks,
+      reviewState: link.reviewState as ReviewState | null,
       updatedAt: iso(link.updatedAt),
     };
   });
@@ -262,7 +266,7 @@ export async function updatePullRequestLinks(
   provider: GitProviderKey,
   event: PullRequestEvent,
 ): Promise<void> {
-  await db
+  const links = await db
     .update(issueDevelopmentLink)
     .set(pullRequestUpdateValues(event, new Date()))
     .where(
@@ -272,7 +276,66 @@ export async function updatePullRequestLinks(
         eq(issueDevelopmentLink.externalKey, `pull_request:${event.number}`),
         projectIssue(projectId),
       ),
-    );
+    )
+    .returning({ id: issueDevelopmentLink.id });
+  // A push to the pull request starts its checks over.
+  if (links.length === 0 || !event.headSha || event.action === 'merged') return;
+  await db.delete(issueDevelopmentCheck).where(
+    and(
+      inArray(
+        issueDevelopmentCheck.developmentLinkId,
+        links.map((link) => link.id),
+      ),
+      ne(issueDevelopmentCheck.headSha, event.headSha),
+    ),
+  );
+}
+
+const REVIEW_ORDER: ReviewState[] = ['changes_requested', 'approved', 'commented', 'dismissed'];
+
+// Each reviewer counts with their latest review. A comment keeps a reviewer's earlier
+// approval or change request, as on GitHub; a dismissal replaces it. The pull request is
+// 'changes_requested' while any reviewer requests changes, else 'approved' if any approved.
+export function nextReviews(
+  reviews: Record<string, string>,
+  reviewer: string,
+  state: ReviewState,
+): { reviews: Record<string, string>; reviewState: ReviewState | null } {
+  const previous = reviews[reviewer];
+  const kept =
+    state === 'commented' && (previous === 'approved' || previous === 'changes_requested');
+  const next = kept ? reviews : { ...reviews, [reviewer]: state };
+  const states = Object.values(next);
+  return { reviews: next, reviewState: REVIEW_ORDER.find((item) => states.includes(item)) ?? null };
+}
+
+export async function updateReviewLinks(
+  projectId: number,
+  provider: GitProviderKey,
+  event: ReviewEvent,
+): Promise<void> {
+  // The row lock keeps two reviews delivered at once from dropping one of them.
+  await db.transaction(async (tx) => {
+    const links = await tx
+      .select({ id: issueDevelopmentLink.id, reviews: issueDevelopmentLink.reviews })
+      .from(issueDevelopmentLink)
+      .where(
+        and(
+          eq(issueDevelopmentLink.provider, provider),
+          eq(issueDevelopmentLink.repository, event.repo),
+          eq(issueDevelopmentLink.externalKey, `pull_request:${event.pullRequestNumber}`),
+          projectIssue(projectId),
+        ),
+      )
+      .orderBy(issueDevelopmentLink.id)
+      .for('update');
+    for (const link of links) {
+      await tx
+        .update(issueDevelopmentLink)
+        .set({ ...nextReviews(link.reviews, event.reviewer, event.state), updatedAt: new Date() })
+        .where(eq(issueDevelopmentLink.id, link.id));
+    }
+  });
 }
 
 export async function upsertPullRequestLinks(

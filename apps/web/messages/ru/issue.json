@@ -448,6 +448,14 @@
     "closed": "Закрыт",
     "updated": "Обновлено {date}",
     "openPipeline": "Открыть pipeline",
+    "checksFailing": "Проверки не пройдены",
+    "changesRequested": "Запрошены изменения",
+    "review": {
+      "approved": "Одобрено",
+      "changes_requested": "Запрошены изменения",
+      "commented": "Прокомментировано",
+      "dismissed": "Ревью отклонено"
+    },
     "checks": "{count, plural, one {# проверка} few {# проверки} many {# проверок} other {# проверки}}",
     "pipeline": {
       "pending": "Ожидает",
