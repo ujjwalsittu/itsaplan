@@ -20,8 +20,16 @@ import {
   upsertPullRequestLinks,
 } from './development';
 import type { GitEvent, GitProviderKey, PullRequestEvent, PushEvent } from './providers';
-import { columnOrder, columnStateTypes, firstColumnId, type GitSettings } from './service';
-import { postPullRequestLinkback } from './connections-service';
+import {
+  columnOrder,
+  columnStateTypes,
+  firstColumnId,
+  getOrCreateGitSettings,
+  gitIntegrationEnabled,
+  type GitSettings,
+} from './service';
+import { listManagedOpenPullRequests, postPullRequestLinkback } from './connections-service';
+import { HttpError } from '#shared/lib';
 import { issueWebPath } from '#modules/teams/ref';
 import type { ProjectRow } from '#modules/projects/service';
 import { handleIssueComment, handleIssueEvent } from './issue-sync';
@@ -175,6 +183,37 @@ export async function handleGitEvent(
     }
   }
   return handlePullRequestEvent(project, settings, providerLabel, event, refs);
+}
+
+// Pages of 50: at most 300 pull requests.
+const BACKFILL_MAX_PAGES = 6;
+
+// Links the repository's open pull requests, at most 300, to the issues they name, the
+// way a webhook delivery links them. Moves no issue and posts no linkback comment: the
+// pull requests did not change, so no automation step happened.
+export async function backfillPullRequestLinks(
+  project: { id: number; key: string },
+  repositoryId: number,
+): Promise<{ pullRequests: number; linked: number }> {
+  if (!(await gitIntegrationEnabled(project.id)))
+    throw new HttpError(400, 'The repository integration is off');
+  const settings = await getOrCreateGitSettings(project.id);
+  const { provider, events } = await listManagedOpenPullRequests(
+    project.id,
+    repositoryId,
+    BACKFILL_MAX_PAGES,
+  );
+  let linked = 0;
+  for (const event of events) {
+    const issueIds = (await resolveIssues(project, pullRequestRefs(event, settings).linked)).map(
+      (item) => item.id,
+    );
+    if (issueIds.length === 0) continue;
+    await promoteBranchLinksToPullRequest(issueIds, provider, event);
+    await upsertPullRequestLinks(issueIds, provider, event);
+    linked++;
+  }
+  return { pullRequests: events.length, linked };
 }
 
 interface PullRequestRefs {

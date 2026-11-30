@@ -76,6 +76,8 @@ function fakeGitea() {
       if (path === '/repos/acme/site/hooks' && req.method === 'POST') {
         return Response.json({ id: 5, config: { url: 'x' } }, { status: 201 });
       }
+      if (path === '/repos/acme/site/hooks/5')
+        return Response.json({ id: 5, config: { url: 'x' } });
       if (path.startsWith('/repos/acme/site/')) return Response.json([]);
       return Response.json({ message: 'Not Found' }, { status: 404 });
     },
@@ -125,6 +127,7 @@ const NEW_TOOLS = [
   'update_git_repository',
   'get_git_repository_mapping',
   'import_git_repository_issues',
+  'backfill_git_repository_pull_requests',
   'create_team_invite',
   'list_team_invites',
   'list_team_invite_candidates',
@@ -348,6 +351,10 @@ describe('MCP import, template, Git, invite and notification settings tools', ()
         status: 200,
         data: { created: 0 },
       });
+      expect(await call(key, 'backfill_git_repository_pull_requests', repo)).toMatchObject({
+        status: 200,
+        data: { pullRequests: 0, linked: 0 },
+      });
       const webSecret = (await api.projects({ projectKey: 'MKT' }).settings.git.get()).data!.secret;
       expect(webSecret.length).toBeGreaterThan(0);
 
@@ -469,6 +476,7 @@ describe('MCP import, template, Git, invite and notification settings tools', ()
       ['cancel_import_job', { id: job.data.id }],
       ['export_project', { projectKey: 'MKT' }],
       ['get_project_git_settings', { projectKey: 'MKT' }],
+      ['backfill_git_repository_pull_requests', { projectKey: 'MKT', repositoryId: 1 }],
       ['get_project_notification_preferences', { projectKey: 'MKT' }],
       ['preview_project_template', { workspaceId, projectId }],
       ['send_team_invite_email', { teamId, inviteId: projectInvite.data!.id }],

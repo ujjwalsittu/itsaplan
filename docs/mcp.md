@@ -398,6 +398,7 @@ tools above.
 | `disconnect_git_repository` | `DELETE /projects/:projectKey/settings/git/connections/:connectionId/repositories/:repositoryId` |
 | `update_git_repository` | `PATCH /projects/:projectKey/settings/git/repositories/:repositoryId` |
 | `import_git_repository_issues` | `POST /projects/:projectKey/settings/git/repositories/:repositoryId/issues/import` |
+| `backfill_git_repository_pull_requests` | `POST /projects/:projectKey/settings/git/repositories/:repositoryId/pull-requests/backfill` |
 | `get_git_repository_mapping` | `GET /projects/:projectKey/settings/git/repositories/:repositoryId/mapping` |
 | `list_git_connections` | `GET /teams/:teamId/settings/git/connections` |
 | `create_git_connection` | `POST /teams/:teamId/settings/git/connections` |

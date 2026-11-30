@@ -7,6 +7,7 @@ import { noContent } from '#shared/http';
 import { accessErrors, commonErrors, errors } from '#shared/responses';
 import {
   AvailableGitRepositoryPageResponse,
+  BackfillPullRequestsResponse,
   DevelopmentRepositoryResponse,
   GitProviderConnectionListResponse,
   GitManagedRepositoryResponse,
@@ -40,6 +41,7 @@ import {
   updateManagedRepository,
 } from './connections-service';
 import { importRepositoryIssues } from './issue-sync';
+import { backfillPullRequestLinks } from './handler';
 
 // The webhook secret is shown in the web app only: an MCP call reads the settings without it.
 function forCaller<T extends { secret: string }>(settings: T, request: Request): T {
@@ -221,8 +223,18 @@ export const gitSettingsRoutes = new Elysia({
   )
   .post(
     '/projects/:projectKey/settings/git/connections/:connectionId/repositories',
-    ({ project, params, body }) =>
-      connectRepositories(project.id, params.connectionId, body.externalIds),
+    async ({ project, params, body }) => {
+      const { connection, connectedIds } = await connectRepositories(
+        project.id,
+        params.connectionId,
+        body.externalIds,
+      );
+      for (const repositoryId of connectedIds) {
+        // The repository is connected either way; "Link existing pull requests" retries.
+        await backfillPullRequestLinks(project, repositoryId).catch(() => null);
+      }
+      return connection;
+    },
     {
       permission: ['repositories', 'edit'],
       params: gitProviderConnectionParams,
@@ -232,7 +244,8 @@ export const gitSettingsRoutes = new Elysia({
         summary: 'Connect repositories and install their webhooks',
         description:
           'Add the selected repositories to the project and create or reconcile provider ' +
-          'webhooks for pull request and CI events.',
+          'webhooks for pull request and CI events. While the integration is on, each new ' +
+          'repository also links its open pull requests that name an issue.',
         ...mcpTool('connect_git_repositories', { openWorldHint: true }),
       },
     },
@@ -305,6 +318,22 @@ export const gitSettingsRoutes = new Elysia({
           'Create an issue for each open repository issue on the page that has none yet. ' +
           'Call again with nextPage until it is null.',
         ...mcpTool('import_git_repository_issues', { openWorldHint: true }),
+      },
+    },
+  )
+  .post(
+    '/projects/:projectKey/settings/git/repositories/:repositoryId/pull-requests/backfill',
+    ({ project, params }) => backfillPullRequestLinks(project, params.repositoryId),
+    {
+      permission: ['repositories', 'edit'],
+      params: managedRepositoryParams,
+      response: { 200: BackfillPullRequestsResponse, ...commonErrors, ...errors(502) },
+      detail: {
+        summary: "Link a connected repository's open pull requests",
+        description:
+          'Read up to 300 open pull requests of the repository and link each one to the ' +
+          'issues its title, body or branch names. Moves no issue. Safe to repeat.',
+        ...mcpTool('backfill_git_repository_pull_requests', { openWorldHint: true }),
       },
     },
   );

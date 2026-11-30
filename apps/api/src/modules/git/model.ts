@@ -168,6 +168,11 @@ export const ImportRepositoryIssuesResponse = t.Object({
   nextPage: t.Nullable(t.Number()),
 });
 
+export const BackfillPullRequestsResponse = t.Object({
+  pullRequests: t.Number({ description: 'Open pull requests read, at most 300.' }),
+  linked: t.Number({ description: 'Pull requests that name at least one issue and are linked.' }),
+});
+
 export const LinkedRepositoryIssueResponse = t.Object({
   provider: GitProvider,
   repository: t.String(),

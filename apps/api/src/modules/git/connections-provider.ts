@@ -594,12 +594,12 @@ function pageSizeParam(provider: DevelopmentProvider): 'limit' | 'per_page' {
   return provider === 'gitea' || provider === 'forgejo' ? 'limit' : 'per_page';
 }
 
-export async function listProviderPullRequests(
+async function fetchPullRequestPage(
   input: ProviderConnectionInput,
   repository: ProviderRepository,
   state: 'open' | 'all',
   page: number,
-): Promise<ProviderPullRequestPage> {
+): Promise<{ rows: unknown[]; nextPage: number | null }> {
   ensureDevelopmentProvider(input.provider);
   const perPage = 50;
   const params = new URLSearchParams({
@@ -627,11 +627,40 @@ export async function listProviderPullRequests(
   const body: unknown = await response.json();
   if (!Array.isArray(body))
     throw new HttpError(502, `${input.provider} returned an invalid pull request list`);
-  const normalize = input.provider === 'gitlab' ? gitlabPullRequest : githubPullRequest;
-  const pullRequests = body
-    .map(normalize)
+  return { rows: body, nextPage: nextPageNumber(response, page, body.length, perPage) };
+}
+
+const normalizePullRequest = (provider: GitProvider) =>
+  provider === 'gitlab' ? gitlabPullRequest : githubPullRequest;
+
+export async function listProviderPullRequests(
+  input: ProviderConnectionInput,
+  repository: ProviderRepository,
+  state: 'open' | 'all',
+  page: number,
+): Promise<ProviderPullRequestPage> {
+  const { rows, nextPage } = await fetchPullRequestPage(input, repository, state, page);
+  const pullRequests = rows
+    .map(normalizePullRequest(input.provider))
     .filter((pullRequest): pullRequest is ProviderPullRequest => pullRequest !== null);
-  return { pullRequests, nextPage: nextPageNumber(response, page, body.length, perPage) };
+  return { pullRequests, nextPage };
+}
+
+// One page of open pull requests with their bodies, in the form a webhook delivers them.
+export async function listProviderOpenPullRequestEvents(
+  input: ProviderConnectionInput,
+  repository: ProviderRepository,
+  page: number,
+): Promise<{ events: PullRequestEvent[]; nextPage: number | null }> {
+  const { rows, nextPage } = await fetchPullRequestPage(input, repository, 'open', page);
+  const events = rows.flatMap((value) => {
+    const row = record(value);
+    const pullRequest = row ? normalizePullRequest(input.provider)(row) : null;
+    return row && pullRequest
+      ? [pullRequestEvent(input.provider, repository, row, pullRequest)]
+      : [];
+  });
+  return { events, nextPage };
 }
 
 export async function getProviderPullRequest(

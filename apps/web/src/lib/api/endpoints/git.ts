@@ -288,6 +288,17 @@ export const importGitRepositoryIssues = (projectKey: string, repositoryId: numb
     { method: 'POST', body: JSON.stringify({ page }) },
   );
 
+export interface PullRequestBackfill {
+  pullRequests: number;
+  linked: number;
+}
+
+export const backfillGitRepositoryPullRequests = (projectKey: string, repositoryId: number) =>
+  request<PullRequestBackfill>(
+    `/projects/${projectKey}/settings/git/repositories/${repositoryId}/pull-requests/backfill`,
+    { method: 'POST' },
+  );
+
 export const listIssueDevelopmentRepositories = (issueId: number) =>
   request<DevelopmentRepository[]>(`/issues/${issueId}/development/repositories`);
 

@@ -17,6 +17,7 @@ import GitColumnSelect from './GitColumnSelect';
 import GitIssueImport from './GitIssueImport';
 import GitIssueSyncModeSelect from './GitIssueSyncModeSelect';
 import GitLabelMappingList from './GitLabelMappingList';
+import GitPullRequestBackfill from './GitPullRequestBackfill';
 
 // The issue sync of one connected repository. Every control writes immediately.
 export default function GitRepositorySettingsDialog({
@@ -60,6 +61,7 @@ export default function GitRepositorySettingsDialog({
               />
             }
           />
+          <GitPullRequestBackfill projectKey={projectKey} repositoryId={repository.id} />
           {syncing && (
             <>
               <SettingsRow

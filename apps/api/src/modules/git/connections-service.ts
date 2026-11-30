@@ -21,6 +21,7 @@ import {
   installProviderWebhook,
   listProviderBranches,
   listProviderLabels,
+  listProviderOpenPullRequestEvents,
   listProviderPullRequests,
   listProviderRepositories,
   type ProviderLabel,
@@ -34,6 +35,7 @@ import {
   type ProviderPullRequestPage,
   type ProviderRepository,
 } from './connections-provider';
+import type { PullRequestEvent } from './providers';
 import { assertProjectColumn, getOrCreateGitSettings, type GitSettings } from './service';
 import { assertIssueLabels, assertIssueType } from '#modules/issues/service';
 
@@ -220,6 +222,23 @@ export async function listManagedPullRequests(
     listProviderPullRequests(managed.input, managed.repository, state, page),
   ]);
   return { provider, repository: managed.repository.fullName, page: pullRequests };
+}
+
+// The repository's open pull requests, newest update first, up to maxPages pages of 50.
+export async function listManagedOpenPullRequests(
+  projectId: number,
+  repositoryId: number,
+  maxPages: number,
+): Promise<{ provider: DevelopmentProvider; events: PullRequestEvent[] }> {
+  const managed = await managedDevelopmentRepository(projectId, repositoryId);
+  const provider = await resolveLinkProvider(managed.input);
+  const events: PullRequestEvent[] = [];
+  for (let page: number | null = 1; page !== null && page <= maxPages;) {
+    const result = await listProviderOpenPullRequestEvents(managed.input, managed.repository, page);
+    events.push(...result.events);
+    page = result.nextPage;
+  }
+  return { provider, events };
 }
 
 export async function getManagedPullRequest(
@@ -488,7 +507,7 @@ export async function connectRepositories(
   projectId: number,
   connectionId: number,
   externalIds: string[],
-): Promise<GitProviderConnectionDto> {
+): Promise<{ connection: GitProviderConnectionDto; connectedIds: number[] }> {
   const ids = [...new Set(externalIds.map((id) => id.trim()).filter(Boolean))];
   if (ids.length === 0) throw new HttpError(400, 'Select at least one repository');
   if (ids.length > 50) throw new HttpError(400, 'Select at most 50 repositories');
@@ -505,6 +524,7 @@ export async function connectRepositories(
     );
   const existingIds = new Set(existing.map((repo) => repo.externalId));
   const settings = await getOrCreateGitSettings(projectId);
+  const connectedIds: number[] = [];
   for (const externalId of ids) {
     if (existingIds.has(externalId)) continue;
     const repository = await getProviderRepository(providerInput(connection), externalId);
@@ -516,16 +536,20 @@ export async function connectRepositories(
       null,
       false,
     );
-    await db.insert(gitManagedRepository).values({
-      projectId,
-      connectionId,
-      externalId: repository.externalId,
-      fullName: repository.fullName,
-      webUrl: repository.webUrl,
-      webhookExternalId,
-    });
+    const [inserted] = await db
+      .insert(gitManagedRepository)
+      .values({
+        projectId,
+        connectionId,
+        externalId: repository.externalId,
+        fullName: repository.fullName,
+        webUrl: repository.webUrl,
+        webhookExternalId,
+      })
+      .returning({ id: gitManagedRepository.id });
+    connectedIds.push(inserted!.id);
   }
-  return connectionDto(projectId, connectionId);
+  return { connection: await connectionDto(projectId, connectionId), connectedIds };
 }
 
 async function connectionDto(projectId: number, connectionId: number) {

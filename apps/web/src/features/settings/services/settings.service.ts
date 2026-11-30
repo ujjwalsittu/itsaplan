@@ -39,6 +39,7 @@ import {
   disconnectGitRepository,
   getGitRepositoryMapping,
   importGitRepositoryIssues,
+  backfillGitRepositoryPullRequests,
   updateGitRepository,
   type RepositoryMapping,
 } from '@/lib/api/endpoints/git';
@@ -473,6 +474,12 @@ export function useGitRepositoryMappingQuery(projectKey: string, repositoryId: n
   return useQuery({
     queryKey: qk.gitRepositoryMapping(projectKey, repositoryId),
     queryFn: () => getGitRepositoryMapping(projectKey, repositoryId),
+  });
+}
+
+export function useBackfillGitRepositoryPullRequests(projectKey: string, repositoryId: number) {
+  return useMutation({
+    mutationFn: () => backfillGitRepositoryPullRequests(projectKey, repositoryId),
   });
 }
 
