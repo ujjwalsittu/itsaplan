@@ -1,5 +1,6 @@
 import {
   GitBranch,
+  GitCommitHorizontal,
   GitMerge,
   GitPullRequest,
   GitPullRequestArrow,
@@ -21,6 +22,16 @@ export default function IssueDevelopmentStateBadge({ link }: { link: Development
       >
         <GitBranch />
         {t('branch')}
+      </Badge>
+    );
+  if (link.kind === 'commit')
+    return (
+      <Badge
+        variant="outline"
+        className={`${issueDevelopmentBadgeClassName} border-border/70 bg-muted/30 text-foreground/80`}
+      >
+        <GitCommitHorizontal />
+        {t('commit')}
       </Badge>
     );
   if (link.draft)

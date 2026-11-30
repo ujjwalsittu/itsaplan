@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { DevelopmentLink, LinkedRepositoryIssue } from '@/lib/api/endpoints/git';
 import { usePersistedOpen } from '@/hooks/usePersistedOpen';
 import IssueDevelopmentAddMenu from './IssueDevelopmentAddMenu';
+import IssueDevelopmentCopyBranchButton from './IssueDevelopmentCopyBranchButton';
 import IssueDevelopmentCreateDialog from './IssueDevelopmentCreateDialog';
 import IssueDevelopmentLinkCard from './IssueDevelopmentLinkCard';
 import IssueDevelopmentLinkDialog from './IssueDevelopmentLinkDialog';
@@ -41,12 +42,15 @@ export default function IssueDevelopmentPanel({
           open={open}
           onToggle={toggle}
         />
-        {canManage && (
-          <IssueDevelopmentAddMenu
-            onLink={() => setLinkOpen(true)}
-            onCreate={() => setCreateOpen(true)}
-          />
-        )}
+        <div className="flex items-center gap-0.5">
+          <IssueDevelopmentCopyBranchButton identifier={identifier} issueTitle={issueTitle} />
+          {canManage && (
+            <IssueDevelopmentAddMenu
+              onLink={() => setLinkOpen(true)}
+              onCreate={() => setCreateOpen(true)}
+            />
+          )}
+        </div>
       </div>
       {open && (
         <div className="space-y-2">

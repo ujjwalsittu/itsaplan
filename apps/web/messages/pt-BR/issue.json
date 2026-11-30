@@ -401,6 +401,8 @@
     "title": "Desenvolvimento",
     "unlink": "Desvincular item de desenvolvimento",
     "branch": "Branch",
+    "commit": "Commit",
+    "byAuthor": "por {author}",
     "add": "Adicionar",
     "empty": "Vincule um pull request existente ou crie um a partir de uma branch",
     "linkExisting": "Vincular existente",

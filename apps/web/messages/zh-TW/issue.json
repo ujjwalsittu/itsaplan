@@ -401,6 +401,8 @@
     "title": "開發",
     "unlink": "取消關聯開發項",
     "branch": "分支",
+    "commit": "提交",
+    "byAuthor": "作者 {author}",
     "add": "新增",
     "empty": "關聯現有 Pull Request，或從分支建立一個",
     "linkExisting": "關聯現有請求",

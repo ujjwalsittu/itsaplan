@@ -401,6 +401,8 @@
     "title": "Geliştirme",
     "unlink": "Geliştirme bağlantısını kaldır",
     "branch": "Dal (Branch)",
+    "commit": "Commit",
+    "byAuthor": "{author} tarafından",
     "add": "Ekle",
     "empty": "Mevcut bir pull request'i bağlayın veya bir daldan yeni oluşturun",
     "linkExisting": "Mevcut olanı bağla",

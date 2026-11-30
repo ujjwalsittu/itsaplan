@@ -401,6 +401,8 @@
     "title": "개발",
     "unlink": "개발 항목 연결 해제",
     "branch": "브랜치",
+    "commit": "커밋",
+    "byAuthor": "작성자 {author}",
     "add": "추가",
     "empty": "기존 Pull Request를 연결하거나 브랜치에서 새로 생성하세요.",
     "linkExisting": "기존 항목 연결",

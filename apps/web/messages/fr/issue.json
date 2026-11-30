@@ -401,6 +401,8 @@
     "title": "Développement",
     "unlink": "Délier l'élément de développement",
     "branch": "Branche",
+    "commit": "Commit",
+    "byAuthor": "par {author}",
     "add": "Ajouter",
     "empty": "Lier une pull request existante ou en créer une depuis une branche",
     "linkExisting": "Lier une pull request",

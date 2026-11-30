@@ -401,6 +401,8 @@
     "title": "Desarrollo",
     "unlink": "Desenlazar un elemento de desarrollo",
     "branch": "Rama",
+    "commit": "Commit",
+    "byAuthor": "por {author}",
     "add": "Añadir",
     "empty": "Enlaza un pull request existente o crea una desde una rama",
     "linkExisting": "Enlazar una existente",

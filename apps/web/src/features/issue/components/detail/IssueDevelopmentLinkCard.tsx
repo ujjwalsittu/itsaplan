@@ -1,4 +1,4 @@
-import { ExternalLink, GitBranch, GitPullRequest, Unlink } from 'lucide-react';
+import { ExternalLink, GitBranch, GitCommitHorizontal, GitPullRequest, Unlink } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
 import type { DevelopmentLink } from '@/lib/api/endpoints/git';
 import { calendarSystem } from '@/utils/dates';
@@ -8,6 +8,12 @@ import IssueDevelopmentStateBadge from './IssueDevelopmentStateBadge';
 import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useRemoveIssueDevelopmentLink } from '@/services/issues.service';
+
+const KIND_ICON = {
+  pull_request: GitPullRequest,
+  branch: GitBranch,
+  commit: GitCommitHorizontal,
+};
 
 const PROVIDER_LABEL: Record<DevelopmentLink['provider'], string> = {
   github: 'GitHub',
@@ -31,17 +37,14 @@ export default function IssueDevelopmentLinkCard({
   const removeLink = useRemoveIssueDevelopmentLink(issueId);
   const ciStatus = link.checkStatus ?? link.pipelineStatus;
   const ciUrl = link.checkStatus ? null : link.pipelineUrl;
+  const KindIcon = KIND_ICON[link.kind];
 
   return (
     <div className="rounded-md border px-3 py-2.5">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            {link.kind === 'branch' ? (
-              <GitBranch className="size-3.5" />
-            ) : (
-              <GitPullRequest className="size-3.5" />
-            )}
+            <KindIcon className="size-3.5" />
             <span>{PROVIDER_LABEL[link.provider]}</span>
             <span>·</span>
             <span className="truncate">
@@ -69,6 +72,16 @@ export default function IssueDevelopmentLinkCard({
           {link.kind === 'pull_request' && (link.sourceBranch || link.targetBranch) && (
             <p className="mt-1 truncate font-mono text-[11px] text-muted-foreground" dir="ltr">
               {link.sourceBranch ?? '?'} → {link.targetBranch}
+            </p>
+          )}
+          {link.kind === 'commit' && link.headSha && (
+            <p className="mt-1 truncate font-mono text-[11px] text-muted-foreground" dir="ltr">
+              {link.headSha.slice(0, 7)} · {link.sourceBranch}
+            </p>
+          )}
+          {link.author && (
+            <p className="mt-1 truncate text-[11px] text-muted-foreground">
+              {t('byAuthor', { author: link.author })}
             </p>
           )}
           <time dateTime={link.updatedAt} className="mt-1 block text-[11px] text-muted-foreground">

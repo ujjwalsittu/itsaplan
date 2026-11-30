@@ -401,6 +401,8 @@
     "title": "开发",
     "unlink": "取消关联开发项",
     "branch": "分支",
+    "commit": "提交",
+    "byAuthor": "作者 {author}",
     "add": "添加",
     "empty": "关联现有拉取请求，或从分支创建一个",
     "linkExisting": "关联现有请求",

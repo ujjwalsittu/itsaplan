@@ -401,6 +401,8 @@
     "title": "Pengembangan",
     "unlink": "Putuskan tautan item pengembangan",
     "branch": "Branch",
+    "commit": "Commit",
+    "byAuthor": "oleh {author}",
     "add": "Tambah",
     "empty": "Tautkan pull request yang ada atau buat pull request dari branch",
     "linkExisting": "Tautkan yang ada",

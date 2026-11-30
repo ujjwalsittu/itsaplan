@@ -36,4 +36,11 @@ describe('buildIssueBranchName', () => {
       'a/eng-9',
     );
   });
+
+  it('leaves out the user prefix when there is no user', async () => {
+    assert.equal(
+      await buildIssueBranchName({ identifier: 'ENG-64', title: 'Login page' }),
+      'eng-64-login-page',
+    );
+  });
 });

@@ -401,6 +401,8 @@
     "title": "Sviluppo",
     "unlink": "Scollega elemento di sviluppo",
     "branch": "Branch",
+    "commit": "Commit",
+    "byAuthor": "di {author}",
     "add": "Aggiungi",
     "empty": "Collega un pull request esistente o creane uno da un branch",
     "linkExisting": "Collega esistente",

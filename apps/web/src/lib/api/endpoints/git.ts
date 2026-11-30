@@ -118,7 +118,7 @@ export interface DevelopmentLink {
   id: number;
   provider: GitProvider;
   repository: string;
-  kind: 'pull_request' | 'branch';
+  kind: 'pull_request' | 'branch' | 'commit';
   number: number | null;
   title: string;
   url: string | null;
@@ -127,6 +127,7 @@ export interface DevelopmentLink {
   sourceBranch: string | null;
   targetBranch: string;
   headSha: string | null;
+  author: string | null;
   pipelineStatus: PipelineStatus | null;
   pipelineUrl: string | null;
   checkStatus: PipelineStatus | null;
