@@ -502,6 +502,8 @@ function pullRequestEvent(
     headSha: pullRequest.headSha,
     defaultBranch: repository.defaultBranch ?? null,
     draft: pullRequest.draft,
+    author:
+      provider === 'gitlab' ? text(record(row.author)?.username) : text(record(row.user)?.login),
   };
 }
 
@@ -855,7 +857,7 @@ function providerWebhookApi(
     body: (create) => ({
       ...(create ? { name: 'web' } : {}),
       active: true,
-      events: ['pull_request', 'check_run', 'create', 'delete', ...issueHooks],
+      events: ['pull_request', 'check_run', 'create', 'delete', 'push', ...issueHooks],
       config: { url: payloadUrl, content_type: 'json', insecure_ssl: '0', secret },
     }),
   };

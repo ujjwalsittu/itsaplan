@@ -20,6 +20,7 @@ import type {
   PipelineStatus,
   PullRequestEvent,
   PullRequestState,
+  PushedCommit,
 } from './providers';
 
 export interface DevelopmentCheck {
@@ -34,7 +35,7 @@ export interface DevelopmentLink {
   id: number;
   provider: GitProviderKey;
   repository: string;
-  kind: 'pull_request' | 'branch';
+  kind: 'pull_request' | 'branch' | 'commit';
   number: number | null;
   title: string;
   url: string | null;
@@ -43,6 +44,7 @@ export interface DevelopmentLink {
   sourceBranch: string | null;
   targetBranch: string;
   headSha: string | null;
+  author: string | null;
   pipelineStatus: PipelineStatus | null;
   pipelineUrl: string | null;
   checkStatus: PipelineStatus | null;
@@ -113,7 +115,7 @@ export async function listIssueDevelopmentLinks(issueId: number): Promise<Develo
     return {
       ...link,
       provider: link.provider as GitProviderKey,
-      kind: link.kind === 'branch' ? 'branch' : 'pull_request',
+      kind: link.kind as DevelopmentLink['kind'],
       state: link.state as PullRequestState,
       pipelineStatus: link.pipelineStatus as PipelineStatus | null,
       checkStatus: aggregateChecks(checks),
@@ -234,12 +236,15 @@ function pullRequestValues(event: PullRequestEvent, updatedAt: Date) {
     sourceBranch: event.sourceBranch,
     targetBranch: event.targetBranch,
     headSha: event.headSha,
+    author: event.author,
     updatedAt,
   };
 }
 
+// A provider whose webhook does not name the author keeps the one a link from its API stored.
 function pullRequestUpdateValues(event: PullRequestEvent, updatedAt: Date) {
-  const values = pullRequestValues(event, updatedAt);
+  const { author, ...rest } = pullRequestValues(event, updatedAt);
+  const values = author ? { ...rest, author } : rest;
   if (!event.headSha || event.action === 'merged') return values;
   return {
     ...values,
@@ -372,6 +377,39 @@ export async function upsertBranchLinks(
         updatedAt,
       },
     });
+}
+
+export async function upsertCommitLinks(
+  links: { issueId: number; commit: PushedCommit }[],
+  provider: GitProviderKey,
+  repo: string,
+  branch: string,
+): Promise<void> {
+  if (links.length === 0) return;
+  const updatedAt = new Date();
+  await db
+    .insert(issueDevelopmentLink)
+    .values(
+      links.map(({ issueId, commit }) => ({
+        issueId,
+        provider,
+        repository: repo,
+        kind: 'commit',
+        externalKey: `commit:${commit.sha}`,
+        number: null,
+        title: commit.message.split('\n', 1)[0]!.trim() || commit.sha,
+        url: commit.url,
+        state: 'open',
+        draft: false,
+        sourceBranch: branch,
+        targetBranch: branch,
+        headSha: commit.sha,
+        author: commit.author,
+        updatedAt,
+      })),
+    )
+    // The same commit pushed to another branch keeps its first link.
+    .onConflictDoNothing();
 }
 
 export async function removeBranchLinks(

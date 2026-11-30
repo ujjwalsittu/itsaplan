@@ -59,6 +59,7 @@ function prPayload(overrides: {
       html_url: `https://github.com/acme/site/pull/${number}`,
       merged: overrides.merged ?? true,
       draft: overrides.draft ?? false,
+      user: { login: 'octocat' },
       base: { ref: overrides.baseRef ?? 'main' },
       head: { ref: overrides.headRef ?? 'feature/site', sha: overrides.headSha ?? 'head-sha-1' },
     },
@@ -1261,5 +1262,111 @@ describe('Repository webhook', () => {
     );
     expect(res.status).toBe(200);
     expect((await issueState(asOwner, issue.id)).columnId).toBe(done.id);
+  });
+
+  describe('pull request keys and automations', () => {
+    async function setColumns(
+      client: Api,
+      patch: Parameters<ReturnType<Api['projects']>['settings']['git']['patch']>[0],
+    ) {
+      const res = await client.projects({ projectKey: 'MKT' }).settings.git.patch(patch);
+      expect(res.status).toBe(200);
+      return res.data!;
+    }
+
+    function pushPayload(commits: { id: string; message: string }[], ref = 'refs/heads/main') {
+      return {
+        ref,
+        commits: commits.map((commit) => ({
+          ...commit,
+          url: `https://github.com/acme/site/commit/${commit.id}`,
+          author: { name: 'Octo Cat', username: 'octocat' },
+        })),
+        repository: { full_name: 'acme/site', default_branch: 'main' },
+      };
+    }
+
+    it('links a pull request from a bare key in its body without moving the issue', async () => {
+      const { asOwner, webhookId, secret, columns } = await setupProject();
+      const started = columns.find((c) => c.stateType === 'started')!;
+      await setColumns(asOwner, { onOpenColumnId: started.id });
+      const issue = (await createIssue(asOwner, columns[0].id)).data!;
+
+      await deliver(
+        webhookId,
+        secret,
+        prPayload({
+          action: 'opened',
+          merged: false,
+          body: `Follow-up to MKT-${issue.sequenceNumber}.`,
+        }),
+      );
+      const after = await issueState(asOwner, issue.id);
+      expect(after.columnId).toBe(columns[0].id);
+      expect(after.development).toMatchObject([
+        { kind: 'pull_request', number: 42, author: 'octocat', targetBranch: 'main' },
+      ]);
+    });
+
+    it('moves the issue named by a bare key in the title on open and on merge', async () => {
+      const { asOwner, webhookId, secret, columns } = await setupProject();
+      const started = columns.find((c) => c.stateType === 'started')!;
+      const done = columns.find((c) => c.stateType === 'completed')!;
+      await setColumns(asOwner, { onOpenColumnId: started.id });
+      const issue = (await createIssue(asOwner, columns[0].id)).data!;
+      const title = `MKT-${issue.sequenceNumber} new login page`;
+
+      await deliver(webhookId, secret, prPayload({ action: 'opened', merged: false, title }));
+      expect((await issueState(asOwner, issue.id)).columnId).toBe(started.id);
+
+      await deliver(webhookId, secret, prPayload({ title }));
+      expect((await issueState(asOwner, issue.id)).columnId).toBe(done.id);
+    });
+
+    it('links a pushed commit that names a key, with its sha, author and url', async () => {
+      const { asOwner, webhookId, secret, columns } = await setupProject();
+      const issue = (await createIssue(asOwner, columns[0].id)).data!;
+      const other = (await createIssue(asOwner, columns[0].id)).data!;
+
+      const res = await deliver(
+        webhookId,
+        secret,
+        pushPayload([
+          { id: 'abc123', message: `Fix the header MKT-${issue.sequenceNumber}\n\nDetails.` },
+          { id: 'def456', message: `Tidy up\n\nskip MKT-${other.sequenceNumber}` },
+          { id: 'fed789', message: 'No key here' },
+        ]),
+        { event: 'push' },
+      );
+      expect(res.data).toMatchObject({ handled: 'commit' });
+      const after = await issueState(asOwner, issue.id);
+      expect(after.columnId).toBe(columns[0].id);
+      expect(after.development).toMatchObject([
+        {
+          kind: 'commit',
+          number: null,
+          title: `Fix the header MKT-${issue.sequenceNumber}`,
+          headSha: 'abc123',
+          author: 'octocat',
+          url: 'https://github.com/acme/site/commit/abc123',
+          sourceBranch: 'main',
+        },
+      ]);
+      expect((await issueState(asOwner, other.id)).development).toEqual([]);
+    });
+
+    it('ignores a pushed tag', async () => {
+      const { asOwner, webhookId, secret, columns } = await setupProject();
+      const issue = (await createIssue(asOwner, columns[0].id)).data!;
+
+      const res = await deliver(
+        webhookId,
+        secret,
+        pushPayload([{ id: 'abc123', message: `MKT-${issue.sequenceNumber}` }], 'refs/tags/v1'),
+        { event: 'push' },
+      );
+      expect(res.data).toMatchObject({ handled: 'ignored' });
+      expect((await issueState(asOwner, issue.id)).development).toEqual([]);
+    });
   });
 });

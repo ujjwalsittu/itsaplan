@@ -23,6 +23,7 @@ interface Hook {
 
 function fakeProvider(provider: FakeProvider) {
   const hooks = new Map<number, Hook>();
+  const created: Record<string, unknown>[] = [];
   let nextId = 1;
   const prefix = API_PREFIX[provider];
   const hooksPath = provider === 'gitlab' ? '/projects/1/hooks' : '/repos/acme/site/hooks';
@@ -55,7 +56,9 @@ function fakeProvider(provider: FakeProvider) {
         return Response.json([...hooks.values()].map(show));
       }
       if (path === hooksPath && req.method === 'POST') {
-        const hook = { id: nextId++, ...read((await req.json()) as Record<string, unknown>) };
+        const body = (await req.json()) as Record<string, unknown>;
+        created.push(body);
+        const hook = { id: nextId++, ...read(body) };
         hooks.set(hook.id, hook);
         return Response.json(show(hook), { status: 201 });
       }
@@ -69,7 +72,12 @@ function fakeProvider(provider: FakeProvider) {
       return Response.json({ message: 'Not Found' }, { status: 404 });
     },
   });
-  return { baseUrl: `http://127.0.0.1:${server.port}`, hooks, stop: () => server.stop(true) };
+  return {
+    baseUrl: `http://127.0.0.1:${server.port}`,
+    hooks,
+    created,
+    stop: () => server.stop(true),
+  };
 }
 
 async function setup(provider: FakeProvider, fake: ReturnType<typeof fakeProvider>) {
@@ -123,6 +131,15 @@ describe('Managed repository webhooks', () => {
     const current = await settings(asOwner);
     expect(current.payloadUrl).toBe(`${process.env.API_URL}/webhooks/git/${current.webhookId}`);
     expect([...fake.hooks.values()]).toMatchObject([{ url: current.payloadUrl }]);
+  });
+
+  it('subscribes a GitHub hook to pushes, so commits link', async () => {
+    fake = fakeProvider('github');
+    await setup('github', fake);
+
+    expect(fake.created).toMatchObject([
+      { events: ['pull_request', 'check_run', 'create', 'delete', 'push'] },
+    ]);
   });
 
   it('builds the payload URL from GIT_WEBHOOK_BASE_URL when it is set', async () => {

@@ -24,6 +24,7 @@ export interface PullRequestEvent {
   headSha: string | null;
   defaultBranch: string | null;
   draft: boolean;
+  author: string | null;
 }
 
 export interface BranchEvent {
@@ -34,6 +35,20 @@ export interface BranchEvent {
   url: string | null;
   headSha: string | null;
   defaultBranch: string | null;
+}
+
+export interface PushedCommit {
+  sha: string;
+  message: string;
+  author: string | null;
+  url: string | null;
+}
+
+export interface PushEvent {
+  kind: 'push';
+  repo: string;
+  branch: string;
+  commits: PushedCommit[];
 }
 
 export interface PipelineEvent {
@@ -91,7 +106,13 @@ export interface IssueCommentEvent {
 }
 
 export type GitEvent =
-  PullRequestEvent | BranchEvent | PipelineEvent | CheckEvent | IssueEvent | IssueCommentEvent;
+  | PullRequestEvent
+  | BranchEvent
+  | PushEvent
+  | PipelineEvent
+  | CheckEvent
+  | IssueEvent
+  | IssueCommentEvent;
 
 export type DeliveryHeaders = Record<string, string | undefined>;
 
@@ -150,6 +171,12 @@ interface GithubPayload {
   ref_type?: string;
   sha?: string;
   master_branch?: string;
+  commits?: {
+    id?: string;
+    message?: string;
+    url?: string;
+    author?: { name?: string; username?: string };
+  }[];
   pull_request?: {
     number?: number;
     title?: string;
@@ -157,6 +184,7 @@ interface GithubPayload {
     html_url?: string;
     merged?: boolean;
     draft?: boolean;
+    user?: { login?: string };
     base?: { ref?: string };
     head?: { ref?: string; sha?: string };
   };
@@ -324,6 +352,32 @@ function parseGithubPullRequest(payload: unknown): PullRequestEvent | null {
     headSha: pr.head?.sha ?? null,
     defaultBranch: repository.default_branch ?? null,
     draft: pr.draft === true,
+    author: pr.user?.login ?? null,
+  };
+}
+
+// GitHub puts at most 20 commits in a push payload; older ones in a larger push are not linked.
+function parseGithubPush(payload: unknown): PushEvent | null {
+  const { ref, commits, repository } = payload as GithubPayload;
+  if (!ref?.startsWith('refs/heads/') || !repository?.full_name) return null;
+  const pushed = (commits ?? []).flatMap((commit) =>
+    commit.id && commit.message
+      ? [
+          {
+            sha: commit.id,
+            message: commit.message,
+            author: commit.author?.username || commit.author?.name || null,
+            url: httpUrl(commit.url),
+          },
+        ]
+      : [],
+  );
+  if (pushed.length === 0) return null;
+  return {
+    kind: 'push',
+    repo: repository.full_name,
+    branch: ref.slice('refs/heads/'.length),
+    commits: pushed,
   };
 }
 
@@ -373,6 +427,7 @@ function parseGithubPayload(payload: unknown, headers: DeliveryHeaders): GitEven
   const event = headers['x-github-event'] ?? headers['x-gitea-event'] ?? headers['x-forgejo-event'];
   if (event === 'check_run') return parseGithubCheck(payload);
   if (event === 'create' || event === 'delete') return parseGithubBranch(payload, headers);
+  if (event === 'push') return parseGithubPush(payload);
   if (event === 'issues') return parseGithubIssue(payload);
   if (event === 'issue_comment') return parseGithubIssueComment(payload);
   return parseGithubPullRequest(payload);
@@ -602,6 +657,8 @@ const gitlab: GitProvider = {
         null,
       defaultBranch: project.default_branch ?? null,
       draft: mr.draft === true || mr.work_in_progress === true,
+      // The merge request hook names who made the change, not who opened it.
+      author: null,
     };
   },
 };
@@ -635,6 +692,7 @@ interface BitbucketPayload {
     title?: string;
     description?: string | null;
     draft?: boolean;
+    author?: { display_name?: string; nickname?: string };
     destination?: { branch?: { name?: string } };
     source?: { branch?: { name?: string }; commit?: { hash?: string } };
     links?: { html?: { href?: string } };
@@ -691,6 +749,7 @@ const bitbucket: GitProvider = {
       // the merged-into-default-branch check is off for Bitbucket.
       defaultBranch: repository.mainbranch?.name ?? null,
       draft: pr.draft === true,
+      author: pr.author?.nickname ?? pr.author?.display_name ?? null,
     };
   },
 };

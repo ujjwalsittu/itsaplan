@@ -94,6 +94,21 @@ export function parseIssueIdentifiers(text: string): IssueRef[] {
   return [...refs.values()];
 }
 
+// Any identifier standing as a word of its own in a title, a description or a commit message.
+const WORD_IDENTIFIER_RE = new RegExp(
+  String.raw`(?<![A-Za-z0-9])(${IDENTIFIER})(?![A-Za-z0-9])`,
+  'g',
+);
+
+export function parseBareIdentifiers(text: string): IssueRef[] {
+  const refs = new Map<string, IssueRef>();
+  for (const match of text.matchAll(WORD_IDENTIFIER_RE)) {
+    const ref = toRef(match[1]);
+    refs.set(refId(ref), ref);
+  }
+  return [...refs.values()];
+}
+
 // Parses PR title + description text. An identifier under a skip word never
 // appears in the result; one named by both a closing and a non-closing word
 // counts as closing.

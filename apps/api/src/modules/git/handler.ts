@@ -1,10 +1,10 @@
 import { getIssueBySequence, updateIssue } from '#modules/issues/service';
 import { recordActivity, textSide, type ActivityActor } from '#modules/issues/activity';
 import {
+  parseBareIdentifiers,
   parseIssueIdentifiers,
   parseMagicWords,
   type IssueRef,
-  type ParsedMagicWords,
 } from './magic-words';
 import {
   hasOpenDevelopmentLinks,
@@ -15,9 +15,10 @@ import {
   updatePipelineLinks,
   updatePullRequestLinks,
   upsertBranchLinks,
+  upsertCommitLinks,
   upsertPullRequestLinks,
 } from './development';
-import type { GitEvent, GitProviderKey, PullRequestEvent } from './providers';
+import type { GitEvent, GitProviderKey, PullRequestEvent, PushEvent } from './providers';
 import { columnStateTypes, firstColumnId, type GitSettings } from './service';
 import { postPullRequestLinkback } from './connections-service';
 import { issueWebPath } from '#modules/teams/ref';
@@ -25,11 +26,12 @@ import type { ProjectRow } from '#modules/projects/service';
 import { handleIssueComment, handleIssueEvent } from './issue-sync';
 
 // Stores normalized repository events and applies pull request automation:
-// - a pull request merged into the repository's default branch moves the issues
-//   named by a closing magic word to the configured (or first completed) column;
-// - a pull request opened, or a draft marked ready, links every issue it names,
-//   and moves the ones still in a backlog or unstarted column to the configured
-//   column, when one is set.
+// - a pull request links every issue it names, and a pushed commit every issue its
+//   message names;
+// - a pull request merged into the repository's default branch moves the issues it is
+//   about to the configured (or first completed) column;
+// - a pull request opened, or a draft marked ready, moves the ones still in a backlog
+//   or unstarted column to the configured column, when one is set.
 // Every move goes through updateIssue, so the status activity entry, outgoing
 // webhooks, subtask automation, and notifications fire as for a user's move.
 
@@ -58,13 +60,29 @@ async function resolveIssues(
   return linked;
 }
 
+// A commit links every issue its message names, except one after "skip". Commits move no issue.
+async function linkPushedCommits(
+  project: { id: number; key: string },
+  providerKey: GitProviderKey,
+  event: PushEvent,
+): Promise<void> {
+  const links = [];
+  for (const commit of event.commits) {
+    const skipped = new Set(parseMagicWords(commit.message).skipped.map(refId));
+    const refs = parseBareIdentifiers(commit.message).filter((ref) => !skipped.has(refId(ref)));
+    for (const issue of await resolveIssues(project, refs))
+      links.push({ issueId: issue.id, commit });
+  }
+  await upsertCommitLinks(links, providerKey, event.repo, event.branch);
+}
+
 export async function handleGitEvent(
   project: ProjectRow,
   settings: GitSettings,
   providerKey: GitProviderKey,
   providerLabel: string,
   event: GitEvent,
-): Promise<PullRequestOutcome | 'branch' | 'pipeline' | 'check' | 'issue' | 'comment'> {
+): Promise<PullRequestOutcome | 'branch' | 'commit' | 'pipeline' | 'check' | 'issue' | 'comment'> {
   if (event.kind === 'issue') return handleIssueEvent(project, providerKey, providerLabel, event);
   if (event.kind === 'issue_comment')
     return handleIssueComment(project, providerKey, providerLabel, event);
@@ -75,6 +93,11 @@ export async function handleGitEvent(
   if (event.kind === 'pipeline') {
     await updatePipelineLinks(project.id, providerKey, event);
     return 'pipeline';
+  }
+
+  if (event.kind === 'push') {
+    await linkPushedCommits(project, providerKey, event);
+    return 'commit';
   }
 
   if (event.kind === 'branch') {
@@ -92,19 +115,8 @@ export async function handleGitEvent(
   }
 
   await updatePullRequestLinks(project.id, providerKey, event);
-  const magic = parseMagicWords(`${event.title}\n${event.body}`);
-  const skipped = new Set(magic.skipped.map(refId));
-  const branchRefs = parseIssueIdentifiers(event.sourceBranch ?? '').filter(
-    (ref) => !skipped.has(refId(ref)),
-  );
-  const refs: ParsedMagicWords = {
-    closes: magic.closes,
-    references: uniqueRefs([...magic.references, ...branchRefs]).filter(
-      (ref) => !magic.closes.some((closing) => refId(closing) === refId(ref)),
-    ),
-    skipped: magic.skipped,
-  };
-  const skippedIssues = await resolveIssues(project, magic.skipped);
+  const refs = pullRequestRefs(event);
+  const skippedIssues = await resolveIssues(project, refs.skipped);
   await removePullRequestLinks(
     skippedIssues.map((issue) => issue.id),
     providerKey,
@@ -120,7 +132,7 @@ export async function handleGitEvent(
     );
   }
   const projectKey = project.key.toUpperCase();
-  const uniqueIssues = await resolveIssues(project, [...refs.closes, ...refs.references]);
+  const uniqueIssues = await resolveIssues(project, refs.linked);
   const promotedIssueIds = await promoteBranchLinksToPullRequest(
     uniqueIssues.map((issue) => issue.id),
     providerKey,
@@ -158,16 +170,54 @@ export async function handleGitEvent(
   return handlePullRequestEvent(project, settings, providerLabel, event, refs);
 }
 
+interface PullRequestRefs {
+  // Every issue the pull request names: these get a development link.
+  linked: IssueRef[];
+  // The issues the draft, open and review automations move.
+  moved: IssueRef[];
+  // The issues the merge automation moves.
+  merged: IssueRef[];
+  // The issues named after "skip": an earlier link to them is removed.
+  skipped: IssueRef[];
+}
+
+// A key anywhere in the title or description links the pull request. Only the keys the
+// pull request is about move: those in its title or source branch, or after a closing
+// word. A key after a non-closing word ("Refs KEY-1") also
+// moves on open, draft and review, and never on merge.
+function pullRequestRefs(event: PullRequestEvent): PullRequestRefs {
+  const magic = parseMagicWords(`${event.title}\n${event.body}`);
+  const skipped = new Set(magic.skipped.map(refId));
+  const references = new Set(magic.references.map(refId));
+  const kept = (refs: IssueRef[]) => refs.filter((ref) => !skipped.has(refId(ref)));
+  const primary = kept([
+    ...parseBareIdentifiers(event.title),
+    ...parseIssueIdentifiers(event.sourceBranch ?? ''),
+    ...magic.closes,
+  ]);
+  return {
+    linked: uniqueRefs([
+      ...primary,
+      ...magic.closes,
+      ...magic.references,
+      ...kept(parseBareIdentifiers(event.body)),
+    ]),
+    moved: uniqueRefs([...primary, ...magic.references]),
+    merged: uniqueRefs(primary.filter((ref) => !references.has(refId(ref)))),
+    skipped: magic.skipped,
+  };
+}
+
 export async function handlePullRequestEvent(
   project: { id: number; key: string },
   settings: GitSettings,
   providerLabel: string,
   event: PullRequestEvent,
-  parsed = parseMagicWords(`${event.title}\n${event.body}`),
+  refs = pullRequestRefs(event),
 ): Promise<PullRequestOutcome> {
   const actor: ActivityActor = { system: providerLabel };
   const projectKey = project.key.toUpperCase();
-  const inProject = (refs: IssueRef[]) => refs.filter((r) => r.key === projectKey);
+  const inProject = (list: IssueRef[]) => list.filter((r) => r.key === projectKey);
   const prEntry = (outcome: string) => ({
     action: 'git_pr',
     subject: textSide(outcome),
@@ -181,7 +231,7 @@ export async function handlePullRequestEvent(
     if (event.defaultBranch != null && event.targetBranch !== event.defaultBranch) return 'ignored';
     const targetId = await mergeTargetColumnId(project.id, settings);
     if (targetId == null) return 'ignored';
-    for (const ref of inProject(parsed.closes)) {
+    for (const ref of inProject(refs.merged)) {
       const issue = await getIssueBySequence(project.id, ref.sequenceNumber);
       // An issue moved to another project keeps its pull requests, but the columns
       // configured here are not its columns.
@@ -203,7 +253,7 @@ export async function handlePullRequestEvent(
 
   if (event.draft) return 'ignored';
   const targetId = await openTargetColumnId(settings);
-  for (const ref of inProject([...parsed.closes, ...parsed.references])) {
+  for (const ref of inProject(refs.moved)) {
     const issue = await getIssueBySequence(project.id, ref.sequenceNumber);
     if (!issue || issue.archivedAt) continue;
     await recordActivity(issue.id, [prEntry('opened')], actor);

@@ -1,0 +1,1 @@
+ALTER TABLE "issue_development_link" ADD COLUMN "author" text;

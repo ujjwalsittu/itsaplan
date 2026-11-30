@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'bun:test';
-import { parseIssueIdentifiers, parseMagicWords } from '../../magic-words';
+import { parseBareIdentifiers, parseIssueIdentifiers, parseMagicWords } from '../../magic-words';
 
 const ids = (refs: { key: string; sequenceNumber: number }[]) =>
   refs.map((r) => `${r.key}-${r.sequenceNumber}`);
@@ -80,5 +80,19 @@ describe('parseIssueIdentifiers', () => {
 
   it('does not treat a later dashed word as another issue key', () => {
     expect(ids(parseIssueIdentifiers('feature/MKT-42-extra-7'))).toEqual(['MKT-42']);
+  });
+});
+
+describe('parseBareIdentifiers', () => {
+  it('finds keys that stand as words anywhere in the text', () => {
+    expect(ids(parseBareIdentifiers('mkt-3: login (MKT-4). See MKT-4, OPS-12.'))).toEqual([
+      'MKT-3',
+      'MKT-4',
+      'OPS-12',
+    ]);
+  });
+
+  it('skips a key glued to other letters or digits', () => {
+    expect(ids(parseBareIdentifiers('MKT-6a 1MKT-7 MKT-8b'))).toEqual([]);
   });
 });

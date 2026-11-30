@@ -2162,6 +2162,8 @@ export const issueDevelopmentLink = pgTable(
       .references(() => issue.id, { onDelete: 'cascade' }),
     provider: text('provider').notNull(),
     repository: text('repository').notNull(),
+    // 'pull_request', 'branch' or 'commit'; externalKey is the kind and its number,
+    // branch name or sha.
     kind: text('kind').notNull().default('pull_request'),
     externalKey: text('external_key').notNull(),
     number: integer('number'),
@@ -2172,6 +2174,8 @@ export const issueDevelopmentLink = pgTable(
     sourceBranch: text('source_branch'),
     targetBranch: text('target_branch').notNull(),
     headSha: text('head_sha'),
+    // The provider login of the pull request or commit author.
+    author: text('author'),
     pipelineStatus: text('pipeline_status'),
     pipelineUrl: text('pipeline_url'),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),

@@ -371,4 +371,31 @@ describe('repository provider events', () => {
       ),
     ).toBeNull();
   });
+
+  it('normalizes a GitHub push into its commits', () => {
+    const headers = { 'x-github-event': 'push' };
+    expect(
+      detectProvider(headers)!.parse(
+        {
+          ref: 'refs/heads/feature/login',
+          commits: [
+            {
+              id: 'abc',
+              message: 'MKT-1 login',
+              url: 'javascript:alert(1)',
+              author: { name: 'Octo Cat' },
+            },
+            { id: 'def' },
+          ],
+          repository: { full_name: 'acme/site' },
+        },
+        headers,
+      ),
+    ).toEqual({
+      kind: 'push',
+      repo: 'acme/site',
+      branch: 'feature/login',
+      commits: [{ sha: 'abc', message: 'MKT-1 login', author: 'Octo Cat', url: null }],
+    });
+  });
 });
