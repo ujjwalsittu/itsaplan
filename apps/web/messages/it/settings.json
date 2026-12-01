@@ -522,7 +522,7 @@
     "issueColumnHint": "Anche le issue importate finiscono qui. Con la sincronizzazione bidirezionale, anche quelle riaperte.",
     "issueColumnNone": "Prima colonna",
     "issueComments": "Copia i commenti",
-    "issueCommentsHint": "I nuovi commenti del repository vengono copiati nell'issue della board. I commenti scritti nella board restano lì.",
+    "issueCommentsHint": "I commenti del repository, con modifiche ed eliminazioni, vengono copiati nell'issue della board. Nella sincronizzazione bidirezionale con GitHub, i commenti scritti nella board vengono pubblicati anche nell'issue del repository.",
     "importIssues": "Importa issue aperte",
     "importIssuesHint": "Le issue già presenti nella board vengono saltate.",
     "importIssuesAction": "Importa",

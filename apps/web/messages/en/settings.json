@@ -522,7 +522,7 @@
     "issueColumnHint": "Imported issues go here too. In two-way sync, so do reopened ones.",
     "issueColumnNone": "First column",
     "issueComments": "Copy comments",
-    "issueCommentsHint": "New repository comments are copied to the board issue. Comments made on the board stay there.",
+    "issueCommentsHint": "Repository comments, and their edits and deletions, are copied to the board issue. In two-way sync with GitHub, comments written on the board are posted to the repository issue too.",
     "importIssues": "Import open issues",
     "importIssuesHint": "Issues already on the board are skipped.",
     "importIssuesAction": "Import",

@@ -18,7 +18,7 @@ import {
   type IssuePatch,
   type IssueRow,
 } from '#modules/issues/service';
-import { createComment, type ActivityActor } from '#modules/issues/activity';
+import type { ActivityActor } from '#modules/issues/activity';
 import { getAssignmentEligibility } from '#modules/members/service';
 import { getProjectById, type ProjectRow } from '#modules/projects/service';
 import {
@@ -33,7 +33,7 @@ import {
   type GithubIssuePatch,
 } from './connections-provider';
 import { providerCallArgs, providerCallColumns } from './connections-service';
-import type { GitProviderKey, IssueCommentEvent, IssueEvent, IssueSnapshot } from './providers';
+import type { GitProviderKey, IssueEvent, IssueSnapshot } from './providers';
 import { columnStateTypes, firstColumnId, gitIntegrationEnabled } from './service';
 import { mappedLogin, mappedUserIds } from './user-mapping';
 
@@ -49,7 +49,7 @@ const CLOSED_STATE_TYPES = ['completed', 'canceled'];
 
 type IssueSyncMode = 'one_way' | 'two_way';
 
-interface SyncedRepository {
+export interface SyncedRepository {
   id: number;
   projectId: number;
   issueSync: IssueSyncMode;
@@ -90,7 +90,7 @@ function providerKeys(key: GitProviderKey): string[] {
 
 // The repository of the project a delivery came from, while its issue sync is on. A
 // repository connected only by a webhook made by hand has no row and never syncs issues.
-async function syncedRepository(
+export async function syncedRepository(
   projectId: number,
   providerKey: GitProviderKey,
   repo: string,
@@ -114,18 +114,22 @@ async function syncedRepository(
   return row ? synced(row) : null;
 }
 
-function authorName(author: string | null, providerLabel: string): string {
+export function authorName(author: string | null, providerLabel: string): string {
   return author ? `${author} (${providerLabel})` : providerLabel;
 }
 
-function syncActor(name: string): ActivityActor {
+export function syncActor(name: string): ActivityActor {
   return { system: name, fromRepository: true };
+}
+
+export function isFromRepository(actor: ActivityActor): boolean {
+  return actor != null && typeof actor === 'object' && actor.fromRepository === true;
 }
 
 // A delivery of a change the sync itself sent with the connection's token. Only
 // 'two_way' sends changes. A new repository issue is never an echo: the person who owns
 // the token may open issues there, and one this side opened is already linked.
-function isEcho(repository: SyncedRepository, sender: string | null): boolean {
+export function isEcho(repository: SyncedRepository, sender: string | null): boolean {
   return (
     repository.issueSync === 'two_way' &&
     sender != null &&
@@ -260,7 +264,7 @@ async function createLinkedIssue(
 
 // An issue moved to another project keeps its link but no longer syncs: that
 // project's members may have no access to the repository.
-async function linkedIssue(repository: SyncedRepository, number: number) {
+export async function linkedIssue(repository: SyncedRepository, number: number) {
   const [link] = await db
     .select({ id: gitIssueLink.id, issueId: issue.id })
     .from(gitIssueLink)
@@ -368,24 +372,6 @@ export async function handleIssueEvent(
   }
   if (repository.issueSync !== 'two_way' || isEcho(repository, event.sender)) return 'ignored';
   return (await applyIssueChange(repository, event, providerLabel)) ? 'issue' : 'ignored';
-}
-
-export async function handleIssueComment(
-  project: ProjectRow,
-  providerKey: GitProviderKey,
-  providerLabel: string,
-  event: IssueCommentEvent,
-): Promise<'comment' | 'ignored'> {
-  const repository = await syncedRepository(project.id, providerKey, event.repo);
-  if (!repository?.issueComments || isEcho(repository, event.sender)) return 'ignored';
-  const link = await linkedIssue(repository, event.number);
-  if (!link) return 'ignored';
-  await createComment({
-    issueId: link.issueId,
-    body: event.body,
-    authorName: authorName(event.author, providerLabel),
-  });
-  return 'comment';
 }
 
 // Creates an issue for each open issue on one page of the repository's issues. The
@@ -599,36 +585,42 @@ async function sendChanges(row: NonNullable<PushRow>, issueId: number): Promise<
 // and assignee. A change the sync made here is not sent back. The change here has
 // already happened, so a failure is recorded on the repository, not thrown.
 export async function pushLinkedIssue(issueId: number, actor: ActivityActor): Promise<void> {
-  if (actor != null && typeof actor === 'object' && actor.fromRepository) return;
+  if (isFromRepository(actor)) return;
   let row: PushRow = null;
   try {
     row = await linkedRepositoryRow(issueId);
     if (!row || !(await gitIntegrationEnabled(row.projectId))) return;
     if (!(await sendChanges(row, issueId))) return;
-    // A webhook error stays until the webhook is fixed.
-    await db
-      .update(gitManagedRepository)
-      .set({ lastError: null })
-      .where(
-        and(
-          eq(gitManagedRepository.id, row.repositoryId),
-          eq(gitManagedRepository.status, 'connected'),
-        ),
-      );
+    await clearSyncError(row.repositoryId);
   } catch (error) {
-    if (!row) {
-      console.error(`[git] could not sync issue ${issueId}:`, error);
-      return;
-    }
-    // Shown on the repository in the settings, where a missing token permission is fixed.
-    const message = error instanceof Error ? error.message : 'Issue update failed';
-    await db
-      .update(gitManagedRepository)
-      .set({ lastError: `${row.fullName}#${row.number}: ${message}`, updatedAt: new Date() })
-      .where(eq(gitManagedRepository.id, row.repositoryId))
-      .catch(() => null);
-    console.error(`[git] could not update ${row.fullName}#${row.number}:`, error);
+    if (!row) console.error(`[git] could not sync issue ${issueId}:`, error);
+    else await recordSyncError(row.repositoryId, `${row.fullName}#${row.number}`, error);
   }
+}
+
+// A webhook error stays until the webhook is fixed.
+export async function clearSyncError(repositoryId: number): Promise<void> {
+  await db
+    .update(gitManagedRepository)
+    .set({ lastError: null })
+    .where(
+      and(eq(gitManagedRepository.id, repositoryId), eq(gitManagedRepository.status, 'connected')),
+    );
+}
+
+// Shown on the repository in the settings, where a missing token permission is fixed.
+export async function recordSyncError(
+  repositoryId: number,
+  place: string,
+  error: unknown,
+): Promise<void> {
+  const message = error instanceof Error ? error.message : 'Sync failed';
+  await db
+    .update(gitManagedRepository)
+    .set({ lastError: `${place}: ${message}`, updatedAt: new Date() })
+    .where(eq(gitManagedRepository.id, repositoryId))
+    .catch(() => null);
+  console.error(`[git] could not update ${place}:`, error);
 }
 
 export async function getLinkedRepositoryIssue(

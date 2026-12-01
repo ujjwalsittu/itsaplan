@@ -522,7 +522,7 @@
     "issueColumnHint": "İçe aktarılan işler de buraya gelir. Çift yönlü eşitlemede yeniden açılanlar da.",
     "issueColumnNone": "İlk sütun",
     "issueComments": "Yorumları kopyala",
-    "issueCommentsHint": "Depodaki yeni yorumlar panodaki işe kopyalanır. Panoda yazılan yorumlar orada kalır.",
+    "issueCommentsHint": "Depo yorumları, düzenlemeleri ve silinmeleriyle birlikte panodaki işe kopyalanır. GitHub ile iki yönlü eşitlemede panoda yazılan yorumlar depodaki işe de gönderilir.",
     "importIssues": "Açık işleri içe aktar",
     "importIssuesHint": "Panoda zaten olan işler atlanır.",
     "importIssuesAction": "İçe aktar",

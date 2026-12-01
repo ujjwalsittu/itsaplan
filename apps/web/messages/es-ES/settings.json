@@ -522,7 +522,7 @@
     "issueColumnHint": "Los tickets importados también van aquí. En la sincronización en ambos sentidos, también los reabiertos.",
     "issueColumnNone": "Primera columna",
     "issueComments": "Copiar comentarios",
-    "issueCommentsHint": "Los comentarios nuevos del repositorio se copian al ticket del tablero. Los comentarios hechos en el tablero se quedan ahí.",
+    "issueCommentsHint": "Los comentarios del repositorio, sus ediciones y borrados se copian al ticket del tablero. En la sincronización bidireccional con GitHub, los comentarios escritos en el tablero también se publican en el ticket del repositorio.",
     "importIssues": "Importar tickets abiertos",
     "importIssuesHint": "Se omiten los tickets que ya están en el tablero.",
     "importIssuesAction": "Importar",

@@ -522,7 +522,7 @@
     "issueColumnHint": "Issues importadas também vêm para cá. Na sincronização bidirecional, as reabertas também.",
     "issueColumnNone": "Primeira coluna",
     "issueComments": "Copiar comentários",
-    "issueCommentsHint": "Novos comentários do repositório são copiados para a issue no quadro. Comentários feitos no quadro ficam lá.",
+    "issueCommentsHint": "Comentários do repositório, e suas edições e exclusões, são copiados para a issue no quadro. Na sincronização bidirecional com o GitHub, comentários escritos no quadro também são publicados na issue do repositório.",
     "importIssues": "Importar issues abertas",
     "importIssuesHint": "Issues que já estão no quadro são ignoradas.",
     "importIssuesAction": "Importar",

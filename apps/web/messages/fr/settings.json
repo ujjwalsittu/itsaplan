@@ -522,7 +522,7 @@
     "issueColumnHint": "Les tickets importés arrivent aussi ici. En double sens, les tickets rouverts aussi.",
     "issueColumnNone": "Première colonne",
     "issueComments": "Copier les commentaires",
-    "issueCommentsHint": "Les nouveaux commentaires du dépôt sont copiés dans le ticket du tableau. Les commentaires écrits sur le tableau y restent.",
+    "issueCommentsHint": "Les commentaires du dépôt, leurs modifications et leurs suppressions sont copiés dans le ticket du tableau. En synchronisation bidirectionnelle avec GitHub, les commentaires écrits sur le tableau sont aussi publiés dans le ticket du dépôt.",
     "importIssues": "Importer les tickets ouverts",
     "importIssuesHint": "Les tickets déjà sur le tableau sont ignorés.",
     "importIssuesAction": "Importer",

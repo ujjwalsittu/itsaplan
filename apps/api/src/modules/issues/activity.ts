@@ -15,6 +15,7 @@ import { and, asc, desc, eq, gte, inArray, isNull, lt, ne, sql } from 'drizzle-o
 import { HttpError, iso } from '#shared/lib';
 import { getMilestoneRef } from '#modules/milestones/service';
 import { emitCommentEvent } from './webhook-payload';
+import { pushComment } from '#modules/git/comment-sync';
 import { addedMentionHandles, parseMentionHandles, resolveMentionHandles } from '#shared/mentions';
 import { mentionReach, queueMentionRuns } from '#modules/mentions/service';
 import {
@@ -344,6 +345,8 @@ export async function createComment(input: {
   authorName?: string;
   // False for a comment that quotes someone else's text, such as an answered decision.
   mentions?: boolean;
+  // A comment copied from a synced repository issue, which is not posted back there.
+  fromRepository?: boolean;
 }): Promise<FeedItemRow> {
   const actorUserId = input.actorUserId ?? null;
   const actorName = input.authorName ?? (await userName(actorUserId));
@@ -386,6 +389,7 @@ export async function createComment(input: {
     await enqueueMentionRuns(projectId, comment, mentioned.agentUserIds);
     await notifyComment(projectId, comment, mentioned);
   }
+  if (!input.fromRepository) await pushComment(comment.id, 'created', actorUserId);
 
   return comment;
 }
@@ -420,9 +424,10 @@ export async function getCommentRef(
 export async function updateComment(
   commentId: number,
   body: string,
-  actorUserId: string | null,
+  actor: ActivityActor,
   projectId: number,
 ): Promise<FeedItemRow> {
+  const actorUserId = actorId(actor);
   const [before] = await db
     .select()
     .from(issueActivity)
@@ -436,10 +441,11 @@ export async function updateComment(
   if (!row) throw new HttpError(404, 'Comment not found');
   const [comment] = await withReactions([mapFeedItem(row)]);
 
-  await recordActivity(comment.issueId, [{ action: 'comment_edited' }], actorUserId);
-  await emitCommentEvent(projectId, 'comment.updated', comment, actorUserId);
+  await recordActivity(comment.issueId, [{ action: 'comment_edited' }], actor);
+  await emitCommentEvent(projectId, 'comment.updated', comment, actor);
+  await pushComment(commentId, 'edited', actor);
 
-  const added = addedMentionHandles(before.body ?? '', body);
+  const added = isOutsideAuthor(actor) ? [] : addedMentionHandles(before.body ?? '', body);
   if (added.length > 0) {
     const mentioned = await resolveMentionHandles(projectId, added);
     if (mentioned.agentUserIds.length > 0)
@@ -461,7 +467,7 @@ export async function updateComment(
 // it read. Returns false when there is no such comment.
 export async function deleteComment(
   commentId: number,
-  actorUserId: string | null,
+  actor: ActivityActor,
   projectId: number,
 ): Promise<boolean> {
   const [before] = await db
@@ -471,9 +477,11 @@ export async function deleteComment(
   if (!before) return false;
   // Read first: the reactions are deleted with the comment.
   const [comment] = await withReactions([mapFeedItem(before)]);
+  // Sent first: the link to the repository comment is deleted with the comment.
+  await pushComment(commentId, 'deleted', actor);
   await db.delete(issueActivity).where(eq(issueActivity.id, commentId));
-  await recordActivity(comment.issueId, [{ action: 'comment_deleted' }], actorUserId);
-  await emitCommentEvent(projectId, 'comment.deleted', comment, actorUserId);
+  await recordActivity(comment.issueId, [{ action: 'comment_deleted' }], actor);
+  await emitCommentEvent(projectId, 'comment.deleted', comment, actor);
   return true;
 }
 

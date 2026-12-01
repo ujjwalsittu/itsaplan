@@ -1192,6 +1192,27 @@ export const gitUserMapping = pgTable(
   ],
 );
 
+// A comment of a synced issue and the repository issue comment it stands for.
+export const gitCommentLink = pgTable(
+  'git_comment_link',
+  {
+    id: serial('id').primaryKey(),
+    linkId: integer('link_id')
+      .notNull()
+      .references(() => gitIssueLink.id, { onDelete: 'cascade' }),
+    activityId: integer('activity_id')
+      .notNull()
+      .unique()
+      .references((): AnyPgColumn => issueActivity.id, { onDelete: 'cascade' }),
+    providerCommentId: text('provider_comment_id').notNull(),
+    // Only a comment posted from here is edited or deleted in the repository: one
+    // written there belongs to its author.
+    postedHere: boolean('posted_here').notNull().default(false),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [unique().on(t.linkId, t.providerCommentId)],
+);
+
 // Per-team notification provider credentials: the outbound channels every project
 // of the team delivers through (SMTP or Resend for email, a Telegram bot). One row
 // per team, managed by its owner. The config carries secrets (SMTP password, Resend

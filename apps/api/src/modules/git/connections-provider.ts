@@ -1167,3 +1167,49 @@ export async function getGithubUserEmail(
   if (!response.ok) return null;
   return text(record(await response.json())?.email);
 }
+
+// Returns the id GitHub gave the comment.
+export async function createGithubIssueComment(
+  input: ProviderConnectionInput,
+  repository: ProviderRepository,
+  number: number,
+  body: string,
+): Promise<string> {
+  ensureGithub(input);
+  const response = await providerRequest(
+    input,
+    `${repositoryApiPath(input, repository)}/issues/${number}/comments`,
+    { method: 'POST', body: JSON.stringify({ body }) },
+  );
+  const id = record(await response.json())?.id;
+  if (typeof id !== 'number') throw new HttpError(502, 'GitHub returned an invalid comment');
+  return String(id);
+}
+
+export async function updateGithubIssueComment(
+  input: ProviderConnectionInput,
+  repository: ProviderRepository,
+  commentId: string,
+  body: string,
+): Promise<void> {
+  ensureGithub(input);
+  await providerRequest(
+    input,
+    `${repositoryApiPath(input, repository)}/issues/comments/${encodeURIComponent(commentId)}`,
+    { method: 'PATCH', body: JSON.stringify({ body }) },
+  );
+}
+
+// A comment already gone counts as deleted.
+export async function deleteGithubIssueComment(
+  input: ProviderConnectionInput,
+  repository: ProviderRepository,
+  commentId: string,
+): Promise<void> {
+  ensureGithub(input);
+  await providerRequest(
+    input,
+    `${repositoryApiPath(input, repository)}/issues/comments/${encodeURIComponent(commentId)}`,
+    { method: 'DELETE' },
+  );
+}

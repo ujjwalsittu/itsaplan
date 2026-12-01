@@ -345,6 +345,33 @@ describe('repository provider events', () => {
         headers,
       ),
     ).toMatchObject({ kind: 'issue_comment', number: 4, body: 'Same here', author: 'dev' });
+    expect(
+      provider.parse(
+        {
+          object_kind: 'note',
+          object_attributes: { id: 31, noteable_type: 'Issue', note: 'Edited', action: 'update' },
+          issue: { iid: 4 },
+          project,
+        },
+        headers,
+      ),
+    ).toMatchObject({ kind: 'issue_comment', action: 'edited', commentId: '31', body: 'Edited' });
+  });
+
+  it('reads a GitHub comment edit and delete with the comment id', () => {
+    const headers = { 'x-github-event': 'issue_comment' };
+    const provider = detectProvider(headers)!;
+    const base = { issue: { number: 9 }, repository: { full_name: 'acme/site' } };
+    expect(
+      provider.parse({ ...base, action: 'edited', comment: { id: 12, body: 'New' } }, headers),
+    ).toMatchObject({ action: 'edited', commentId: '12', body: 'New' });
+    expect(
+      provider.parse({ ...base, action: 'deleted', comment: { id: 12, body: null } }, headers),
+    ).toMatchObject({ action: 'deleted', commentId: '12', body: '' });
+    expect(
+      provider.parse({ ...base, action: 'edited', comment: { id: 12, body: '' } }, headers),
+    ).toBeNull();
+    expect(provider.parse({ ...base, action: 'pinned', comment: { id: 12 } }, headers)).toBeNull();
   });
 
   it('reads a Gitea label change and skips its comments on pull requests', () => {

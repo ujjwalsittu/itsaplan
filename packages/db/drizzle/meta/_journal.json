@@ -1541,6 +1541,13 @@
       "when": 1796065674124,
       "tag": "0219_chilly_magus",
       "breakpoints": true
+    },
+    {
+      "idx": 220,
+      "version": "7",
+      "when": 1796106607567,
+      "tag": "0220_petite_thor",
+      "breakpoints": true
     }
   ]
 }

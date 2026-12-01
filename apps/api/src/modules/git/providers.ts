@@ -123,8 +123,11 @@ export interface IssueEvent extends IssueSnapshot {
 
 export interface IssueCommentEvent {
   kind: 'issue_comment';
+  action: 'created' | 'edited' | 'deleted';
   repo: string;
   number: number;
+  // The repository's id of the comment, which links it to the comment here.
+  commentId: string | null;
   body: string;
   author: string | null;
   sender: string | null;
@@ -242,7 +245,7 @@ interface GithubPayload {
   review?: { state?: string; user?: { login?: string } };
   repository?: { full_name?: string; default_branch?: string; html_url?: string };
   issue?: GithubIssue;
-  comment?: { body?: string | null; user?: { login?: string } };
+  comment?: { id?: number; body?: string | null; user?: { login?: string } };
   sender?: { login?: string };
   // Gitea and Forgejo send comments on pull requests as issue_comment too.
   is_pull?: boolean;
@@ -328,14 +331,17 @@ function parseGithubIssue(payload: unknown): IssueEvent | null {
 
 function parseGithubIssueComment(payload: unknown): IssueCommentEvent | null {
   const { action, issue, comment, repository, sender, is_pull: isPull } = payload as GithubPayload;
-  if (action !== 'created' || isPull || issue?.pull_request || !issue?.number) return null;
-  if (!comment?.body || !repository?.full_name) return null;
+  if (action !== 'created' && action !== 'edited' && action !== 'deleted') return null;
+  if (isPull || issue?.pull_request || !issue?.number || !repository?.full_name) return null;
+  if (action !== 'deleted' && !comment?.body) return null;
   return {
     kind: 'issue_comment',
+    action,
     repo: repository.full_name,
     number: issue.number,
-    body: comment.body,
-    author: comment.user?.login ?? null,
+    commentId: comment?.id != null ? String(comment.id) : null,
+    body: comment?.body ?? '',
+    author: comment?.user?.login ?? null,
     sender: sender?.login ?? null,
   };
 }
@@ -652,17 +658,19 @@ function parseGitlabIssue(payload: GitlabPayload): IssueEvent | null {
 }
 
 // GitLab sends a note without an action before 16.x and with 'create' or 'update'
-// after; only a new note becomes a comment.
+// after. It sends no event for a deleted note.
 function parseGitlabNote(payload: GitlabPayload): IssueCommentEvent | null {
   const { object_attributes: note, project, issue, user } = payload;
   if (note?.noteable_type !== 'Issue' || !note.note || !issue?.iid || issue.confidential)
     return null;
-  if (note.action != null && note.action !== 'create') return null;
+  if (note.action != null && note.action !== 'create' && note.action !== 'update') return null;
   if (!project?.path_with_namespace) return null;
   return {
     kind: 'issue_comment',
+    action: note.action === 'update' ? 'edited' : 'created',
     repo: project.path_with_namespace,
     number: issue.iid,
+    commentId: note.id != null ? String(note.id) : null,
     body: note.note,
     author: user?.username ?? null,
     sender: user?.username ?? null,

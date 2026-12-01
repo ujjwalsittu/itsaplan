@@ -522,7 +522,7 @@
     "issueColumnHint": "가져온 이슈도 여기로 옵니다. 양방향 동기화에서는 다시 열린 이슈도 옵니다.",
     "issueColumnNone": "첫 번째 열",
     "issueComments": "댓글 복사",
-    "issueCommentsHint": "저장소의 새 댓글이 보드의 이슈로 복사됩니다. 보드에서 작성한 댓글은 보드에 남습니다.",
+    "issueCommentsHint": "저장소의 댓글과 그 수정, 삭제가 보드의 이슈로 복사됩니다. GitHub와 양방향 동기화하면 보드에서 작성한 댓글도 저장소 이슈에 게시됩니다.",
     "importIssues": "열린 이슈 가져오기",
     "importIssuesHint": "이미 보드에 있는 이슈는 건너뜁니다.",
     "importIssuesAction": "가져오기",

@@ -522,7 +522,7 @@
     "issueColumnHint": "导入的工作项也会放在这里。双向同步时，重新打开的工作项也是。",
     "issueColumnNone": "第一列",
     "issueComments": "复制评论",
-    "issueCommentsHint": "仓库中的新评论会复制到看板上的工作项。在看板上发表的评论只保留在看板上。",
+    "issueCommentsHint": "仓库中的评论及其编辑和删除会复制到看板上的工作项。与 GitHub 双向同步时，在看板上发表的评论也会发布到仓库的议题中。",
     "importIssues": "导入未关闭的工作项",
     "importIssuesHint": "已在看板上的工作项会被跳过。",
     "importIssuesAction": "导入",

@@ -32,7 +32,8 @@ import { listManagedOpenPullRequests, postPullRequestLinkback } from './connecti
 import { HttpError } from '#shared/lib';
 import { issueWebPath } from '#modules/teams/ref';
 import type { ProjectRow } from '#modules/projects/service';
-import { handleIssueComment, handleIssueEvent } from './issue-sync';
+import { handleIssueComment } from './comment-sync';
+import { handleIssueEvent } from './issue-sync';
 
 // Stores normalized repository events and applies pull request automation:
 // - a pull request links every issue it names, and a pushed commit every issue its
