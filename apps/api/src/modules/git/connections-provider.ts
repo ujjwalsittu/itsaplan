@@ -1213,3 +1213,19 @@ export async function deleteGithubIssueComment(
     { method: 'DELETE' },
   );
 }
+
+export async function createGithubIssue(
+  input: ProviderConnectionInput,
+  repository: ProviderRepository,
+  fields: { title: string; body: string; labels: string[]; assignees: string[] },
+): Promise<{ number: number; url: string | null }> {
+  ensureGithub(input);
+  const response = await providerRequest(input, `${repositoryApiPath(input, repository)}/issues`, {
+    method: 'POST',
+    body: JSON.stringify(fields),
+  });
+  const body = record(await response.json());
+  if (typeof body?.number !== 'number')
+    throw new HttpError(502, 'GitHub returned an invalid issue');
+  return { number: body.number, url: httpUrl(body.html_url) };
+}

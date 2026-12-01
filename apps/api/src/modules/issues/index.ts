@@ -96,7 +96,7 @@ import {
 } from '#modules/git/development';
 import { listDevelopmentRepositories, listManagedBranches } from '#modules/git/connections-service';
 import { attachDevelopmentFlags } from '#modules/git/flags';
-import { getLinkedRepositoryIssue } from '#modules/git/issue-sync';
+import { getLinkedRepositoryIssue, openRepositoryIssue } from '#modules/git/issue-sync';
 import { DevelopmentLinkResponse, DevelopmentRepositoryResponse } from '#modules/git/model';
 import {
   createChecklist,
@@ -345,7 +345,11 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
     '/projects/:projectKey/issues',
     async ({ project, body, user, set }) => {
       set.status = 201;
-      return createIssue(project, body, requireUser(user).id);
+      const actor = requireUser(user).id;
+      const created = await createIssue(project, body, actor);
+      // Only here: imports and issues the repository sync creates open no repository issue.
+      await openRepositoryIssue(created.id, actor);
+      return created;
     },
     {
       body: createIssueBody,

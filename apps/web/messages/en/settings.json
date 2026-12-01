@@ -523,6 +523,8 @@
     "issueColumnNone": "First column",
     "issueComments": "Copy comments",
     "issueCommentsHint": "Repository comments, and their edits and deletions, are copied to the board issue. In two-way sync with GitHub, comments written on the board are posted to the repository issue too.",
+    "createIssues": "Open GitHub issues",
+    "createIssuesHint": "A new board issue also opens an issue in this repository, while it is the project's only two-way repository.",
     "importIssues": "Import open issues",
     "importIssuesHint": "Issues already on the board are skipped.",
     "importIssuesAction": "Import",

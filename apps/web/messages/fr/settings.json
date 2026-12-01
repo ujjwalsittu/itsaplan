@@ -523,6 +523,8 @@
     "issueColumnNone": "Première colonne",
     "issueComments": "Copier les commentaires",
     "issueCommentsHint": "Les commentaires du dépôt, leurs modifications et leurs suppressions sont copiés dans le ticket du tableau. En synchronisation bidirectionnelle avec GitHub, les commentaires écrits sur le tableau sont aussi publiés dans le ticket du dépôt.",
+    "createIssues": "Ouvrir des tickets GitHub",
+    "createIssuesHint": "Chaque nouveau ticket du tableau ouvre aussi un ticket dans ce dépôt, tant qu'il est le seul dépôt du projet en synchronisation bidirectionnelle.",
     "importIssues": "Importer les tickets ouverts",
     "importIssuesHint": "Les tickets déjà sur le tableau sont ignorés.",
     "importIssuesAction": "Importer",

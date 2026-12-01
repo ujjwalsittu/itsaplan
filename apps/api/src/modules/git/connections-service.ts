@@ -61,6 +61,7 @@ export interface GitManagedRepositoryDto {
   issueSync: IssueSyncMode;
   issueColumnId: number | null;
   issueComments: boolean;
+  createIssues: boolean;
 }
 
 export interface RepositoryLabelMapping {
@@ -93,6 +94,7 @@ const repositoryColumns = {
   issueSync: gitManagedRepository.issueSync,
   issueColumnId: gitManagedRepository.issueColumnId,
   issueComments: gitManagedRepository.issueComments,
+  createIssues: gitManagedRepository.createIssues,
 };
 
 function mapRepository(row: {
@@ -105,6 +107,7 @@ function mapRepository(row: {
   issueSync: string;
   issueColumnId: number | null;
   issueComments: boolean;
+  createIssues: boolean;
 }): GitManagedRepositoryDto {
   return {
     ...row,
@@ -704,6 +707,7 @@ export async function updateManagedRepository(
     issueSync?: IssueSyncMode;
     issueColumnId?: number | null;
     issueComments?: boolean;
+    createIssues?: boolean;
     labelMappings?: RepositoryLabelMapping[];
   },
 ): Promise<GitManagedRepositoryDto> {
@@ -740,6 +744,7 @@ export async function updateManagedRepository(
   if (patch.issueSync !== undefined) fields.issueSync = patch.issueSync;
   if (patch.issueColumnId !== undefined) fields.issueColumnId = patch.issueColumnId;
   if (patch.issueComments !== undefined) fields.issueComments = patch.issueComments;
+  if (patch.createIssues !== undefined) fields.createIssues = patch.createIssues;
   const [updated] = await db
     .update(gitManagedRepository)
     .set({ ...fields, updatedAt: new Date() })

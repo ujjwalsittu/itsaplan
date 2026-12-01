@@ -361,9 +361,9 @@ export const gitSettingsRoutes = new Elysia({
       detail: {
         summary: "Update a connected repository's issue sync",
         description:
-          'Set the issue sync mode, the column new issues land in, comment sync, and the ' +
-          'project label and issue type each repository label becomes. labelMappings ' +
-          'replaces every mapping.',
+          'Set the issue sync mode, the column new issues land in, comment sync, whether a ' +
+          'new issue opens a GitHub issue (createIssues), and the project label and issue ' +
+          'type each repository label becomes. labelMappings replaces every mapping.',
         ...mcpTool('update_git_repository', { openWorldHint: true }),
       },
     },

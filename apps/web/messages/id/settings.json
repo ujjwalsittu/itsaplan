@@ -523,6 +523,8 @@
     "issueColumnNone": "Kolom pertama",
     "issueComments": "Salin komentar",
     "issueCommentsHint": "Komentar repositori, beserta suntingan dan penghapusannya, disalin ke issue di papan. Dalam sinkronisasi dua arah dengan GitHub, komentar yang ditulis di papan juga diposting ke issue repositori.",
+    "createIssues": "Buka issue GitHub",
+    "createIssuesHint": "Setiap issue baru di papan juga membuka issue di repositori ini, selama ini satu-satunya repositori proyek dengan sinkronisasi dua arah.",
     "importIssues": "Impor issue terbuka",
     "importIssuesHint": "Issue yang sudah ada di papan dilewati.",
     "importIssuesAction": "Impor",

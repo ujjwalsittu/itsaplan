@@ -1118,6 +1118,9 @@ export const gitManagedRepository = pgTable(
       onDelete: 'set null',
     }),
     issueComments: boolean('issue_comments').notNull().default(false),
+    // In 'two_way' mode on GitHub, a new issue of the project opens a repository issue
+    // while this is the project's only two-way repository.
+    createIssues: boolean('create_issues').notNull().default(true),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },

@@ -1,0 +1,1 @@
+ALTER TABLE "git_managed_repository" ADD COLUMN "create_issues" boolean DEFAULT true NOT NULL;

@@ -138,6 +138,11 @@ export const GitManagedRepositoryResponse = t.Object({
   issueSync: IssueSyncMode,
   issueColumnId: t.Nullable(t.Number({ description: 'Null puts new issues in the first column.' })),
   issueComments: t.Boolean(),
+  createIssues: t.Boolean({
+    description:
+      'In two_way sync on GitHub, a new issue opens a repository issue while this is the ' +
+      "project's only two_way repository.",
+  }),
 });
 
 const RepositoryLabelMapping = t.Object({
@@ -150,6 +155,7 @@ export const updateManagedRepositoryBody = t.Object({
   issueSync: t.Optional(IssueSyncMode),
   issueColumnId: t.Optional(t.Nullable(t.Number())),
   issueComments: t.Optional(t.Boolean()),
+  createIssues: t.Optional(t.Boolean()),
   labelMappings: t.Optional(t.Array(RepositoryLabelMapping, { maxItems: 500 })),
 });
 

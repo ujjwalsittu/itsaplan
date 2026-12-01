@@ -41,24 +41,29 @@ export function fakeGithub() {
       const url = new URL(req.url);
       const path = url.pathname.replace(/^\/api\/v3/, '');
       if (path === '/user') return Response.json({ login: 'octo' });
-      if (path === '/repositories/1')
+      // Repository 2 is a second repository a project may connect; it has no issues.
+      const repositoryId = path.match(/^\/repositories\/([12])$/)?.[1];
+      if (repositoryId) {
+        const name = repositoryId === '1' ? 'site' : 'docs';
         return Response.json({
-          id: 1,
-          full_name: 'acme/site',
-          html_url: 'https://github.example/acme/site',
+          id: Number(repositoryId),
+          full_name: `acme/${name}`,
+          html_url: `https://github.example/acme/${name}`,
           permissions: { admin: true },
         });
-      if (path === '/repos/acme/site/hooks' && req.method === 'GET')
+      }
+      const hooksPath = /^\/repos\/acme\/[^/]+\/hooks$/.test(path);
+      if (hooksPath && req.method === 'GET')
         return Response.json(
           [...hooks].map(([id, hook]) => ({ id, config: { url: hook.url }, events: hook.events })),
         );
-      if (path === '/repos/acme/site/hooks' && req.method === 'POST') {
+      if (hooksPath && req.method === 'POST') {
         const body = (await req.json()) as { config: { url: string }; events: string[] };
         const id = hooks.size + 1;
         hooks.set(id, { url: body.config.url, events: body.events });
         return Response.json({ id }, { status: 201 });
       }
-      const hook = path.match(/^\/repos\/acme\/site\/hooks\/(\d+)$/);
+      const hook = path.match(/^\/repos\/acme\/[^/]+\/hooks\/(\d+)$/);
       if (hook && req.method === 'PATCH') {
         const body = (await req.json()) as { config: { url: string }; events: string[] };
         hooks.set(Number(hook[1]), { url: body.config.url, events: body.events });

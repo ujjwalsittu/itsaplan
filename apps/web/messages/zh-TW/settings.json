@@ -523,6 +523,8 @@
     "issueColumnNone": "第一欄",
     "issueComments": "複製留言",
     "issueCommentsHint": "存放庫中的留言及其編輯與刪除會複製到看板上的工作項目。與 GitHub 雙向同步時，在看板上發表的留言也會發布到存放庫的議題中。",
+    "createIssues": "在 GitHub 中建立議題",
+    "createIssuesHint": "看板上新建的工作項目也會在此存放庫中建立議題，前提是它是專案中唯一雙向同步的存放庫。",
     "importIssues": "匯入未關閉的工作項目",
     "importIssuesHint": "已在看板上的工作項目會被略過。",
     "importIssuesAction": "匯入",

@@ -23,6 +23,7 @@ import { getAssignmentEligibility } from '#modules/members/service';
 import { getProjectById, type ProjectRow } from '#modules/projects/service';
 import {
   PROVIDER_LABEL,
+  createGithubIssue,
   createGithubLabel,
   getGithubIssueLabels,
   listProviderLabels,
@@ -41,7 +42,8 @@ import { mappedLogin, mappedUserIds } from './user-mapping';
 // repository issue becomes an issue here, and moving that issue between an open and a
 // closed state closes or reopens the repository issue. In 'two_way' mode a change of
 // the repository issue (title, description, labels, state, assignees) also comes back
-// here, and on GitHub a change of those fields here goes to the repository issue.
+// here, and on GitHub a change of those fields here goes to the repository issue, and a
+// new issue here opens one in the project's only two-way repository.
 // A change made with the connection's own token is not read back, and a change the
 // sync made here is not sent back.
 
@@ -198,6 +200,16 @@ async function mappedTargets(repositoryId: number, labels: string[]): Promise<Ma
 // A claim the process that made it never finished or released: it stopped in between.
 const staleClaim = () => sql`now() - interval '10 minutes'`;
 
+const ISSUE_LINK_LOCK_NS = 8244;
+
+type Executor = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+// Held while a repository issue opened from here is created and linked, so the
+// delivery of its own opening waits and then finds it linked.
+async function lockIssueLinks(tx: Executor, repositoryId: number): Promise<void> {
+  await tx.execute(sql`select pg_advisory_xact_lock(${ISSUE_LINK_LOCK_NS}, ${repositoryId})`);
+}
+
 // Inserts the link before the issue exists, so two deliveries or imports of one
 // repository issue cannot both create it. Returns null when it is already linked.
 async function claimIssueLink(repositoryId: number, snapshot: IssueSnapshot) {
@@ -208,16 +220,19 @@ async function claimIssueLink(repositoryId: number, snapshot: IssueSnapshot) {
   await db
     .delete(gitIssueLink)
     .where(and(sameIssue, isNull(gitIssueLink.issueId), lt(gitIssueLink.createdAt, staleClaim())));
-  const [claim] = await db
-    .insert(gitIssueLink)
-    .values({
-      repositoryId,
-      number: snapshot.number,
-      url: snapshot.url,
-      state: snapshot.state,
-    })
-    .onConflictDoNothing()
-    .returning({ id: gitIssueLink.id });
+  const [claim] = await db.transaction(async (tx) => {
+    await lockIssueLinks(tx, repositoryId);
+    return tx
+      .insert(gitIssueLink)
+      .values({
+        repositoryId,
+        number: snapshot.number,
+        url: snapshot.url,
+        state: snapshot.state,
+      })
+      .onConflictDoNothing()
+      .returning({ id: gitIssueLink.id });
+  });
   return claim?.id ?? null;
 }
 
@@ -537,11 +552,19 @@ async function nextGithubLabels(
       .from(gitRepositoryLabel)
       .where(eq(gitRepositoryLabel.repositoryId, row.repositoryId)),
   ]);
+  await createMissingGithubLabels(call, repositoryLabels, wanted);
+  const ours = new Set([...projectLabels, ...mappings].map((item) => item.name.toLowerCase()));
+  return [...new Set([...present.filter((name) => !ours.has(name.toLowerCase())), ...wanted])];
+}
+
+async function createMissingGithubLabels(
+  call: ReturnType<typeof providerCallArgs>,
+  repositoryLabels: { name: string }[],
+  wanted: string[],
+): Promise<void> {
   const known = new Set(repositoryLabels.map((item) => item.name.toLowerCase()));
   for (const name of wanted)
     if (!known.has(name.toLowerCase())) await createGithubLabel(call.input, call.repository, name);
-  const ours = new Set([...projectLabels, ...mappings].map((item) => item.name.toLowerCase()));
-  return [...new Set([...present.filter((name) => !ours.has(name.toLowerCase())), ...wanted])];
 }
 
 // Returns whether anything was sent.
@@ -596,6 +619,78 @@ export async function pushLinkedIssue(issueId: number, actor: ActivityActor): Pr
     if (!row) console.error(`[git] could not sync issue ${issueId}:`, error);
     else await recordSyncError(row.repositoryId, `${row.fullName}#${row.number}`, error);
   }
+}
+
+// The repository a new issue of the project opens an issue in: the project's only
+// 'two_way' repository, while it is on GitHub and its createIssues setting is on.
+async function issueOpeningRepository(projectId: number) {
+  const rows = await db
+    .select({
+      id: gitManagedRepository.id,
+      connectionId: gitManagedRepository.connectionId,
+      createIssues: gitManagedRepository.createIssues,
+      ...providerCallColumns,
+    })
+    .from(gitManagedRepository)
+    .innerJoin(
+      gitProviderConnection,
+      eq(gitManagedRepository.connectionId, gitProviderConnection.id),
+    )
+    .where(
+      and(
+        eq(gitManagedRepository.projectId, projectId),
+        eq(gitManagedRepository.issueSync, 'two_way'),
+      ),
+    )
+    .limit(2);
+  const [row] = rows;
+  return rows.length === 1 && row!.provider === 'github' && row!.createIssues ? row! : null;
+}
+
+// Opens a repository issue for an issue just created here and links the two. An issue
+// the sync created is skipped: it already has one. The issue exists either way, so a
+// failure is recorded on the repository, not thrown.
+export async function openRepositoryIssue(issueId: number, actor: ActivityActor): Promise<void> {
+  if (isFromRepository(actor)) return;
+  let row: Awaited<ReturnType<typeof issueOpeningRepository>> = null;
+  try {
+    const current = await getIssue(issueId);
+    if (!current) return;
+    row = await issueOpeningRepository(current.projectId);
+    if (!row || !(await gitIntegrationEnabled(current.projectId))) return;
+    const repository = row;
+    const fields = await localFields(repository, issueId);
+    const call = providerCallArgs(repository);
+    await createMissingGithubLabels(
+      call,
+      await listProviderLabels(call.input, call.repository),
+      fields.labels,
+    );
+    await db.transaction(async (tx) => {
+      await lockIssueLinks(tx, repository.id);
+      const created = await createGithubIssue(call.input, call.repository, {
+        title: fields.title,
+        body: fields.body,
+        labels: fields.labels,
+        assignees: fields.assignee ? [fields.assignee] : [],
+      });
+      await tx.insert(gitIssueLink).values({
+        repositoryId: repository.id,
+        number: created.number,
+        issueId,
+        url: created.url,
+        state: 'open',
+        syncedHashes: fieldHashes(fields),
+      });
+    });
+    await clearSyncError(repository.id);
+  } catch (error) {
+    if (!row) console.error(`[git] could not open a repository issue for ${issueId}:`, error);
+    else await recordSyncError(row.id, row.fullName, error);
+    return;
+  }
+  // A repository issue opens open: an issue created in a closed column closes it.
+  await pushLinkedIssue(issueId, actor);
 }
 
 // A webhook error stays until the webhook is fixed.

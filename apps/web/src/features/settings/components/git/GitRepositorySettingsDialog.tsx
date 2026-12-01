@@ -14,6 +14,7 @@ import {
 import { Switch } from '@/components/ui/switch';
 import { useUpdateGitRepository } from '../../services/settings.service';
 import GitColumnSelect from './GitColumnSelect';
+import GitCreateIssuesRow from './GitCreateIssuesRow';
 import GitIssueImport from './GitIssueImport';
 import GitIssueSyncModeSelect from './GitIssueSyncModeSelect';
 import GitLabelMappingList from './GitLabelMappingList';
@@ -86,6 +87,12 @@ export default function GitRepositorySettingsDialog({
                   />
                 }
               />
+              {repository.issueSync === 'two_way' && (
+                <GitCreateIssuesRow
+                  checked={repository.createIssues}
+                  onChange={(createIssues) => change({ createIssues })}
+                />
+              )}
               <GitIssueImport
                 projectKey={projectKey}
                 repositoryId={repository.id}

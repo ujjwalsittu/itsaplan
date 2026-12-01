@@ -57,6 +57,9 @@ export interface GitManagedRepository {
   // Where new issues land; null is the project's first column.
   issueColumnId: number | null;
   issueComments: boolean;
+  // In two-way sync on GitHub, a new issue opens a repository issue while this is the
+  // project's only two-way repository.
+  createIssues: boolean;
 }
 
 // The project label and the issue type a repository label becomes; either may be null.
@@ -316,6 +319,7 @@ export const updateGitRepository = (
     issueSync?: IssueSyncMode;
     issueColumnId?: number | null;
     issueComments?: boolean;
+    createIssues?: boolean;
     labelMappings?: RepositoryLabelMapping[];
   },
 ) =>

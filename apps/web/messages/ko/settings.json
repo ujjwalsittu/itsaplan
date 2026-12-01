@@ -523,6 +523,8 @@
     "issueColumnNone": "첫 번째 열",
     "issueComments": "댓글 복사",
     "issueCommentsHint": "저장소의 댓글과 그 수정, 삭제가 보드의 이슈로 복사됩니다. GitHub와 양방향 동기화하면 보드에서 작성한 댓글도 저장소 이슈에 게시됩니다.",
+    "createIssues": "GitHub 이슈 열기",
+    "createIssuesHint": "보드의 새 이슈가 이 저장소에도 이슈를 엽니다. 이 저장소가 프로젝트의 유일한 양방향 동기화 저장소일 때만 적용됩니다.",
     "importIssues": "열린 이슈 가져오기",
     "importIssuesHint": "이미 보드에 있는 이슈는 건너뜁니다.",
     "importIssuesAction": "가져오기",
