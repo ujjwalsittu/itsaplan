@@ -193,6 +193,7 @@ needed. Run it again later to restart the instance; the data stays.
 - [Deploy on Kubernetes](docs/helm.md) — Helm chart for any Kubernetes cluster
 - [Local development](docs/development.md) — running the apps on the host, and the tests
 - [Coding agent setup](docs/runner.md) — the config for each CLI that `@itsaplan/runner` runs
+- [Repositories and pull requests](docs/git.md) — linking branches, pull requests and commits, automations, and issue sync
 - [MCP server](docs/mcp.md) — connecting an MCP client, what its tools can do, and the limits
 - [Agent endpoint](docs/agent-endpoint.md) — the instance sends an external agent's tasks to a URL that you run, such as an AWS Lambda function
 - [Supervision](docs/supervision.md) — the Brief, blocked issues, decisions, project updates and the Slack app

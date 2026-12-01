@@ -33,7 +33,7 @@ Date: 2026-11-26. Sources: itsaplan.dev pages, github.com/croffasia/itsaplan (v1
 | Decision requests and approvals | yes | no | n/a |
 | Project updates and health, predicted finish | yes | health on initiatives only | n/a |
 | Slack app (daily brief DM, due alerts, decision buttons) | yes | Slack notifications only | n/a |
-| GitHub App (PR links, "Fixes" closes, state moves, issue sync) | yes | PR links from 5 forges, "Fixes KEY-42" closes | n/a |
+| GitHub App (PR links, "Fixes" closes, state moves, issue sync) | yes | token-based, no App: PR, branch and commit links, draft/open/review/merge moves, review and check flags, two-way GitHub issue and comment sync ([git.md](../git.md)) | n/a |
 | Agents as members, Claude cloud runs, run log, guardrails, loops | yes (P7) | own agent system: any model, external runner incl. Claude Code, schedules, traces, usage | n/a |
 | Plane MCP tools used by every project's agents | yes, all repos | different MCP server and tool names | n/a |
 | Ask, Triage, Meeting notes (P7) | new | agent chat covers some of it | n/a |

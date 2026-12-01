@@ -73,7 +73,8 @@ Each area with representative tools (the full list is in the [appendix](#appendi
   `list_ai_agent_traces`, `create_agent_schedule`, `create_agent_skill`,
   `create_configured_tool`, `create_integration_credential`, `list_used_model_prices`.
 - **Git:** `create_git_connection`, `connect_git_repositories`, `update_project_git_settings`,
-  `import_git_repository_issues`, `link_issue_pull_request`.
+  `import_git_repository_issues`, `backfill_git_repository_pull_requests`,
+  `set_git_user_mapping`, `link_issue_pull_request`.
 - **Imports and templates:** `create_import_job`, `preview_linear_import`, `export_project`,
   `publish_project_template`, `import_project_template`.
 - **Webhooks:** `create_webhook`, `list_webhook_deliveries`, `rotate_webhook_secret`.
