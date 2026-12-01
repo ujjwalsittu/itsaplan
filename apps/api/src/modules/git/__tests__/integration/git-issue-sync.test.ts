@@ -16,6 +16,7 @@ interface FakeIssue {
   body: string;
   state: 'open' | 'closed';
   labels: string[];
+  assignees?: string[];
   pullRequest?: boolean;
 }
 
@@ -23,6 +24,11 @@ function fakeGithub() {
   const hooks = new Map<number, { url: string; events: string[] }>();
   const issues: FakeIssue[] = [];
   const stateChanges: { number: number; state: string; reason?: string }[] = [];
+  // Two-way pushes: every PATCH that writes more than the state.
+  const issueUpdates: { number: number; body: Record<string, unknown> }[] = [];
+  const createdLabels: string[] = [];
+  // The labels the repository issue has now, read before a label push.
+  const issueLabels = new Map<number, string[]>();
   // labelPages: 'endless' names a next page of new labels forever; 'stuck' names page 1 again.
   const control = {
     refuseIssueWrites: false,
@@ -58,6 +64,12 @@ function fakeGithub() {
         hooks.set(Number(hook[1]), { url: body.config.url, events: body.events });
         return Response.json({ id: Number(hook[1]) });
       }
+      if (path === '/repos/acme/site/labels' && req.method === 'POST') {
+        const body = (await req.json()) as { name: string };
+        createdLabels.push(body.name);
+        labels.push(body.name);
+        return Response.json({ name: body.name }, { status: 201 });
+      }
       if (path === '/repos/acme/site/labels') {
         if (!control.labelPages)
           return Response.json(labels.map((name) => ({ name, color: 'EE0701' })));
@@ -79,6 +91,18 @@ function fakeGithub() {
         );
       }
       const issue = path.match(/^\/repos\/acme\/site\/issues\/(\d+)$/);
+      if (issue && req.method === 'GET') {
+        const number = Number(issue[1]);
+        return Response.json(
+          githubIssue({
+            number,
+            title: '',
+            body: '',
+            state: 'open',
+            labels: issueLabels.get(number) ?? [],
+          }),
+        );
+      }
       if (issue && req.method === 'PATCH') {
         if (control.refuseIssueWrites)
           return Response.json(
@@ -86,6 +110,10 @@ function fakeGithub() {
             { status: 403 },
           );
         const body = (await req.json()) as { state: string; state_reason?: string };
+        if (Object.keys(body).some((key) => key !== 'state' && key !== 'state_reason')) {
+          issueUpdates.push({ number: Number(issue[1]), body });
+          return Response.json({ number: Number(issue[1]) });
+        }
         stateChanges.push({
           number: Number(issue[1]),
           state: body.state,
@@ -101,6 +129,9 @@ function fakeGithub() {
     hooks,
     issues,
     stateChanges,
+    issueUpdates,
+    createdLabels,
+    issueLabels,
     control,
     stop: () => server.stop(true),
   };
@@ -115,6 +146,7 @@ function githubIssue(issue: FakeIssue, stateReason: string | null = null) {
     state: issue.state,
     state_reason: stateReason,
     labels: issue.labels.map((name) => ({ name })),
+    assignees: (issue.assignees ?? []).map((login) => ({ login })),
     user: { login: 'contributor' },
     ...(issue.pullRequest ? { pull_request: { url: 'x' } } : {}),
   };
@@ -122,6 +154,9 @@ function githubIssue(issue: FakeIssue, stateReason: string | null = null) {
 
 interface Setup {
   asOwner: Api;
+  ownerId: string;
+  teamId: number;
+  connectionId: number;
   webhookId: string;
   secret: string;
   repositoryId: number;
@@ -144,6 +179,9 @@ async function setup(fake: ReturnType<typeof fakeGithub>): Promise<Setup> {
   const view = (await asOwner.projects({ projectKey: 'MKT' }).get()).data!;
   return {
     asOwner,
+    ownerId: owner.userId,
+    teamId: created.data!.teamId,
+    connectionId: connection.data!.id,
     webhookId: settings.webhookId,
     secret: settings.secret,
     repositoryId: connected.data!.repositories[0]!.id,
@@ -177,12 +215,13 @@ async function deliver(s: Setup, event: string, payload: unknown) {
 function issueEvent(
   action: string,
   issue: FakeIssue,
-  extra: { stateReason?: string; changes?: object } = {},
+  extra: { stateReason?: string; changes?: object; sender?: string } = {},
 ) {
   return {
     action,
     issue: githubIssue(issue, extra.stateReason ?? null),
     repository: { full_name: 'acme/site' },
+    sender: { login: extra.sender ?? 'contributor' },
     ...(extra.changes ? { changes: extra.changes } : {}),
   };
 }
@@ -712,5 +751,154 @@ describe('Repository issue sync', () => {
     expect((await scope.patch({ issueSync: 'two_way' })).status).toBe(403);
     expect((await scope.mapping.get()).status).toBe(403);
     expect((await scope.issues.import.post({})).status).toBe(403);
+  });
+  async function addMember(s: Setup) {
+    const member = await signUpTestUser({ name: 'Member' });
+    const invite = await s.asOwner
+      .projects({ projectKey: 'MKT' })
+      .invites.post({ email: member.email, role: 'member' });
+    await authedApi(member.cookie).invites({ token: invite.data!.token }).accept.post();
+    return member;
+  }
+
+  function mapLogin(s: Setup, providerLogin: string, userId: string) {
+    return s.asOwner
+      .teams({ teamId: s.teamId })
+      .settings.git.connections({ connectionId: s.connectionId })
+      ['user-mappings'].put({ providerLogin, userId });
+  }
+
+  async function issueDetail(s: Setup) {
+    const [created] = await boardIssues(s.asOwner);
+    return (await s.asOwner.issues({ issueId: created!.id }).get()).data!;
+  }
+
+  it('assigns the member a mapped login stands for and ignores unmapped logins', async () => {
+    const s = await setup(fake);
+    const member = await addMember(s);
+    await repository(s).patch({ issueSync: 'two_way' });
+    expect((await mapLogin(s, 'Dev', member.userId)).status).toBe(200);
+
+    await deliver(s, 'issues', issueEvent('opened', { ...opened, assignees: ['stranger', 'dev'] }));
+    expect((await issueDetail(s)).assigneeUserId).toBe(member.userId);
+
+    await deliver(s, 'issues', issueEvent('unassigned', { ...opened, assignees: ['stranger'] }));
+    const detail = await issueDetail(s);
+    expect(detail.assigneeUserId).toBeNull();
+    const feed = (await s.asOwner.issues({ issueId: detail.id }).feed.get({ query: {} })).data!;
+    expect(feed.items).toEqual(
+      expect.arrayContaining([expect.objectContaining({ actorName: 'GitHub' })]),
+    );
+
+    await s.asOwner.issues({ issueId: detail.id }).patch({ assigneeUserId: s.ownerId });
+    await deliver(s, 'issues', issueEvent('assigned', { ...opened, assignees: ['stranger'] }));
+    expect((await issueDetail(s)).assigneeUserId).toBe(s.ownerId);
+  });
+
+  it('ignores two-way changes and comments the connection itself sent', async () => {
+    const s = await setup(fake);
+    await repository(s).patch({ issueSync: 'two_way', issueComments: true });
+
+    // The owner of the token may open issues in the repository.
+    expect(
+      await deliver(s, 'issues', issueEvent('opened', opened, { sender: 'Octo' })),
+    ).toMatchObject({ handled: 'issue' });
+    const edit = issueEvent('edited', { ...opened, title: 'Echo' }, { sender: 'octo' });
+    expect(await deliver(s, 'issues', edit)).toMatchObject({ handled: 'ignored' });
+    const comment = {
+      action: 'created',
+      issue: githubIssue(opened),
+      comment: { body: 'Echo', user: { login: 'octo' } },
+      repository: { full_name: 'acme/site' },
+      sender: { login: 'octo' },
+    };
+    expect(await deliver(s, 'issue_comment', comment)).toMatchObject({ handled: 'ignored' });
+    expect((await issueDetail(s)).title).toBe(opened.title);
+  });
+
+  it('sends each changed field of a two-way issue to GitHub', async () => {
+    const s = await setup(fake);
+    const done = s.columns.find((c) => c.stateType === 'completed')!;
+    const labelsApi = s.asOwner.projects({ projectKey: 'MKT' }).labels;
+    const bug = (await labelsApi.post({ name: 'Bug', color: '#f00' })).data!;
+    const local = (await labelsApi.post({ name: 'Local', color: '#00f' })).data!;
+    await repository(s).patch({
+      issueSync: 'two_way',
+      labelMappings: [{ externalName: 'bug', labelId: bug.id, typeId: null }],
+    });
+    await mapLogin(s, 'owner-gh', s.ownerId);
+    await deliver(s, 'issues', issueEvent('opened', opened));
+    const { id } = await issueDetail(s);
+    const edit = s.asOwner.issues({ issueId: id });
+    const last = () => fake.issueUpdates.at(-1)?.body;
+
+    await edit.patch({ title: 'New title' });
+    expect(last()).toEqual({ title: 'New title' });
+    await edit.patch({ description: 'New body' });
+    expect(last()).toEqual({ body: 'New body' });
+
+    fake.issueLabels.set(7, ['bug', 'question']);
+    await edit.patch({ labelIds: [bug.id, local.id] });
+    expect([...(last()!.labels as string[])].sort()).toEqual(['Local', 'bug', 'question']);
+    expect(fake.createdLabels).toEqual(['Local']);
+
+    await edit.patch({ assigneeUserId: s.ownerId });
+    expect(last()).toEqual({ assignees: ['owner-gh'] });
+    await edit.patch({ assigneeUserId: null });
+    expect(last()).toEqual({ assignees: [] });
+
+    await edit.patch({ columnId: done.id });
+    expect(fake.stateChanges).toEqual([{ number: 7, state: 'closed', reason: 'completed' }]);
+    expect(fake.issueUpdates).toHaveLength(5);
+  });
+
+  it('sends nothing for a change from GitHub or one that leaves the synced fields as they are', async () => {
+    const s = await setup(fake);
+    await repository(s).patch({ issueSync: 'two_way' });
+    await deliver(s, 'issues', issueEvent('opened', opened));
+    const { id } = await issueDetail(s);
+
+    const edit = issueEvent(
+      'edited',
+      { ...opened, title: 'From GitHub' },
+      { changes: { title: {} } },
+    );
+    await deliver(s, 'issues', edit);
+    expect((await issueDetail(s)).title).toBe('From GitHub');
+    await s.asOwner.issues({ issueId: id }).patch({ title: 'From GitHub', priority: 'high' });
+
+    expect(fake.issueUpdates).toEqual([]);
+    expect(fake.stateChanges).toEqual([]);
+  });
+
+  it('sends no field changes in one-way mode', async () => {
+    const s = await setup(fake);
+    await repository(s).patch({ issueSync: 'one_way' });
+    await deliver(s, 'issues', issueEvent('opened', opened));
+    const { id } = await issueDetail(s);
+
+    await s.asOwner.issues({ issueId: id }).patch({ title: 'Only here', description: 'Local' });
+
+    expect(fake.issueUpdates).toEqual([]);
+  });
+
+  it('keeps the change here when GitHub refuses it', async () => {
+    const s = await setup(fake);
+    await repository(s).patch({ issueSync: 'two_way' });
+    await deliver(s, 'issues', issueEvent('opened', opened));
+    const { id } = await issueDetail(s);
+    fake.control.refuseIssueWrites = true;
+
+    const res = await s.asOwner.issues({ issueId: id }).patch({ title: 'Kept' });
+
+    expect(res.data).toMatchObject({ title: 'Kept' });
+    const connections = await s.asOwner
+      .projects({ projectKey: 'MKT' })
+      .settings.git.connections.get();
+    expect(connections.data![0]!.repositories[0]!.lastError).toContain('acme/site#7');
+
+    fake.control.refuseIssueWrites = false;
+    await s.asOwner.issues({ issueId: id }).patch({ description: 'Retry' });
+    expect(fake.issueUpdates.at(-1)?.body).toEqual({ title: 'Kept', body: 'Retry' });
   });
 });

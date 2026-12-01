@@ -96,7 +96,7 @@ import { runOrigin } from '#modules/agents/core/run-initiator';
 import { deleteThreadsWhere } from '#modules/agents/core/runtime/memory';
 import { queueStatusRuns } from '#modules/agents/schedules/issue-runs';
 import { applySubtaskAutomation } from './automation';
-import { pushLinkedIssueState } from '#modules/git/issue-sync';
+import { pushLinkedIssue } from '#modules/git/issue-sync';
 import { changesRequestedExists, checksFailingExists } from '#modules/git/flags';
 import { assertWipLimit, columnAutoAssignee, wipLimitBreach } from '#modules/columns/service';
 
@@ -1579,8 +1579,8 @@ export async function updateIssue(
         await emitIssueEvent('issue.state_changed', after, actor);
         await queueStatusRuns([id], after.columnId, actorId(actor));
         await applySubtaskAutomation(after, actor);
-        await pushLinkedIssueState(id, after.columnId);
       }
+      await pushLinkedIssue(id, actor);
     }
   }
   return after;
@@ -1738,6 +1738,7 @@ export async function setIssueLabels(
   for (const labelId of removed)
     events.push({ action: 'label_remove', from: rowSide(names.get(labelId), labelId) });
   await recordActivity(issueId, events, actor);
+  if (added.length > 0 || removed.length > 0) await pushLinkedIssue(issueId, actor);
 
   if (emitEvent && (added.length > 0 || removed.length > 0)) {
     const issueRow = await getIssue(issueId);

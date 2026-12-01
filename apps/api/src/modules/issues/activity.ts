@@ -549,8 +549,10 @@ export interface ActivityInput extends ActivityPayload {
 // The actor behind a write: the session user's id (a member or an agent's bot
 // user), null/undefined for an anonymous system write, or a named system actor
 // ({ system: 'GitHub' }) whose name is stored as the entry's actor_name without a
-// user behind it.
-export type ActivityActor = string | null | undefined | { system: string };
+// user behind it. fromRepository marks a write the repository issue sync made, which is
+// never sent back to the repository.
+export type ActivityActor =
+  string | null | undefined | { system: string; fromRepository?: boolean };
 
 // The user id of an actor, or null when it is a system write.
 export function actorId(actor: ActivityActor): string | null {

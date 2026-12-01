@@ -104,9 +104,11 @@ export interface IssueSnapshot {
   stateReason: 'completed' | 'not_planned' | null;
   labels: string[];
   author: string | null;
+  // Logins; GitLab issues carry none, so their assignees never sync.
+  assignees: string[];
 }
 
-export type IssueField = 'title' | 'body' | 'labels' | 'state';
+export type IssueField = 'title' | 'body' | 'labels' | 'state' | 'assignees';
 
 export interface IssueEvent extends IssueSnapshot {
   kind: 'issue';
@@ -115,6 +117,8 @@ export interface IssueEvent extends IssueSnapshot {
   // The fields this change touched. Only those are copied, so an edit made here to a
   // field the repository did not change is kept.
   changed: IssueField[];
+  // Who made the change. A change made with the connection's own token is skipped.
+  sender: string | null;
 }
 
 export interface IssueCommentEvent {
@@ -123,6 +127,7 @@ export interface IssueCommentEvent {
   number: number;
   body: string;
   author: string | null;
+  sender: string | null;
 }
 
 export type GitEvent =
@@ -238,6 +243,7 @@ interface GithubPayload {
   repository?: { full_name?: string; default_branch?: string; html_url?: string };
   issue?: GithubIssue;
   comment?: { body?: string | null; user?: { login?: string } };
+  sender?: { login?: string };
   // Gitea and Forgejo send comments on pull requests as issue_comment too.
   is_pull?: boolean;
   changes?: { title?: unknown; body?: unknown };
@@ -253,6 +259,7 @@ interface GithubIssue {
   state_reason?: string | null;
   labels?: ({ name?: string } | string)[];
   user?: { login?: string };
+  assignees?: { login?: string }[] | null;
   // Set on a pull request, which both hosts also list among issues.
   pull_request?: unknown;
 }
@@ -274,6 +281,7 @@ export function githubIssueSnapshot(value: unknown): IssueSnapshot | null {
         : 'completed',
     labels: labelNames((issue.labels ?? []).map((l) => (typeof l === 'string' ? l : l?.name))),
     author: issue.user?.login ?? null,
+    assignees: labelNames((issue.assignees ?? []).map((a) => a?.login)),
   };
 }
 
@@ -281,7 +289,7 @@ function labelNames(names: (string | undefined)[]): string[] {
   return [...new Set(names.filter((name): name is string => !!name))];
 }
 
-const ALL_ISSUE_FIELDS: IssueField[] = ['title', 'body', 'labels', 'state'];
+const ALL_ISSUE_FIELDS: IssueField[] = ['title', 'body', 'labels', 'state', 'assignees'];
 
 // GitHub names the label changes labeled and unlabeled, Gitea and Forgejo
 // label_updated and label_cleared.
@@ -293,6 +301,7 @@ function githubIssueChanges(
   if (action === 'closed' || action === 'reopened') return ['state'];
   if (['labeled', 'unlabeled', 'label_updated', 'label_cleared'].includes(action ?? ''))
     return ['labels'];
+  if (action === 'assigned' || action === 'unassigned') return ['assignees'];
   if (action !== 'edited') return null;
   const fields: IssueField[] = [];
   if (changes?.title) fields.push('title');
@@ -301,7 +310,7 @@ function githubIssueChanges(
 }
 
 function parseGithubIssue(payload: unknown): IssueEvent | null {
-  const { action, issue, repository, changes } = payload as GithubPayload;
+  const { action, issue, repository, changes, sender } = payload as GithubPayload;
   const snapshot = githubIssueSnapshot(issue);
   const changed = githubIssueChanges(action, changes);
   if (!snapshot || !changed || !repository?.full_name) return null;
@@ -310,6 +319,7 @@ function parseGithubIssue(payload: unknown): IssueEvent | null {
     action: action === 'opened' ? 'opened' : 'updated',
     repo: repository.full_name,
     changed,
+    sender: sender?.login ?? null,
     ...snapshot,
     // Forgejo sends label_cleared with the issue as it was before the labels went.
     ...(action === 'label_cleared' ? { labels: [] } : {}),
@@ -317,7 +327,7 @@ function parseGithubIssue(payload: unknown): IssueEvent | null {
 }
 
 function parseGithubIssueComment(payload: unknown): IssueCommentEvent | null {
-  const { action, issue, comment, repository, is_pull: isPull } = payload as GithubPayload;
+  const { action, issue, comment, repository, sender, is_pull: isPull } = payload as GithubPayload;
   if (action !== 'created' || isPull || issue?.pull_request || !issue?.number) return null;
   if (!comment?.body || !repository?.full_name) return null;
   return {
@@ -326,6 +336,7 @@ function parseGithubIssueComment(payload: unknown): IssueCommentEvent | null {
     number: issue.number,
     body: comment.body,
     author: comment.user?.login ?? null,
+    sender: sender?.login ?? null,
   };
 }
 
@@ -635,6 +646,8 @@ function parseGitlabIssue(payload: GitlabPayload): IssueEvent | null {
     stateReason: issue.state === 'closed' ? 'completed' : null,
     labels: labelNames((labels ?? []).map((l) => l.title)),
     author: user?.username ?? null,
+    assignees: [],
+    sender: user?.username ?? null,
   };
 }
 
@@ -652,6 +665,7 @@ function parseGitlabNote(payload: GitlabPayload): IssueCommentEvent | null {
     number: issue.iid,
     body: note.note,
     author: user?.username ?? null,
+    sender: user?.username ?? null,
   };
 }
 
@@ -678,6 +692,7 @@ export function gitlabIssueSnapshot(value: unknown): IssueSnapshot | null {
     stateReason: closed ? 'completed' : null,
     labels: labelNames(issue.labels ?? []),
     author: issue.author?.username ?? null,
+    assignees: [],
   };
 }
 

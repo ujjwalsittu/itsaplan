@@ -1534,6 +1534,13 @@
       "when": 1796063553663,
       "tag": "0218_eager_arclight",
       "breakpoints": true
+    },
+    {
+      "idx": 219,
+      "version": "7",
+      "when": 1796065674124,
+      "tag": "0219_chilly_magus",
+      "breakpoints": true
     }
   ]
 }

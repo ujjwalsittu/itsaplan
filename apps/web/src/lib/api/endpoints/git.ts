@@ -229,6 +229,53 @@ export const disconnectGitProvider = (teamId: number, connectionId: number) =>
     method: 'DELETE',
   });
 
+// A provider login of a team's account and the member it stands for. Synced issue
+// assignees go through these mappings.
+export interface GitUserMapping {
+  providerLogin: string;
+  userId: string;
+  name: string;
+}
+
+export interface GitUserMappingLogin {
+  providerLogin: string;
+  userId: string | null;
+  // The member whose email is the login's public email, while the login is unmapped.
+  suggestedUserId: string | null;
+}
+
+export interface GitUserMappingMember {
+  userId: string;
+  name: string;
+  username: string | null;
+}
+
+export interface GitUserMappingSuggestions {
+  logins: GitUserMappingLogin[];
+  members: GitUserMappingMember[];
+}
+
+const userMappingsPath = (teamId: number, connectionId: number) =>
+  `/teams/${teamId}/settings/git/connections/${connectionId}/user-mappings`;
+
+export const suggestGitUserMappings = (teamId: number, connectionId: number) =>
+  request<GitUserMappingSuggestions>(`${userMappingsPath(teamId, connectionId)}/suggestions`);
+
+export const setGitUserMapping = (
+  teamId: number,
+  connectionId: number,
+  input: { providerLogin: string; userId: string },
+) =>
+  request<GitUserMapping[]>(userMappingsPath(teamId, connectionId), {
+    method: 'PUT',
+    body: JSON.stringify(input),
+  });
+
+export const deleteGitUserMapping = (teamId: number, connectionId: number, providerLogin: string) =>
+  request<void>(`${userMappingsPath(teamId, connectionId)}/${encodeURIComponent(providerLogin)}`, {
+    method: 'DELETE',
+  });
+
 export const listAvailableGitRepositories = (
   projectKey: string,
   connectionId: number,

@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import {
   db,
   gitIssueLink,
@@ -5,6 +6,7 @@ import {
   gitProviderConnection,
   gitRepositoryLabel,
   issue,
+  label,
 } from '@repo/db';
 import { and, asc, eq, inArray, isNull, lt, ne, sql } from 'drizzle-orm';
 import { HttpError } from '#shared/lib';
@@ -17,21 +19,31 @@ import {
   type IssueRow,
 } from '#modules/issues/service';
 import { createComment, type ActivityActor } from '#modules/issues/activity';
+import { getAssignmentEligibility } from '#modules/members/service';
 import { getProjectById, type ProjectRow } from '#modules/projects/service';
 import {
   PROVIDER_LABEL,
+  createGithubLabel,
+  getGithubIssueLabels,
+  listProviderLabels,
   listProviderOpenIssues,
   setProviderIssueState,
+  updateGithubIssue,
   type GitProvider,
+  type GithubIssuePatch,
 } from './connections-provider';
 import { providerCallArgs, providerCallColumns } from './connections-service';
 import type { GitProviderKey, IssueCommentEvent, IssueEvent, IssueSnapshot } from './providers';
 import { columnStateTypes, firstColumnId, gitIntegrationEnabled } from './service';
+import { mappedLogin, mappedUserIds } from './user-mapping';
 
 // Issue sync between a connected repository and its project. In both modes a new
 // repository issue becomes an issue here, and moving that issue between an open and a
 // closed state closes or reopens the repository issue. In 'two_way' mode a change of
-// the repository issue (title, description, labels, state) also comes back here.
+// the repository issue (title, description, labels, state, assignees) also comes back
+// here, and on GitHub a change of those fields here goes to the repository issue.
+// A change made with the connection's own token is not read back, and a change the
+// sync made here is not sent back.
 
 const CLOSED_STATE_TYPES = ['completed', 'canceled'];
 
@@ -43,6 +55,8 @@ interface SyncedRepository {
   issueSync: IssueSyncMode;
   issueColumnId: number | null;
   issueComments: boolean;
+  connectionId: number;
+  accountLogin: string;
 }
 
 export interface LinkedRepositoryIssue {
@@ -59,6 +73,8 @@ const syncedColumns = {
   issueSync: gitManagedRepository.issueSync,
   issueColumnId: gitManagedRepository.issueColumnId,
   issueComments: gitManagedRepository.issueComments,
+  connectionId: gitManagedRepository.connectionId,
+  accountLogin: gitProviderConnection.accountLogin,
 };
 
 function synced(
@@ -100,6 +116,45 @@ async function syncedRepository(
 
 function authorName(author: string | null, providerLabel: string): string {
   return author ? `${author} (${providerLabel})` : providerLabel;
+}
+
+function syncActor(name: string): ActivityActor {
+  return { system: name, fromRepository: true };
+}
+
+// A delivery of a change the sync itself sent with the connection's token. Only
+// 'two_way' sends changes. A new repository issue is never an echo: the person who owns
+// the token may open issues there, and one this side opened is already linked.
+function isEcho(repository: SyncedRepository, sender: string | null): boolean {
+  return (
+    repository.issueSync === 'two_way' &&
+    sender != null &&
+    sender.toLowerCase() === repository.accountLogin.toLowerCase()
+  );
+}
+
+async function assignableMembers(projectId: number, userIds: string[]): Promise<string[]> {
+  const result: string[] = [];
+  for (const userId of userIds)
+    if ((await getAssignmentEligibility(projectId, userId)) === 'assignable') result.push(userId);
+  return result;
+}
+
+// The assignee the repository issue's assignees stand for. Unmapped logins are ignored:
+// an assignee here stays unless the repository unassigned the login mapped to them.
+async function repositoryAssignee(
+  repository: SyncedRepository,
+  logins: string[],
+  current: string | null,
+): Promise<string | null> {
+  const members = await assignableMembers(
+    repository.projectId,
+    await mappedUserIds(repository.connectionId, logins),
+  );
+  if (current && members.includes(current)) return current;
+  if (members.length > 0) return members[0]!;
+  if (current && (await mappedLogin(repository.connectionId, current)) != null) return null;
+  return current;
 }
 
 async function intakeColumnId(repository: SyncedRepository): Promise<number> {
@@ -175,6 +230,7 @@ async function createLinkedIssue(
   if (claimId == null) return false;
   try {
     const mapped = await mappedTargets(repository.id, snapshot.labels);
+    const assignee = await repositoryAssignee(repository, snapshot.assignees, null);
     const created = await createIssue(
       project,
       {
@@ -183,11 +239,18 @@ async function createLinkedIssue(
         description: snapshot.body,
         labelIds: mapped.labelIds,
         ...(mapped.typeId != null ? { typeId: mapped.typeId } : {}),
+        ...(assignee ? { assigneeUserId: assignee } : {}),
       },
-      { system: authorName(snapshot.author, providerLabel) },
+      syncActor(authorName(snapshot.author, providerLabel)),
       { skipWipLimit: true, skipStatusRuns: opts?.skipStatusRuns },
     );
-    await db.update(gitIssueLink).set({ issueId: created.id }).where(eq(gitIssueLink.id, claimId));
+    await db
+      .update(gitIssueLink)
+      .set({
+        issueId: created.id,
+        syncedHashes: fieldHashes(await localFields(repository, created.id)),
+      })
+      .where(eq(gitIssueLink.id, claimId));
     return true;
   } catch (error) {
     await db.delete(gitIssueLink).where(eq(gitIssueLink.id, claimId));
@@ -264,7 +327,7 @@ async function applyIssueChange(
   const changed = new Set(event.changed);
   const current = await getIssue(link.issueId);
   if (!current || current.archivedAt) return false;
-  const actor: ActivityActor = { system: providerLabel };
+  const actor = syncActor(providerLabel);
   const patch: IssuePatch = {};
   if (changed.has('title') && event.title && event.title !== current.title)
     patch.title = event.title;
@@ -276,9 +339,18 @@ async function applyIssueChange(
   const mapped = changed.has('labels') ? await mappedTargets(repository.id, event.labels) : null;
   // A removed label never clears the type: only a newly mapped one replaces it.
   if (mapped?.typeId != null && mapped.typeId !== current.typeId) patch.typeId = mapped.typeId;
+  if (changed.has('assignees')) {
+    const assignee = await repositoryAssignee(repository, event.assignees, current.assigneeUserId);
+    if (assignee !== current.assigneeUserId) patch.assigneeUserId = assignee;
+  }
   if (Object.keys(patch).length > 0)
     await updateIssue(current.id, patch, actor, { skipIfColumnFull: true });
   if (mapped) await applyLabels(repository, current, mapped, actor);
+  // Last write wins: the issue now matches the repository issue.
+  await db
+    .update(gitIssueLink)
+    .set({ syncedHashes: fieldHashes(await localFields(repository, current.id)) })
+    .where(eq(gitIssueLink.id, link.id));
   return true;
 }
 
@@ -294,7 +366,7 @@ export async function handleIssueEvent(
     await createLinkedIssue(project, repository, event, providerLabel);
     return 'issue';
   }
-  if (repository.issueSync !== 'two_way') return 'ignored';
+  if (repository.issueSync !== 'two_way' || isEcho(repository, event.sender)) return 'ignored';
   return (await applyIssueChange(repository, event, providerLabel)) ? 'issue' : 'ignored';
 }
 
@@ -305,7 +377,7 @@ export async function handleIssueComment(
   event: IssueCommentEvent,
 ): Promise<'comment' | 'ignored'> {
   const repository = await syncedRepository(project.id, providerKey, event.repo);
-  if (!repository?.issueComments) return 'ignored';
+  if (!repository?.issueComments || isEcho(repository, event.sender)) return 'ignored';
   const link = await linkedIssue(repository, event.number);
   if (!link) return 'ignored';
   await createComment({
@@ -354,20 +426,95 @@ export async function importRepositoryIssues(
   return { created, skipped: issues.length - created, nextPage };
 }
 
+interface LocalFields {
+  title: string;
+  body: string;
+  state: 'open' | 'closed';
+  stateType: string;
+  // Repository label names: a mapped label by its repository name, any other by its own.
+  labels: string[];
+  // The login mapped to the assignee, or null.
+  assignee: string | null;
+}
+
+async function localFields(
+  repository: Pick<SyncedRepository, 'id' | 'connectionId'>,
+  issueId: number,
+): Promise<LocalFields> {
+  const current = await getIssue(issueId);
+  if (!current) throw new HttpError(404, 'Issue not found');
+  const stateType = (await columnStateTypes([current.columnId])).get(current.columnId) ?? '';
+  const labels = await repositoryLabelNames(repository.id, current.labelIds);
+  return {
+    title: current.title,
+    body: current.description ?? '',
+    state: CLOSED_STATE_TYPES.includes(stateType) ? 'closed' : 'open',
+    stateType,
+    labels,
+    assignee: current.assigneeUserId
+      ? await mappedLogin(repository.connectionId, current.assigneeUserId)
+      : null,
+  };
+}
+
+async function repositoryLabelNames(repositoryId: number, labelIds: number[]): Promise<string[]> {
+  if (labelIds.length === 0) return [];
+  const [names, mappings] = await Promise.all([
+    db.select({ id: label.id, name: label.name }).from(label).where(inArray(label.id, labelIds)),
+    db
+      .select({
+        labelId: gitRepositoryLabel.labelId,
+        externalName: gitRepositoryLabel.externalName,
+      })
+      .from(gitRepositoryLabel)
+      .where(
+        and(
+          eq(gitRepositoryLabel.repositoryId, repositoryId),
+          inArray(gitRepositoryLabel.labelId, labelIds),
+        ),
+      )
+      .orderBy(asc(gitRepositoryLabel.externalName)),
+  ]);
+  const external = new Map<number, string>();
+  for (const row of mappings)
+    if (row.labelId != null && !external.has(row.labelId))
+      external.set(row.labelId, row.externalName);
+  return [...new Set(names.map((row) => external.get(row.id) ?? row.name))].sort((a, b) =>
+    a.localeCompare(b),
+  );
+}
+
+type SyncedField = 'title' | 'body' | 'labels' | 'assignee';
+
+function hash(value: string): string {
+  return createHash('sha256').update(value).digest('hex').slice(0, 32);
+}
+
+function fieldHashes(fields: LocalFields): Record<SyncedField, string> {
+  return {
+    title: hash(fields.title),
+    body: hash(fields.body),
+    labels: hash(JSON.stringify(fields.labels)),
+    assignee: hash(fields.assignee ?? ''),
+  };
+}
+
 // The guard of linkedIssue for the way back to the repository.
 const sameProject = eq(issue.projectId, gitManagedRepository.projectId);
 
-// Closes or reopens the repository issue linked to an issue that moved between an
-// open and a closed state. The move here has already happened, so a failure is
-// recorded on the repository, not thrown.
-export async function pushLinkedIssueState(issueId: number, columnId: number): Promise<void> {
+type PushRow = Awaited<ReturnType<typeof linkedRepositoryRow>> | null;
+
+async function linkedRepositoryRow(issueId: number) {
   const [row] = await db
     .select({
       linkId: gitIssueLink.id,
       repositoryId: gitIssueLink.repositoryId,
       projectId: gitManagedRepository.projectId,
+      connectionId: gitManagedRepository.connectionId,
+      issueSync: gitManagedRepository.issueSync,
       number: gitIssueLink.number,
       state: gitIssueLink.state,
+      syncedHashes: gitIssueLink.syncedHashes,
       ...providerCallColumns,
     })
     .from(gitIssueLink)
@@ -385,20 +532,79 @@ export async function pushLinkedIssueState(issueId: number, columnId: number): P
       ),
     )
     .limit(1);
-  if (!row || !(await gitIntegrationEnabled(row.projectId))) return;
-  const stateType = (await columnStateTypes([columnId])).get(columnId) ?? '';
-  const state = CLOSED_STATE_TYPES.includes(stateType) ? 'closed' : 'open';
-  if (row.state === state) return;
+  return row ?? null;
+}
+
+// The labels the repository issue gets: the issue's labels, plus the repository's own
+// labels that stand for nothing in the project. Labels the repository lacks are created.
+async function nextGithubLabels(
+  row: NonNullable<PushRow>,
+  call: ReturnType<typeof providerCallArgs>,
+  wanted: string[],
+): Promise<string[]> {
+  const [present, repositoryLabels, projectLabels, mappings] = await Promise.all([
+    getGithubIssueLabels(call.input, call.repository, row.number),
+    listProviderLabels(call.input, call.repository),
+    db.select({ name: label.name }).from(label).where(eq(label.projectId, row.projectId)),
+    db
+      .select({ name: gitRepositoryLabel.externalName })
+      .from(gitRepositoryLabel)
+      .where(eq(gitRepositoryLabel.repositoryId, row.repositoryId)),
+  ]);
+  const known = new Set(repositoryLabels.map((item) => item.name.toLowerCase()));
+  for (const name of wanted)
+    if (!known.has(name.toLowerCase())) await createGithubLabel(call.input, call.repository, name);
+  const ours = new Set([...projectLabels, ...mappings].map((item) => item.name.toLowerCase()));
+  return [...new Set([...present.filter((name) => !ours.has(name.toLowerCase())), ...wanted])];
+}
+
+// Returns whether anything was sent.
+async function sendChanges(row: NonNullable<PushRow>, issueId: number): Promise<boolean> {
+  const repository = { id: row.repositoryId, connectionId: row.connectionId };
+  const fields = await localFields(repository, issueId);
+  const call = providerCallArgs(row);
+  const reason = fields.stateType === 'canceled' ? 'not_planned' : 'completed';
+  if (row.issueSync !== 'two_way' || call.input.provider !== 'github') {
+    if (row.state === fields.state) return false;
+    await setProviderIssueState(call.input, call.repository, row.number, fields.state, reason);
+    await db
+      .update(gitIssueLink)
+      .set({ state: fields.state })
+      .where(eq(gitIssueLink.id, row.linkId));
+    return true;
+  }
+  const hashes = fieldHashes(fields);
+  const previous = row.syncedHashes ?? {};
+  const differs = (field: SyncedField) => hashes[field] !== previous[field];
+  const patch: GithubIssuePatch = {};
+  if (differs('title')) patch.title = fields.title;
+  if (differs('body')) patch.body = fields.body;
+  if (row.state !== fields.state) {
+    patch.state = fields.state;
+    if (fields.state === 'closed') patch.state_reason = reason;
+  }
+  if (differs('labels')) patch.labels = await nextGithubLabels(row, call, fields.labels);
+  if (differs('assignee')) patch.assignees = fields.assignee ? [fields.assignee] : [];
+  if (Object.keys(patch).length === 0) return false;
+  await updateGithubIssue(call.input, call.repository, row.number, patch);
+  await db
+    .update(gitIssueLink)
+    .set({ state: fields.state, syncedHashes: hashes })
+    .where(eq(gitIssueLink.id, row.linkId));
+  return true;
+}
+
+// Sends a change of an issue to its linked repository issue: the open or closed state
+// in both modes, and in 'two_way' mode on GitHub also the title, description, labels
+// and assignee. A change the sync made here is not sent back. The change here has
+// already happened, so a failure is recorded on the repository, not thrown.
+export async function pushLinkedIssue(issueId: number, actor: ActivityActor): Promise<void> {
+  if (actor != null && typeof actor === 'object' && actor.fromRepository) return;
+  let row: PushRow = null;
   try {
-    const call = providerCallArgs(row);
-    await setProviderIssueState(
-      call.input,
-      call.repository,
-      row.number,
-      state,
-      stateType === 'canceled' ? 'not_planned' : 'completed',
-    );
-    await db.update(gitIssueLink).set({ state }).where(eq(gitIssueLink.id, row.linkId));
+    row = await linkedRepositoryRow(issueId);
+    if (!row || !(await gitIntegrationEnabled(row.projectId))) return;
+    if (!(await sendChanges(row, issueId))) return;
     // A webhook error stays until the webhook is fixed.
     await db
       .update(gitManagedRepository)
@@ -410,13 +616,18 @@ export async function pushLinkedIssueState(issueId: number, columnId: number): P
         ),
       );
   } catch (error) {
+    if (!row) {
+      console.error(`[git] could not sync issue ${issueId}:`, error);
+      return;
+    }
     // Shown on the repository in the settings, where a missing token permission is fixed.
-    const message = error instanceof Error ? error.message : 'Issue state update failed';
+    const message = error instanceof Error ? error.message : 'Issue update failed';
     await db
       .update(gitManagedRepository)
       .set({ lastError: `${row.fullName}#${row.number}: ${message}`, updatedAt: new Date() })
-      .where(eq(gitManagedRepository.id, row.repositoryId));
-    console.error(`[git] could not set ${row.fullName}#${row.number} to ${state}:`, error);
+      .where(eq(gitManagedRepository.id, row.repositoryId))
+      .catch(() => null);
+    console.error(`[git] could not update ${row.fullName}#${row.number}:`, error);
   }
 }
 

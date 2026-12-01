@@ -1,10 +1,10 @@
 'use client';
 
 import { useState } from 'react';
-import { GitBranch, Trash2 } from 'lucide-react';
+import { GitBranch, Trash2, Users } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
-import type { GitConnectionProvider } from '@/lib/api/endpoints/git';
+import type { GitConnectionProvider, GitProviderConnection } from '@/lib/api/endpoints/git';
 import ListSkeleton from '@/components/common/skeleton/ListSkeleton';
 import SettingsSection from '@/components/common/page/SettingsSection';
 import { Button } from '@/components/ui/button';
@@ -14,6 +14,7 @@ import {
 } from '@/services/gitConnections.service';
 import { GIT_CONNECTION_PROVIDERS, GIT_PROVIDER_CONFIG } from '@/utils/gitProviderConfig';
 import TeamGitProviderConnectDialog from './TeamGitProviderConnectDialog';
+import TeamGitUserMappingDialog from './TeamGitUserMappingDialog';
 
 export default function TeamGitConnections({ teamId }: { teamId: number }) {
   const t = useTranslations('settings.git');
@@ -21,6 +22,7 @@ export default function TeamGitConnections({ teamId }: { teamId: number }) {
   const disconnect = useDisconnectGitProvider(teamId);
   const [provider, setProvider] = useState<GitConnectionProvider>('gitlab');
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [mapping, setMapping] = useState<GitProviderConnection | null>(null);
 
   async function remove(connectionId: number, label: string) {
     if (!window.confirm(t('nativeDisconnectConfirm', { provider: label }))) return;
@@ -72,6 +74,18 @@ export default function TeamGitConnections({ teamId }: { teamId: number }) {
                     </p>
                   ))}
               </div>
+              {connection.provider !== 'bitbucket' && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="ms-auto"
+                  onClick={() => setMapping(connection)}
+                >
+                  <Users className="size-4" />
+                  {t('userMappings')}
+                </Button>
+              )}
               <Button
                 type="button"
                 variant="ghost"
@@ -94,6 +108,15 @@ export default function TeamGitConnections({ teamId }: { teamId: number }) {
         open={dialogOpen}
         onOpenChange={setDialogOpen}
       />
+      {mapping && (
+        <TeamGitUserMappingDialog
+          teamId={teamId}
+          connectionId={mapping.id}
+          provider={GIT_PROVIDER_CONFIG[mapping.provider].label}
+          open
+          onOpenChange={(open) => !open && setMapping(null)}
+        />
+      )}
     </SettingsSection>
   );
 }

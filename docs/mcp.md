@@ -403,6 +403,10 @@ tools above.
 | `list_git_connections` | `GET /teams/:teamId/settings/git/connections` |
 | `create_git_connection` | `POST /teams/:teamId/settings/git/connections` |
 | `delete_git_connection` | `DELETE /teams/:teamId/settings/git/connections/:connectionId` |
+| `list_git_user_mappings` | `GET /teams/:teamId/settings/git/connections/:connectionId/user-mappings` |
+| `set_git_user_mapping` | `PUT /teams/:teamId/settings/git/connections/:connectionId/user-mappings` |
+| `delete_git_user_mapping` | `DELETE /teams/:teamId/settings/git/connections/:connectionId/user-mappings/:providerLogin` |
+| `suggest_git_user_mappings` | `GET /teams/:teamId/settings/git/connections/:connectionId/user-mappings/suggestions` |
 
 ### god
 

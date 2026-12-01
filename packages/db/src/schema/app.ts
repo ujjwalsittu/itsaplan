@@ -1163,9 +1163,33 @@ export const gitIssueLink = pgTable(
       .references(() => issue.id, { onDelete: 'cascade' }),
     url: text('url'),
     state: text('state').notNull().default('open'),
+    // A hash of each synced field as it last matched the repository issue, so a change
+    // that leaves a field as it was sends nothing.
+    syncedHashes: jsonb('synced_hashes').$type<Record<string, string>>(),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [unique().on(t.repositoryId, t.number)],
+);
+
+// The member a login of a connected provider account stands for. Synced assignees go
+// through it both ways; a login with no row is ignored.
+export const gitUserMapping = pgTable(
+  'git_user_mapping',
+  {
+    id: serial('id').primaryKey(),
+    connectionId: integer('connection_id')
+      .notNull()
+      .references(() => gitProviderConnection.id, { onDelete: 'cascade' }),
+    providerLogin: text('provider_login').notNull(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('git_user_mapping_login_uq').on(t.connectionId, sql`lower(${t.providerLogin})`),
+    unique('git_user_mapping_user_uq').on(t.connectionId, t.userId),
+  ],
 );
 
 // Per-team notification provider credentials: the outbound channels every project

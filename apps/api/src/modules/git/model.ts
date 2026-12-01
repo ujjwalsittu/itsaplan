@@ -244,3 +244,40 @@ export const connectRepositoriesBody = t.Object({
     maxItems: 50,
   }),
 });
+
+const ProviderLogin = t.String({
+  minLength: 1,
+  maxLength: 100,
+  pattern: '^[A-Za-z0-9][A-Za-z0-9._-]*$',
+  description: 'A login of the provider, such as a GitHub username.',
+});
+
+export const gitUserMappingParams = t.Object({
+  teamId: t.Numeric(),
+  connectionId: t.Numeric(),
+  providerLogin: ProviderLogin,
+});
+
+export const setGitUserMappingBody = t.Object({
+  providerLogin: ProviderLogin,
+  userId: t.String({ minLength: 1, maxLength: 200 }),
+});
+
+export const GitUserMappingResponse = t.Object({
+  providerLogin: t.String(),
+  userId: t.String(),
+  name: t.String(),
+});
+
+export const GitUserMappingSuggestionsResponse = t.Object({
+  logins: t.Array(
+    t.Object({
+      providerLogin: t.String(),
+      userId: t.Nullable(t.String()),
+      suggestedUserId: t.Nullable(t.String()),
+    }),
+  ),
+  members: t.Array(
+    t.Object({ userId: t.String(), name: t.String(), username: t.Nullable(t.String()) }),
+  ),
+});

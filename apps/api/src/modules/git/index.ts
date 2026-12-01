@@ -13,6 +13,8 @@ import {
   GitManagedRepositoryResponse,
   GitProviderConnectionResponse,
   GitSettingsResponse,
+  GitUserMappingResponse,
+  GitUserMappingSuggestionsResponse,
   ImportRepositoryIssuesResponse,
   RepositoryMappingResponse,
   availableRepositoriesQuery,
@@ -20,8 +22,10 @@ import {
   createGitProviderConnectionBody,
   gitManagedRepositoryParams,
   gitProviderConnectionParams,
+  gitUserMappingParams,
   importRepositoryIssuesBody,
   managedRepositoryParams,
+  setGitUserMappingBody,
   teamGitProviderConnectionParams,
   updateGitSettingsBody,
   updateManagedRepositoryBody,
@@ -42,6 +46,12 @@ import {
 } from './connections-service';
 import { importRepositoryIssues } from './issue-sync';
 import { backfillPullRequestLinks } from './handler';
+import {
+  deleteGitUserMapping,
+  listGitUserMappings,
+  setGitUserMapping,
+  suggestGitUserMappings,
+} from './user-mapping';
 
 // The webhook secret is shown in the web app only: an MCP call reads the settings without it.
 function forCaller<T extends { secret: string }>(settings: T, request: Request): T {
@@ -108,6 +118,77 @@ export const gitSettingsRoutes = new Elysia({
           'Remove a connected account, its repositories from every project and the webhooks ' +
           'Plan installed through it. For a team owner or manager.',
         ...mcpTool('delete_git_connection', { openWorldHint: true }),
+      },
+    },
+  )
+  .get(
+    '/teams/:teamId/settings/git/connections/:connectionId/user-mappings',
+    ({ membership, params }) => listGitUserMappings(membership.teamId, params.connectionId),
+    {
+      teamManager: true,
+      params: teamGitProviderConnectionParams,
+      response: { 200: t.Array(GitUserMappingResponse), ...commonErrors },
+      detail: {
+        summary: 'List the user mappings of a team Git provider account',
+        description:
+          'The provider logins of the account mapped to members. Synced issue assignees go ' +
+          'through these mappings both ways; an unmapped login is ignored. For a team owner ' +
+          'or manager.',
+        ...mcpTool('list_git_user_mappings'),
+      },
+    },
+  )
+  .put(
+    '/teams/:teamId/settings/git/connections/:connectionId/user-mappings',
+    ({ membership, params, body }) =>
+      setGitUserMapping(membership.teamId, params.connectionId, body),
+    {
+      teamManager: true,
+      params: teamGitProviderConnectionParams,
+      body: setGitUserMappingBody,
+      response: { 200: t.Array(GitUserMappingResponse), ...commonErrors },
+      detail: {
+        summary: 'Map a provider login to a member',
+        description:
+          'Map a login of the account (such as a GitHub username) to a member of one of the ' +
+          "team's projects. A login and a member each have one mapping: this replaces an " +
+          'existing mapping of either. Returns every mapping. For a team owner or manager.',
+        ...mcpTool('set_git_user_mapping', { idempotentHint: true }),
+      },
+    },
+  )
+  .delete(
+    '/teams/:teamId/settings/git/connections/:connectionId/user-mappings/:providerLogin',
+    async ({ membership, params }) => {
+      await deleteGitUserMapping(membership.teamId, params.connectionId, params.providerLogin);
+      return noContent();
+    },
+    {
+      teamManager: true,
+      params: gitUserMappingParams,
+      response: { 204: t.Void(), ...commonErrors },
+      detail: {
+        summary: 'Remove the mapping of a provider login',
+        description: 'Remove the member mapping of one login. For a team owner or manager.',
+        ...mcpTool('delete_git_user_mapping'),
+      },
+    },
+  )
+  .get(
+    '/teams/:teamId/settings/git/connections/:connectionId/user-mappings/suggestions',
+    ({ membership, params }) => suggestGitUserMappings(membership.teamId, params.connectionId),
+    {
+      teamManager: true,
+      params: teamGitProviderConnectionParams,
+      response: { 200: GitUserMappingSuggestionsResponse, ...commonErrors, ...errors(502) },
+      detail: {
+        summary: 'Suggest user mappings for a team Git provider account',
+        description:
+          'The logins that may be assigned in the GitHub repositories of the account, up to ' +
+          '100, each with the member it is mapped to and, while unmapped, the member whose ' +
+          "email is the login's public email. Also lists the members a login can be mapped " +
+          'to. Other providers list only the mapped logins. For a team owner or manager.',
+        ...mcpTool('suggest_git_user_mappings', { readOnlyHint: true, openWorldHint: true }),
       },
     },
   )

@@ -1087,3 +1087,83 @@ export async function setProviderIssueState(
     ),
   });
 }
+
+// The fields of a GitHub issue a two-way sync writes. A field left out stays as it is.
+export interface GithubIssuePatch {
+  title?: string;
+  body?: string;
+  state?: 'open' | 'closed';
+  state_reason?: 'completed' | 'not_planned';
+  labels?: string[];
+  assignees?: string[];
+}
+
+function ensureGithub(input: ProviderConnectionInput): void {
+  if (input.provider !== 'github') throw new HttpError(400, 'Only GitHub supports this');
+}
+
+export async function getGithubIssueLabels(
+  input: ProviderConnectionInput,
+  repository: ProviderRepository,
+  number: number,
+): Promise<string[]> {
+  ensureGithub(input);
+  const response = await providerRequest(
+    input,
+    `${repositoryApiPath(input, repository)}/issues/${number}`,
+  );
+  return githubIssueSnapshot(await response.json())?.labels ?? [];
+}
+
+export async function createGithubLabel(
+  input: ProviderConnectionInput,
+  repository: ProviderRepository,
+  name: string,
+): Promise<void> {
+  ensureGithub(input);
+  await providerRequest(input, `${repositoryApiPath(input, repository)}/labels`, {
+    method: 'POST',
+    body: JSON.stringify({ name, color: 'ededed' }),
+  });
+}
+
+export async function updateGithubIssue(
+  input: ProviderConnectionInput,
+  repository: ProviderRepository,
+  number: number,
+  patch: GithubIssuePatch,
+): Promise<void> {
+  ensureGithub(input);
+  await providerRequest(input, `${repositoryApiPath(input, repository)}/issues/${number}`, {
+    method: 'PATCH',
+    body: JSON.stringify(patch),
+  });
+}
+
+// The logins that may be assigned to the repository's issues, first 100.
+export async function listGithubAssignees(
+  input: ProviderConnectionInput,
+  repository: ProviderRepository,
+): Promise<string[]> {
+  ensureGithub(input);
+  const response = await providerRequest(
+    input,
+    `${repositoryApiPath(input, repository)}/assignees?per_page=100`,
+  );
+  const body: unknown = await response.json();
+  if (!Array.isArray(body)) throw new HttpError(502, 'GitHub returned an invalid assignee list');
+  return body.map((item) => text(record(item)?.login)).filter((login) => login !== null);
+}
+
+// The public email of a GitHub user, or null when it has none.
+export async function getGithubUserEmail(
+  input: ProviderConnectionInput,
+  login: string,
+): Promise<string | null> {
+  ensureGithub(input);
+  const response = await providerRequest(input, `/users/${encodeURIComponent(login)}`, {
+    allowMissing: true,
+  });
+  if (!response.ok) return null;
+  return text(record(await response.json())?.email);
+}
