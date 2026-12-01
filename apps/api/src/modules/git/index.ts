@@ -45,7 +45,7 @@ import {
   updateManagedRepository,
 } from './connections-service';
 import { importRepositoryIssues } from './issue-sync';
-import { backfillPullRequestLinks } from './handler';
+import { backfillPullRequestLinks, startPullRequestBackfill } from './handler';
 import {
   deleteGitUserMapping,
   listGitUserMappings,
@@ -310,10 +310,7 @@ export const gitSettingsRoutes = new Elysia({
         params.connectionId,
         body.externalIds,
       );
-      for (const repositoryId of connectedIds) {
-        // The repository is connected either way; "Link existing pull requests" retries.
-        await backfillPullRequestLinks(project, repositoryId).catch(() => null);
-      }
+      for (const repositoryId of connectedIds) startPullRequestBackfill(project, repositoryId);
       return connection;
     },
     {
@@ -326,7 +323,8 @@ export const gitSettingsRoutes = new Elysia({
         description:
           'Add the selected repositories to the project and create or reconcile provider ' +
           'webhooks for pull request and CI events. While the integration is on, each new ' +
-          'repository also links its open pull requests that name an issue.',
+          'repository also starts linking its open pull requests that name an issue; the ' +
+          'answer does not wait for it.',
         ...mcpTool('connect_git_repositories', { openWorldHint: true }),
       },
     },

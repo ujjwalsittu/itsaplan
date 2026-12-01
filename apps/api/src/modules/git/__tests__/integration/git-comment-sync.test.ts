@@ -127,10 +127,15 @@ describe('Repository comment sync', () => {
 
     // GitHub sends each write back with the token's own login: none of them is copied.
     const echo = (action: 'created' | 'edited' | 'deleted') =>
-      deliver(s, 'issue_comment', commentEvent(action, 5000, 'Echo', 'octo'));
+      deliver(s, 'issue_comment', commentEvent(action, 5000, '**Owner** wrote:\n\nEdited', 'octo'));
     expect(await echo('created')).toMatchObject({ handled: 'ignored' });
     expect(await echo('edited')).toMatchObject({ handled: 'ignored' });
     expect(await feedComments(s, issueId)).toMatchObject([{ body: 'Edited' }]);
+    // The delivery of a new posted comment can arrive before its link is stored.
+    const early = commentEvent('created', 5999, '**Owner** wrote:\r\n\r\nNot linked yet', 'octo');
+    expect(await deliver(s, 'issue_comment', early)).toMatchObject({ handled: 'ignored' });
+    const feed = (await s.asOwner.issues({ issueId }).feed.get({ query: {} })).data!;
+    expect(feed.items.filter((item) => item.action === 'comment_edited')).toHaveLength(1);
 
     // Someone else edits the posted comment on GitHub: the author line is not copied.
     await deliver(
@@ -139,6 +144,13 @@ describe('Repository comment sync', () => {
       commentEvent('edited', 5000, '**Owner** wrote:\n\nTypo fixed', 'maintainer'),
     );
     expect(await feedComments(s, issueId)).toMatchObject([{ body: 'Typo fixed' }]);
+    // GitHub may send the body back with \r\n line ends.
+    await deliver(
+      s,
+      'issue_comment',
+      commentEvent('edited', 5000, '**Owner** wrote:\r\n\r\nCRLF edit', 'maintainer'),
+    );
+    expect(await feedComments(s, issueId)).toMatchObject([{ body: 'CRLF edit' }]);
     expect(fake.comments).toHaveLength(2);
 
     expect((await s.asOwner.comments({ commentId }).delete()).status).toBe(204);

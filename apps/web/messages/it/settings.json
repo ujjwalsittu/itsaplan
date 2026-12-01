@@ -414,7 +414,7 @@
     "manualSetup": "Collega un repository manualmente",
     "regenerate": "Rigenera",
     "secretRegenerated": "Nuovo secret creato. Aggiornalo anche nel webhook del tuo repository.",
-    "hintGithub": "Repository <b>Settings → Webhooks → Add webhook</b>. Incolla entrambi i valori qui sopra, imposta il content type su <code>application/json</code>, poi seleziona gli eventi <b>Pull requests</b>, <b>Check runs</b> e branch <b>Create</b>/<b>Delete</b>.",
+    "hintGithub": "Repository <b>Settings → Webhooks → Add webhook</b>. Incolla entrambi i valori qui sopra, imposta il content type su <code>application/json</code>, poi seleziona gli eventi <b>Pushes</b>, <b>Pull requests</b>, <b>Pull request reviews</b>, <b>Check runs</b>, <b>Check suites</b>, <b>Statuses</b>, <b>Branch or tag creation</b> e <b>Branch or tag deletion</b>.",
     "hintGitlab": "Progetto <b>Settings → Webhooks → Add new webhook</b>. Incolla l'URL, metti il secret in <b>Secret token</b> e abilita gli eventi <b>Merge request</b>, <b>Pipeline</b> e <b>Push</b>.",
     "hintGitea": "Repository <b>Settings → Webhooks → Add webhook</b>, tipo <b>Gitea</b> (<b>Forgejo</b> su Forgejo). Incolla entrambi i valori qui sopra e abilita gli eventi di pull request e di creazione/eliminazione branch.",
     "hintBitbucket": "Repository <b>Settings → Webhooks → Add webhook</b>. Incolla entrambi i valori qui sopra e seleziona gli eventi di pull request e di creazione/eliminazione branch.",

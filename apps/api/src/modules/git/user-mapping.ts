@@ -42,6 +42,7 @@ export interface GitUserMappingSuggestion {
 
 // Logins read from the provider, and lookups of their emails, per request.
 const SUGGESTION_LIMIT = 100;
+const EMAIL_LOOKUPS_AT_ONCE = 5;
 
 async function teamConnection(teamId: number, connectionId: number) {
   const [row] = await db
@@ -179,13 +180,16 @@ export async function suggestGitUserMappings(
     }
     const byEmail = new Map(members.map((member) => [member.email.toLowerCase(), member.userId]));
     const taken = new Set(mapped.values());
-    for (const login of found) {
-      const key = login.toLowerCase();
-      if (!logins.has(key)) logins.set(key, login);
-      if (mapped.has(key)) continue;
-      const email = await getGithubUserEmail(input, login);
-      const userId = email ? byEmail.get(email.toLowerCase()) : undefined;
-      if (userId && !taken.has(userId)) suggested.set(key, userId);
+    for (const login of found)
+      if (!logins.has(login.toLowerCase())) logins.set(login.toLowerCase(), login);
+    const unmapped = found.filter((login) => !mapped.has(login.toLowerCase()));
+    for (let start = 0; start < unmapped.length; start += EMAIL_LOOKUPS_AT_ONCE) {
+      const batch = unmapped.slice(start, start + EMAIL_LOOKUPS_AT_ONCE);
+      const emails = await Promise.all(batch.map((login) => getGithubUserEmail(input, login)));
+      batch.forEach((login, index) => {
+        const userId = emails[index] ? byEmail.get(emails[index]!.toLowerCase()) : undefined;
+        if (userId && !taken.has(userId)) suggested.set(login.toLowerCase(), userId);
+      });
     }
   }
   return {
@@ -221,6 +225,14 @@ export async function mappedUserIds(connectionId: number, logins: string[]): Pro
     const userId = byLogin.get(login);
     return userId ? [userId] : [];
   });
+}
+
+export async function mappedLogins(connectionId: number): Promise<string[]> {
+  const rows = await db
+    .select({ login: gitUserMapping.providerLogin })
+    .from(gitUserMapping)
+    .where(eq(gitUserMapping.connectionId, connectionId));
+  return rows.map((row) => row.login);
 }
 
 export async function mappedLogin(connectionId: number, userId: string): Promise<string | null> {

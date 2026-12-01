@@ -24,8 +24,8 @@ import { providerCallArgs, providerCallColumns } from './connections-service';
 import {
   authorName,
   clearSyncError,
-  isEcho,
   isFromRepository,
+  isTokenOwner,
   linkedIssue,
   recordSyncError,
   syncActor,
@@ -47,11 +47,14 @@ function withAuthor(name: string | null, body: string): string {
   return name ? `**${name}** wrote:\n\n${body}` : body;
 }
 
+// GitHub may send a body back with \r\n line ends.
+const AUTHOR_LINE = /^\*\*([^\r\n]+?)\*\* wrote:\r?\n\r?\n/;
+
 // A repository edit of a comment posted from here keeps the author line; it is not
 // part of the comment here.
 function withoutAuthor(name: string | null, body: string): string {
-  const prefix = withAuthor(name, '');
-  return name && body.startsWith(prefix) ? body.slice(prefix.length) : body;
+  const match = AUTHOR_LINE.exec(body);
+  return name && match?.[1] === name ? body.slice(match[0].length) : body;
 }
 
 async function commentLink(linkId: number, providerCommentId: string) {
@@ -60,6 +63,7 @@ async function commentLink(linkId: number, providerCommentId: string) {
       activityId: gitCommentLink.activityId,
       postedHere: gitCommentLink.postedHere,
       actorName: issueActivity.actorName,
+      body: issueActivity.body,
     })
     .from(gitCommentLink)
     .innerJoin(issueActivity, eq(gitCommentLink.activityId, issueActivity.id))
@@ -80,12 +84,18 @@ export async function handleIssueComment(
   event: IssueCommentEvent,
 ): Promise<'comment' | 'ignored'> {
   const repository = await syncedRepository(project.id, providerKey, event.repo);
-  if (!repository?.issueComments || isEcho(repository, event.sender)) return 'ignored';
+  if (!repository?.issueComments) return 'ignored';
   const link = await linkedIssue(repository, event.number);
   if (!link) return 'ignored';
   const linked = event.commentId == null ? null : await commentLink(link.id, event.commentId);
+  // A comment posted from here starts with its author line. Its delivery can arrive
+  // before its link is stored, so the token owner's comments with that line are skipped.
+  const postedFromHere =
+    providerKey === 'github' &&
+    isTokenOwner(repository, event.sender) &&
+    AUTHOR_LINE.test(event.body);
   if (event.action === 'created') {
-    if (linked) return 'ignored';
+    if (linked || postedFromHere) return 'ignored';
     const [userId] = await mappedUserIds(
       repository.connectionId,
       event.author ? [event.author] : [],
@@ -111,6 +121,7 @@ export async function handleIssueComment(
   const actor = syncActor(providerLabel);
   if (event.action === 'edited') {
     const body = linked.postedHere ? withoutAuthor(linked.actorName, event.body) : event.body;
+    if (body === linked.body) return 'ignored';
     await updateComment(linked.activityId, body, actor, project.id);
   } else await deleteComment(linked.activityId, actor, project.id);
   return 'comment';

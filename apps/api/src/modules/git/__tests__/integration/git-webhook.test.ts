@@ -1,6 +1,6 @@
 import { createHmac } from 'node:crypto';
 import { describe, it, expect, beforeEach } from 'bun:test';
-import { db, issueDevelopmentCheck } from '@repo/db';
+import { db, issueDevelopmentCheck, project, revision } from '@repo/db';
 import { eq } from 'drizzle-orm';
 import { app } from '../../../../app';
 import { authedApi, type Api, createProject } from '#tests/helpers/app';
@@ -75,12 +75,14 @@ function checkPayload({
   conclusion,
   headSha = 'head-sha-1',
   pullRequestNumbers = [42],
+  appId,
 }: {
   id: number;
   name: string;
   conclusion: string;
   headSha?: string;
   pullRequestNumbers?: number[];
+  appId?: number;
 }) {
   return {
     action: 'completed',
@@ -92,6 +94,7 @@ function checkPayload({
       head_sha: headSha,
       details_url: `https://github.com/acme/site/actions/runs/${id}`,
       pull_requests: pullRequestNumbers.map((number) => ({ number })),
+      ...(appId != null ? { app: { id: appId } } : {}),
     },
     repository: { full_name: 'acme/site', default_branch: 'main' },
   };
@@ -1638,6 +1641,84 @@ describe('Review and check flags', () => {
       changesRequested: false,
     });
     expect((await listFlags(asOwner, issue.id)).checksFailing).toBe(true);
+  });
+
+  function suitePayload(conclusion: string) {
+    return {
+      action: 'completed',
+      check_suite: {
+        id: 9,
+        status: 'completed',
+        conclusion,
+        head_sha: 'head-sha-1',
+        pull_requests: [{ number: 42 }],
+        app: { id: 15368, name: 'GitHub Actions' },
+      },
+      repository: { full_name: 'acme/site', default_branch: 'main' },
+    };
+  }
+
+  it('shows the check runs of an app, not its suite, once a run arrives', async () => {
+    const { asOwner, webhookId, secret, issue } = await openPullRequest();
+    const run = checkPayload({ id: 1, name: 'Build', conclusion: 'success', appId: 15368 });
+    const names = async () =>
+      (await issueState(asOwner, issue.id)).development[0]!.checks.map((check) => check.name);
+
+    await deliver(webhookId, secret, suitePayload('failure'), { event: 'check_suite' });
+    expect(await names()).toEqual(['GitHub Actions']);
+    await deliver(webhookId, secret, run, { event: 'check_run' });
+    expect(await names()).toEqual(['Build']);
+    await deliver(webhookId, secret, suitePayload('failure'), { event: 'check_suite' });
+    expect(await names()).toEqual(['Build']);
+    expect((await boardFlags(asOwner, issue.id)).checksFailing).toBe(false);
+  });
+
+  it('moves the board only when a development change can turn a card flag', async () => {
+    const { webhookId, secret, issue } = await openPullRequest();
+    const [row] = await db.select({ id: project.id }).from(project).where(eq(project.key, 'MKT'));
+    const rev = async (scope: string) => {
+      const [found] = await db
+        .select({ rev: revision.rev })
+        .from(revision)
+        .where(eq(revision.scope, scope));
+      return found?.rev ?? 0;
+    };
+    const board = `board:${row!.id}`;
+    const check = (id: number, conclusion: string) =>
+      deliver(webhookId, secret, checkPayload({ id, name: 'Build', conclusion }), {
+        event: 'check_run',
+      });
+
+    await check(1, 'success');
+    let before = { board: await rev(board), issue: await rev(`issue:${issue.id}`) };
+    await check(2, 'neutral');
+    expect(await rev(board)).toBe(before.board);
+    expect(await rev(`issue:${issue.id}`)).toBeGreaterThan(before.issue);
+
+    await check(3, 'failure');
+    expect(await rev(board)).toBeGreaterThan(before.board);
+
+    before = { board: await rev(board), issue: await rev(`issue:${issue.id}`) };
+    await deliver(webhookId, secret, reviewPayload('ana', 'commented'), {
+      event: 'pull_request_review',
+    });
+    expect(await rev(board)).toBeGreaterThan(before.board);
+    before = { board: await rev(board), issue: await rev(`issue:${issue.id}`) };
+    await deliver(webhookId, secret, reviewPayload('bo', 'commented'), {
+      event: 'pull_request_review',
+    });
+    expect(await rev(board)).toBe(before.board);
+    expect(await rev(`issue:${issue.id}`)).toBeGreaterThan(before.issue);
+  });
+
+  it('stores at most 500 characters of a pull request title', async () => {
+    const { asOwner, webhookId, secret, issue, body } = await openPullRequest();
+    await deliver(
+      webhookId,
+      secret,
+      prPayload({ action: 'edited', merged: false, body, title: 'x'.repeat(2000) }),
+    );
+    expect((await issueState(asOwner, issue.id)).development[0]!.title).toHaveLength(500);
   });
 
   it('flags a failing commit status and resets the checks when the head SHA changes', async () => {

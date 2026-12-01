@@ -1,5 +1,6 @@
 import {
   db,
+  gitIssueLink,
   gitManagedRepository,
   gitProviderConnection,
   gitRepositoryLabel,
@@ -750,6 +751,13 @@ export async function updateManagedRepository(
     .set({ ...fields, updatedAt: new Date() })
     .where(eq(gitManagedRepository.id, repositoryId))
     .returning();
+  // Hashes from an earlier two-way period are stale. Without them the next change here
+  // takes the fields as in sync and sends only what it changed.
+  if (updated?.issueSync === 'two_way' && row.repository.issueSync !== 'two_way')
+    await db
+      .update(gitIssueLink)
+      .set({ syncedHashes: null })
+      .where(eq(gitIssueLink.repositoryId, repositoryId));
   if (labelMappings) {
     // One mapping per repository label: the last mapping of a name wins.
     const byName = new Map(labelMappings.map((mapping) => [mapping.externalName, mapping]));

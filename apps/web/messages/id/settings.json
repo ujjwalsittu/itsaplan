@@ -414,7 +414,7 @@
     "manualSetup": "Hubungkan repositori secara manual",
     "regenerate": "Buat ulang",
     "secretRegenerated": "Rahasia baru dibuat. Perbarui juga di webhook repositori Anda.",
-    "hintGithub": "Repositori <b>Settings → Webhooks → Add webhook</b>. Tempel kedua nilai di atas, atur tipe konten ke <code>application/json</code>, lalu pilih peristiwa <b>Pull requests</b>, <b>Check runs</b>, dan peristiwa <b>Create</b>/<b>Delete</b> branch.",
+    "hintGithub": "Repositori <b>Settings → Webhooks → Add webhook</b>. Tempel kedua nilai di atas, atur tipe konten ke <code>application/json</code>, lalu pilih peristiwa <b>Pushes</b>, <b>Pull requests</b>, <b>Pull request reviews</b>, <b>Check runs</b>, <b>Check suites</b>, <b>Statuses</b>, <b>Branch or tag creation</b>, dan <b>Branch or tag deletion</b>.",
     "hintGitlab": "Proyek <b>Settings → Webhooks → Add new webhook</b>. Tempel URL, masukkan rahasia di <b>Secret token</b>, dan aktifkan peristiwa <b>Merge request</b>, <b>Pipeline</b>, serta <b>Push</b>.",
     "hintGitea": "Repositori <b>Settings → Webhooks → Add webhook</b>, pilih tipe <b>Gitea</b> (<b>Forgejo</b> di Forgejo). Tempel kedua nilai di atas dan aktifkan peristiwa pull request serta create/delete branch.",
     "hintBitbucket": "Repositori <b>Settings → Webhooks → Add webhook</b>. Tempel kedua nilai di atas dan pilih peristiwa pull request serta branch created/deleted.",

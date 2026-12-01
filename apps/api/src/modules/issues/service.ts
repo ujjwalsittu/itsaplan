@@ -1580,7 +1580,11 @@ export async function updateIssue(
         await queueStatusRuns([id], after.columnId, actorId(actor));
         await applySubtaskAutomation(after, actor);
       }
-      await pushLinkedIssue(id, actor);
+      await pushLinkedIssue(id, actor, [
+        ...(before.title !== after.title ? (['title'] as const) : []),
+        ...(before.description !== after.description ? (['body'] as const) : []),
+        ...(before.assigneeUserId !== after.assigneeUserId ? (['assignee'] as const) : []),
+      ]);
     }
   }
   return after;
@@ -1738,7 +1742,7 @@ export async function setIssueLabels(
   for (const labelId of removed)
     events.push({ action: 'label_remove', from: rowSide(names.get(labelId), labelId) });
   await recordActivity(issueId, events, actor);
-  if (added.length > 0 || removed.length > 0) await pushLinkedIssue(issueId, actor);
+  if (added.length > 0 || removed.length > 0) await pushLinkedIssue(issueId, actor, ['labels']);
 
   if (emitEvent && (added.length > 0 || removed.length > 0)) {
     const issueRow = await getIssue(issueId);

@@ -29,10 +29,13 @@ export function fakeGithub() {
   const createdIssues: { number: number; body: Record<string, unknown> }[] = [];
   // The labels the repository issue has now, read before a label push.
   const issueLabels = new Map<number, string[]>();
+  const issueAssignees = new Map<number, string[]>();
   // labelPages: 'endless' names a next page of new labels forever; 'stuck' names page 1 again.
   const control = {
     refuseIssueWrites: false,
     labelPages: null as 'endless' | 'stuck' | null,
+    // Runs before a created issue is answered, as GitHub may deliver its webhook first.
+    onIssueCreated: null as ((number: number) => void) | null,
   };
   const labels = ['bug', 'enhancement'];
   const server = Bun.serve({
@@ -91,6 +94,7 @@ export function fakeGithub() {
         if (control.refuseIssueWrites) return refused();
         const number = 100 + createdIssues.length;
         createdIssues.push({ number, body: (await req.json()) as Record<string, unknown> });
+        control.onIssueCreated?.(number);
         return Response.json(
           { number, html_url: `https://github.example/acme/site/issues/${number}` },
           { status: 201 },
@@ -134,6 +138,7 @@ export function fakeGithub() {
             body: '',
             state: 'open',
             labels: issueLabels.get(number) ?? [],
+            assignees: issueAssignees.get(number) ?? [],
           }),
         );
       }
@@ -164,6 +169,7 @@ export function fakeGithub() {
     comments,
     createdIssues,
     issueLabels,
+    issueAssignees,
     control,
     stop: () => server.stop(true),
   };

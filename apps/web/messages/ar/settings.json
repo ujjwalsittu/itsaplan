@@ -414,7 +414,7 @@
     "manualSetup": "ربط مستودع يدويًا",
     "regenerate": "إعادة التوليد",
     "secretRegenerated": "اتعمل سر جديد. حدّثه في خطاف ويب المستودع كمان.",
-    "hintGithub": "أضف webhook وفعّل <b>Pull requests</b> و<b>Check runs</b> وأحداث إنشاء/حذف الفروع.",
+    "hintGithub": "في المستودع <b>Settings → Webhooks → Add webhook</b>. الصق القيمتين أعلاه، واضبط نوع المحتوى على <code>application/json</code>، ثم اختر الأحداث <b>Pushes</b>, <b>Pull requests</b>, <b>Pull request reviews</b>, <b>Check runs</b>, <b>Check suites</b>, <b>Statuses</b>, <b>Branch or tag creation</b> و<b>Branch or tag deletion</b>.",
     "hintGitlab": "أضف webhook وفعّل أحداث <b>Merge request</b> و<b>Pipeline</b> و<b>Push</b>.",
     "hintGitea": "أضف webhook من نوع <b>Gitea</b> أو <b>Forgejo</b> وفعّل طلبات السحب وإنشاء/حذف الفروع.",
     "hintBitbucket": "أضف webhook وفعّل أحداث طلبات السحب وإنشاء الفروع وحذفها.",

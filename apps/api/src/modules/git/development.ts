@@ -64,6 +64,15 @@ export interface LinkablePullRequestPage {
   nextPage: number | null;
 }
 
+// Payload text is stored with a bound: a delivery may carry any length.
+const MAX_TEXT = 500;
+
+function bounded(text: string): string;
+function bounded(text: string | null): string | null;
+function bounded(text: string | null): string | null {
+  return text == null ? null : text.slice(0, MAX_TEXT);
+}
+
 function pullRequestState(event: PullRequestEvent): PullRequestState {
   if (event.action === 'merged') return 'merged';
   if (event.action === 'closed') return 'closed';
@@ -233,14 +242,14 @@ function pullRequestValues(event: PullRequestEvent, updatedAt: Date) {
     kind: 'pull_request' as const,
     externalKey: `pull_request:${event.number}`,
     number: event.number,
-    title: event.title,
+    title: bounded(event.title),
     url: event.url,
     state: pullRequestState(event),
     draft: event.draft,
     sourceBranch: event.sourceBranch,
     targetBranch: event.targetBranch,
     headSha: event.headSha,
-    author: event.author,
+    author: bounded(event.author),
     updatedAt,
   };
 }
@@ -460,14 +469,14 @@ export async function upsertCommitLinks(
         kind: 'commit',
         externalKey: `commit:${commit.sha}`,
         number: null,
-        title: commit.message.split('\n', 1)[0]!.trim() || commit.sha,
+        title: bounded(commit.message.split('\n', 1)[0]!.trim() || commit.sha),
         url: commit.url,
         state: 'open',
         draft: false,
         sourceBranch: branch,
         targetBranch: branch,
         headSha: commit.sha,
-        author: commit.author,
+        author: bounded(commit.author),
         updatedAt,
       })),
     )
@@ -586,6 +595,8 @@ export async function updatePipelineLinks(
     );
 }
 
+const SUITE_PREFIX = 'suite:';
+
 export async function updateCheckLinks(
   projectId: number,
   provider: GitProviderKey,
@@ -610,15 +621,39 @@ export async function updateCheckLinks(
       ),
     );
   if (links.length === 0) return;
+  const suiteApp = event.appId.startsWith(SUITE_PREFIX)
+    ? event.appId.slice(SUITE_PREFIX.length)
+    : null;
+  // A suite sums up the runs of its app: it is stored only while no run of that app on
+  // the commit is, and a run of the app replaces it.
+  const runsOfApp = (appId: string) =>
+    and(
+      inArray(
+        issueDevelopmentCheck.developmentLinkId,
+        links.map((link) => link.id),
+      ),
+      eq(issueDevelopmentCheck.appId, appId),
+      eq(issueDevelopmentCheck.headSha, event.headSha),
+    );
+  let targets = links;
+  if (suiteApp != null) {
+    const withRuns = await db
+      .selectDistinct({ id: issueDevelopmentCheck.developmentLinkId })
+      .from(issueDevelopmentCheck)
+      .where(runsOfApp(suiteApp));
+    const skipped = new Set(withRuns.map((row) => row.id));
+    targets = links.filter((link) => !skipped.has(link.id));
+    if (targets.length === 0) return;
+  } else await db.delete(issueDevelopmentCheck).where(runsOfApp(`${SUITE_PREFIX}${event.appId}`));
   const updatedAt = new Date();
   await db
     .insert(issueDevelopmentCheck)
     .values(
-      links.map(({ id }) => ({
+      targets.map(({ id }) => ({
         developmentLinkId: id,
         externalId: event.externalId,
         appId: event.appId,
-        name: event.name,
+        name: bounded(event.name),
         status: event.status,
         url: event.url,
         headSha: event.headSha,
@@ -633,7 +668,7 @@ export async function updateCheckLinks(
       ],
       set: {
         externalId: event.externalId,
-        name: event.name,
+        name: bounded(event.name),
         status: event.status,
         url: event.url,
         headSha: event.headSha,

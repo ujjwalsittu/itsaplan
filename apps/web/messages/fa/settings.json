@@ -414,7 +414,7 @@
     "manualSetup": "اتصال دستی مخزن",
     "regenerate": "تولید دوباره",
     "secretRegenerated": "کلید جدید ساخته شد. آن را در وب‌هوک مخزن خود هم به‌روزرسانی کنید.",
-    "hintGithub": "در مخزن <b>Settings → Webhooks → Add webhook</b>. هر دو مقدار بالا را جای‌گذاری کنید، نوع محتوا را روی <code>application/json</code> بگذارید، سپس <b>Pull requests</b>، <b>Check runs</b> و رویدادهای <b>Create</b>/<b>Delete</b> شاخه را انتخاب کنید.",
+    "hintGithub": "در مخزن <b>Settings → Webhooks → Add webhook</b>. هر دو مقدار بالا را جای‌گذاری کنید، نوع محتوا را روی <code>application/json</code> بگذارید، سپس رویدادهای <b>Pushes</b>, <b>Pull requests</b>, <b>Pull request reviews</b>, <b>Check runs</b>, <b>Check suites</b>, <b>Statuses</b>, <b>Branch or tag creation</b> و <b>Branch or tag deletion</b> را انتخاب کنید.",
     "hintGitlab": "در پروژه <b>Settings → Webhooks → Add new webhook</b>. آدرس را جای‌گذاری کنید، کلید را در <b>Secret token</b> بگذارید و رویدادهای <b>Merge request</b>، <b>Pipeline</b> و <b>Push</b> را فعال کنید.",
     "hintGitea": "در مخزن <b>Settings → Webhooks → Add webhook</b>، نوع <b>Gitea</b> (در Forgejo نوع <b>Forgejo</b>). هر دو مقدار بالا را جای‌گذاری کنید و رویدادهای پول‌ریکوئست و ساخت/حذف شاخه را فعال کنید.",
     "hintBitbucket": "در مخزن <b>Settings → Webhooks → Add webhook</b>. هر دو مقدار بالا را جای‌گذاری کنید و رویدادهای پول‌ریکوئست و ساخت/حذف شاخه را انتخاب کنید.",

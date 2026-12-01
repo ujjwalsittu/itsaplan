@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach } from 'bun:test';
 import { authedApi, createProject } from '#tests/helpers/app';
 import { signUpTestUser } from '#tests/helpers/auth';
+import { db, gitIssueLink } from '@repo/db';
 import { resetDb } from '#tests/helpers/db';
 import { createAgent } from '#tests/helpers/agents';
 import {
@@ -557,25 +558,106 @@ describe('Repository issue sync', () => {
     expect((await issueDetail(s)).assigneeUserId).toBe(s.ownerId);
   });
 
-  it('ignores two-way changes and comments the connection itself sent', async () => {
+  it('applies edits and comments the token owner makes on GitHub', async () => {
     const s = await setup(fake);
     await repository(s).patch({ issueSync: 'two_way', issueComments: true });
 
-    // The owner of the token may open issues in the repository.
     expect(
       await deliver(s, 'issues', issueEvent('opened', opened, { sender: 'Octo' })),
     ).toMatchObject({ handled: 'issue' });
-    const edit = issueEvent('edited', { ...opened, title: 'Echo' }, { sender: 'octo' });
-    expect(await deliver(s, 'issues', edit)).toMatchObject({ handled: 'ignored' });
+    const edit = issueEvent(
+      'edited',
+      { ...opened, title: 'Renamed by the owner' },
+      { sender: 'octo', changes: { title: {} } },
+    );
+    expect(await deliver(s, 'issues', edit)).toMatchObject({ handled: 'issue' });
     const comment = {
       action: 'created',
       issue: githubIssue(opened),
-      comment: { body: 'Echo', user: { login: 'octo' } },
+      comment: { id: 1, body: 'Written on GitHub', user: { login: 'octo' } },
       repository: { full_name: 'acme/site' },
       sender: { login: 'octo' },
     };
-    expect(await deliver(s, 'issue_comment', comment)).toMatchObject({ handled: 'ignored' });
-    expect((await issueDetail(s)).title).toBe(opened.title);
+    expect(await deliver(s, 'issue_comment', comment)).toMatchObject({ handled: 'comment' });
+    const detail = await issueDetail(s);
+    expect(detail.title).toBe('Renamed by the owner');
+    const feed = (await s.asOwner.issues({ issueId: detail.id }).feed.get({ query: {} })).data!;
+    expect(feed.items.filter((item) => item.kind === 'comment')).toMatchObject([
+      { body: 'Written on GitHub' },
+    ]);
+    expect(fake.issueUpdates).toEqual([]);
+  });
+
+  it('ignores the delivery of a field change the sync sent', async () => {
+    const s = await setup(fake);
+    await repository(s).patch({ issueSync: 'two_way' });
+    await deliver(s, 'issues', issueEvent('opened', opened));
+    const { id } = await issueDetail(s);
+    await s.asOwner.issues({ issueId: id }).patch({ title: 'Sent' });
+    expect(fake.issueUpdates).toHaveLength(1);
+    // Edited here again before GitHub's delivery of the first edit arrives.
+    await s.asOwner.issues({ issueId: id }).patch({ description: 'Later' });
+
+    const echo = issueEvent(
+      'edited',
+      { ...opened, title: 'Sent', body: 'Later' },
+      { sender: 'octo', changes: { title: {} } },
+    );
+    expect(await deliver(s, 'issues', echo)).toMatchObject({ handled: 'ignored' });
+    expect(fake.issueUpdates).toHaveLength(2);
+  });
+
+  it('sends only the changed field of a link that has no synced hashes yet', async () => {
+    const s = await setup(fake);
+    const done = s.columns.find((c) => c.stateType === 'completed')!;
+    await repository(s).patch({ issueSync: 'two_way' });
+    await mapLogin(s, 'owner-gh', s.ownerId);
+    await deliver(s, 'issues', issueEvent('opened', opened));
+    const { id } = await issueDetail(s);
+    await s.asOwner.issues({ issueId: id }).patch({ assigneeUserId: s.ownerId });
+    fake.issueUpdates.length = 0;
+    // A link stored before field sync has no hashes.
+    await db.update(gitIssueLink).set({ syncedHashes: null });
+
+    await s.asOwner.issues({ issueId: id }).patch({ columnId: done.id });
+    expect(fake.stateChanges).toEqual([{ number: 7, state: 'closed', reason: 'completed' }]);
+    expect(fake.issueUpdates).toEqual([]);
+
+    await db.update(gitIssueLink).set({ syncedHashes: null });
+    await s.asOwner.issues({ issueId: id }).patch({ title: 'Only this' });
+    expect(fake.issueUpdates).toEqual([{ number: 7, body: { title: 'Only this' } }]);
+    await s.asOwner.issues({ issueId: id }).patch({ description: 'Then this' });
+    expect(fake.issueUpdates.at(-1)).toEqual({ number: 7, body: { body: 'Then this' } });
+  });
+
+  it('takes the fields as in sync when a repository switches to two-way', async () => {
+    const s = await setup(fake);
+    await repository(s).patch({ issueSync: 'two_way' });
+    await deliver(s, 'issues', issueEvent('opened', opened));
+    const { id } = await issueDetail(s);
+    await repository(s).patch({ issueSync: 'one_way' });
+    await s.asOwner.issues({ issueId: id }).patch({ title: 'Edited while one-way' });
+    await repository(s).patch({ issueSync: 'two_way' });
+
+    await s.asOwner.issues({ issueId: id }).patch({ description: 'Two-way again' });
+    expect(fake.issueUpdates).toEqual([{ number: 7, body: { body: 'Two-way again' } }]);
+  });
+
+  it('keeps the GitHub assignees no member is mapped to', async () => {
+    const s = await setup(fake);
+    const member = await addMember(s);
+    await repository(s).patch({ issueSync: 'two_way' });
+    await mapLogin(s, 'owner-gh', s.ownerId);
+    await mapLogin(s, 'member-gh', member.userId);
+    await deliver(s, 'issues', issueEvent('opened', opened));
+    const { id } = await issueDetail(s);
+    fake.issueAssignees.set(7, ['stranger', 'member-gh']);
+
+    await s.asOwner.issues({ issueId: id }).patch({ assigneeUserId: s.ownerId });
+    expect(fake.issueUpdates.at(-1)?.body).toEqual({ assignees: ['stranger', 'owner-gh'] });
+    fake.issueAssignees.set(7, ['stranger', 'owner-gh']);
+    await s.asOwner.issues({ issueId: id }).patch({ assigneeUserId: null });
+    expect(fake.issueUpdates.at(-1)?.body).toEqual({ assignees: ['stranger'] });
   });
 
   it('sends each changed field of a two-way issue to GitHub', async () => {
@@ -662,5 +744,28 @@ describe('Repository issue sync', () => {
     fake.control.refuseIssueWrites = false;
     await s.asOwner.issues({ issueId: id }).patch({ description: 'Retry' });
     expect(fake.issueUpdates.at(-1)?.body).toEqual({ title: 'Kept', body: 'Retry' });
+  });
+
+  it('still sends a refused change after an unrelated change from GitHub', async () => {
+    const s = await setup(fake);
+    await repository(s).patch({ issueSync: 'two_way' });
+    await deliver(s, 'issues', issueEvent('opened', opened));
+    const { id } = await issueDetail(s);
+    fake.control.refuseIssueWrites = true;
+    await s.asOwner.issues({ issueId: id }).patch({ title: 'Kept' });
+    fake.control.refuseIssueWrites = false;
+
+    await deliver(
+      s,
+      'issues',
+      issueEvent(
+        'edited',
+        { ...opened, title: 'Kept', body: 'From GitHub' },
+        { changes: { body: {} } },
+      ),
+    );
+    expect((await issueDetail(s)).description).toBe('From GitHub');
+    await s.asOwner.issues({ issueId: id }).patch({ priority: 'high' });
+    expect(fake.issueUpdates.at(-1)?.body).toEqual({ title: 'Kept' });
   });
 });

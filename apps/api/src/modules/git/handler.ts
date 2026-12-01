@@ -33,7 +33,7 @@ import { HttpError } from '#shared/lib';
 import { issueWebPath } from '#modules/teams/ref';
 import type { ProjectRow } from '#modules/projects/service';
 import { handleIssueComment } from './comment-sync';
-import { handleIssueEvent } from './issue-sync';
+import { handleIssueEvent, recordSyncError } from './issue-sync';
 
 // Stores normalized repository events and applies pull request automation:
 // - a pull request links every issue it names, and a pushed commit every issue its
@@ -215,6 +215,29 @@ export async function backfillPullRequestLinks(
     linked++;
   }
   return { pullRequests: events.length, linked };
+}
+
+const runningBackfills = new Set<Promise<void>>();
+
+// A connect request answers without waiting for the backfill: a repository with many
+// pull requests takes several provider calls. A failure shows on the repository, and
+// "Link existing pull requests" runs it again.
+export function startPullRequestBackfill(
+  project: { id: number; key: string },
+  repositoryId: number,
+): void {
+  const run: Promise<void> = (async () => {
+    if (!(await gitIntegrationEnabled(project.id))) return;
+    await backfillPullRequestLinks(project, repositoryId);
+  })()
+    .catch((error) => recordSyncError(repositoryId, 'Linking open pull requests', error))
+    .finally(() => runningBackfills.delete(run));
+  runningBackfills.add(run);
+}
+
+// For tests: resolves when every backfill started so far has finished.
+export async function settlePullRequestBackfills(): Promise<void> {
+  while (runningBackfills.size > 0) await Promise.all([...runningBackfills]);
 }
 
 interface PullRequestRefs {

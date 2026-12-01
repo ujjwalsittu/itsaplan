@@ -461,8 +461,9 @@ function parseGithubCheck(payload: unknown): CheckEvent | null {
   };
 }
 
-// A suite sums up every check run of one app on a commit. It is stored as one more check
-// named after the app, so a repository that reports only suites still shows its result.
+// A suite sums up every check run of one app on a commit. It is stored as a check named
+// after the app only while no check run of that app on the commit is, so a repository
+// that reports only suites still shows its result.
 function parseGithubCheckSuite(payload: unknown): CheckEvent | null {
   const { check_suite: suite, repository } = payload as GithubPayload;
   if (!suite?.id || !suite.head_sha || !repository?.full_name) return null;

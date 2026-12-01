@@ -37,6 +37,25 @@ describe('Repository issues for new issues', () => {
     process.env.NODE_ENV = environment.NODE_ENV;
   });
 
+  it('creates no second issue when the opening arrives before the link is stored', async () => {
+    const s = await setup(fake);
+    await repository(s).patch({ issueSync: 'two_way' });
+    let delivery: Promise<unknown> | null = null;
+    fake.control.onIssueCreated = (number) => {
+      const echo = { number, title: 'Raced', body: 'Details', state: 'open' as const };
+      delivery = deliver(
+        s,
+        'issues',
+        issueEvent('opened', { ...echo, labels: [] }, { sender: 'octo' }),
+      );
+    };
+
+    expect((await createIssue(s, { title: 'Raced' })).status).toBe(201);
+    expect(await delivery).toMatchObject({ handled: 'ignored' });
+
+    expect(await boardIssues(s.asOwner)).toHaveLength(1);
+  });
+
   it("opens a GitHub issue for a new issue in the project's only two-way repository", async () => {
     const s = await setup(fake);
     const bug = (

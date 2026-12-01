@@ -414,7 +414,7 @@
     "manualSetup": "Подключить репозиторий вручную",
     "regenerate": "Обновить",
     "secretRegenerated": "Создан новый секрет. Обновите его и в вебхуке репозитория.",
-    "hintGithub": "В репозитории: <b>Settings → Webhooks → Add webhook</b>. Включите <b>Pull requests</b>, <b>Check runs</b> и события создания/удаления веток.",
+    "hintGithub": "В репозитории: <b>Settings → Webhooks → Add webhook</b>. Вставьте оба значения выше, задайте тип содержимого <code>application/json</code> и выберите события <b>Pushes</b>, <b>Pull requests</b>, <b>Pull request reviews</b>, <b>Check runs</b>, <b>Check suites</b>, <b>Statuses</b>, <b>Branch or tag creation</b> и <b>Branch or tag deletion</b>.",
     "hintGitlab": "В проекте: <b>Settings → Webhooks → Add new webhook</b>. Включите события <b>Merge request</b>, <b>Pipeline</b> и <b>Push</b>.",
     "hintGitea": "Добавьте webhook типа <b>Gitea</b> или <b>Forgejo</b> и включите pull request, а также создание и удаление веток.",
     "hintBitbucket": "Добавьте webhook и включите события pull request, создания и удаления веток.",

@@ -131,8 +131,11 @@ state and checks, and the commits linked to the issue.
   "changes requested" while any reviewer requests changes, else "approved" while any reviewer
   approved.
 - **Checks:** GitHub `check_run`, `check_suite` and `status` events, and GitLab pipelines. A
-  check suite is stored as one more check, named after its app. A push to the pull request
-  removes the checks of earlier head commits.
+  check suite is stored as a check named after its app only while the commit has no check run
+  of that app; the first check run of the app replaces it. A push to the pull request removes
+  the checks of earlier head commits.
+- Titles of pull requests and commits, authors and check names are stored with at most 500
+  characters.
 
 ### Flags
 
@@ -148,9 +151,10 @@ returns both flags, so board cards need no extra request.
 
 ## Link existing pull requests
 
-When a repository is connected with the integration on, the instance links the repository's
-open pull requests that name an issue. **Link existing pull requests** in the repository's
-issue sync settings does the same at any time.
+When a repository is connected with the integration on, the instance starts linking the
+repository's open pull requests that name an issue. The connect request does not wait for it.
+A failure is shown on the repository like a sync error. **Link existing pull requests** in the
+repository's issue sync settings does the same at any time and waits for the result.
 
 - It reads at most 300 open pull requests, the most recently updated first.
 - It links them the way a webhook delivery does.
@@ -193,20 +197,26 @@ or assignees updates the issue. Only the fields the change touched are copied.
   Labels missing in the repository are created. GitHub labels that stand for nothing in the
   project stay on the GitHub issue;
 - assignee: the login mapped to the issue's assignee, or none. It replaces the GitHub issue's
-  assignees.
+  mapped assignees; GitHub assignees that no member is mapped to stay.
 
 GitLab, Gitea and Forgejo get only the open or closed state, as in one-way mode.
 
 ### Echo suppression and conflicts
 
-- A two-way delivery whose sender is the connection's own login is skipped: it is the change
-  the sync sent.
-- A change the sync made to an issue is not sent back to the repository.
 - The instance stores a hash of each synced field (title, description, labels, assignee) per
   linked issue. A push sends only the fields whose hash differs, and nothing when none does.
-- Last write wins. After a repository change is applied, the hashes are taken from the issue
-  as it is then. Every change from the repository is recorded in the issue's activity as made
-  by the provider.
+- A GitHub delivery is skipped as the echo of a push when every field it changed has the
+  stored hash and its open or closed state is the stored one. The sender is not checked, so
+  an edit the token owner makes on GitHub is applied.
+- A change the sync made to an issue is not sent back to the repository.
+- A link without hashes, made before field sync or while the repository was not two-way, takes
+  its fields as in sync. Its first change here sends only the fields that change made and the
+  state, then stores the hashes. Switching a repository to two-way clears the hashes of its
+  links.
+- Last write wins. After a repository change is applied, the hashes of the fields it changed
+  are taken from the issue as it is then. The other hashes stay, so a change GitHub refused
+  earlier is sent with the next push. Every change from the repository is recorded in the
+  issue's activity as made by the provider.
 
 ### Comments
 
@@ -222,7 +232,11 @@ GitLab, Gitea and Forgejo get only the open or closed state, as in one-way mode.
   deleted on GitHub; a comment that came from GitHub is never changed there.
 - A GitHub edit of a comment posted from here keeps the author line on GitHub; the comment
   here gets the text without it.
-- A comment delivery whose sender is the connection's own login is skipped in two-way mode.
+- A comment delivery for a comment already linked is not added again. A new GitHub comment
+  whose sender is the connection's own login and whose text starts with an author line is
+  skipped: it is a comment posted from here whose link is not stored yet. Any other comment of
+  the token owner is added.
+- An edit that leaves the text here as it is changes nothing.
 
 ### New issues open GitHub issues
 
@@ -235,6 +249,10 @@ A new issue opens a GitHub issue and links to it when all of these hold:
 
 Imported issues and issues the sync created from a repository issue open none. An issue created
 in a closed column closes its GitHub issue right after.
+
+The link is stored after GitHub answers. When the `issues` delivery of the new GitHub issue
+comes from the token owner first, it waits up to three seconds for the link before it creates
+an issue, so the opening does not create a second one.
 
 ## User mapping
 

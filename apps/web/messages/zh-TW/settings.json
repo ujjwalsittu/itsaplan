@@ -414,7 +414,7 @@
     "manualSetup": "手動連線存放庫",
     "regenerate": "重新生成",
     "secretRegenerated": "已生成新金鑰，請在存放庫的 Webhook 中更新。",
-    "hintGithub": "新增 webhook，並啟用 <b>Pull requests</b>、<b>Check runs</b> 以及分支建立/刪除事件。",
+    "hintGithub": "在儲存庫中前往 <b>Settings → Webhooks → Add webhook</b>。貼上上方兩個值，將內容類型設為 <code>application/json</code>，然後選取 <b>Pushes</b>, <b>Pull requests</b>, <b>Pull request reviews</b>, <b>Check runs</b>, <b>Check suites</b>, <b>Statuses</b>, <b>Branch or tag creation</b> 與 <b>Branch or tag deletion</b> 事件。",
     "hintGitlab": "新增 webhook，並啟用 <b>Merge request</b>、<b>Pipeline</b> 和 <b>Push</b> 事件。",
     "hintGitea": "新增 <b>Gitea</b> 或 <b>Forgejo</b> webhook，並啟用 pull request 和分支建立/刪除事件。",
     "hintBitbucket": "新增 webhook，並啟用 pull request 以及分支建立和刪除事件。",

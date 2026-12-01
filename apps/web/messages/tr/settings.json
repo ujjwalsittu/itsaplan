@@ -414,7 +414,7 @@
     "manualSetup": "Bir depoyu manuel olarak bağlayın",
     "regenerate": "Yeniden oluştur",
     "secretRegenerated": "Yeni gizli anahtar oluşturuldu. Depo webhook ayarınızda da güncelleyin.",
-    "hintGithub": "Depo <b>Settings → Webhooks → Add webhook</b> bölümüne gidin. Yukarıdaki iki değeri yapıştırın, içerik türünü <code>application/json</code> yapın; ardından <b>Pull requests</b>, <b>Check runs</b> ve dal <b>Create</b>/<b>Delete</b> olaylarını seçin.",
+    "hintGithub": "Depo <b>Settings → Webhooks → Add webhook</b> bölümüne gidin. Yukarıdaki iki değeri yapıştırın, içerik türünü <code>application/json</code> yapın; ardından <b>Pushes</b>, <b>Pull requests</b>, <b>Pull request reviews</b>, <b>Check runs</b>, <b>Check suites</b>, <b>Statuses</b>, <b>Branch or tag creation</b> ve <b>Branch or tag deletion</b> olaylarını seçin.",
     "hintGitlab": "Proje <b>Settings → Webhooks → Add new webhook</b> bölümüne gidin. URL'yi yapıştırın, anahtarı <b>Secret token</b> alanına girin ve <b>Merge request</b>, <b>Pipeline</b> ve <b>Push</b> olaylarını etkinleştirin.",
     "hintGitea": "Depo <b>Settings → Webhooks → Add webhook</b> bölümünden <b>Gitea</b> (veya Forgejo) seçin. Yukarıdaki iki değeri yapıştırın; pull request ve dal oluşturma/silme olaylarını etkinleştirin.",
     "hintBitbucket": "Depo <b>Settings → Webhooks → Add webhook</b> bölümüne gidin. Yukarıdaki iki değeri yapıştırın; pull request ve dal oluşturuldu/silindi olaylarını seçin.",

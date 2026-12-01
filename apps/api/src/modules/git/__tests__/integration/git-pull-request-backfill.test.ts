@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, afterEach } from 'bun:test';
 import { authedApi, type Api, createProject } from '#tests/helpers/app';
 import { signUpTestUser } from '#tests/helpers/auth';
 import { resetDb } from '#tests/helpers/db';
+import { settlePullRequestBackfills } from '../../handler';
 
 // Linking a connected repository's open pull requests, against a GitHub API served on
 // localhost. The SSRF guard refuses loopback hosts under NODE_ENV=test, so each case runs
@@ -15,7 +16,13 @@ interface FakePull {
   draft?: boolean;
 }
 
-function fakeGithub(options: { pulls?: FakePull[]; totalPages?: number; rateLimited?: boolean }) {
+function fakeGithub(options: {
+  pulls?: FakePull[];
+  totalPages?: number;
+  rateLimited?: boolean;
+  // The pull request list answers only once this resolves.
+  gate?: Promise<void>;
+}) {
   const pullRequests: string[] = [];
   const pull = (item: FakePull) => ({
     number: item.number,
@@ -48,6 +55,7 @@ function fakeGithub(options: { pulls?: FakePull[]; totalPages?: number; rateLimi
         return Response.json({ id: 1, config: { url: 'x' } }, { status: 201 });
       if (path === '/repos/acme/site/pulls') {
         pullRequests.push(url.search);
+        await options.gate;
         if (options.rateLimited)
           return Response.json(
             { message: 'API rate limit exceeded' },
@@ -72,7 +80,7 @@ function fakeGithub(options: { pulls?: FakePull[]; totalPages?: number; rateLimi
   };
 }
 
-async function setup(fake: ReturnType<typeof fakeGithub>, enabled = true) {
+async function setup(fake: ReturnType<typeof fakeGithub>, enabled = true, settle = true) {
   const owner = await signUpTestUser({ name: 'Owner' });
   const asOwner = authedApi(owner.cookie);
   const created = await createProject(asOwner, { key: 'MKT', name: 'Marketing' });
@@ -92,6 +100,7 @@ async function setup(fake: ReturnType<typeof fakeGithub>, enabled = true) {
     .connections({ connectionId: connection.data!.id })
     .repositories.post({ externalIds: ['1'] });
   expect(connected.status).toBe(200);
+  if (settle) await settlePullRequestBackfills();
   return {
     asOwner,
     project,
@@ -141,6 +150,26 @@ describe('Pull request backfill', () => {
     // Backfill moves no issue, although an open column is set.
     expect(one.columnId).toBe(backlog.id);
     expect(two.columnId).toBe(backlog.id);
+  });
+
+  it('answers a connect before the backfill ends, and links once it does', async () => {
+    let open = () => {};
+    const gate = new Promise<void>((resolve) => (open = resolve));
+    fake = fakeGithub({ pulls: [{ number: 1, title: 'MKT-1 header' }], gate });
+    const { asOwner, first } = await setup(fake, true, false);
+
+    expect((await development(asOwner, first.id)).development).toEqual([]);
+    open();
+    await settlePullRequestBackfills();
+    expect((await development(asOwner, first.id)).development).toMatchObject([{ number: 1 }]);
+  });
+
+  it('shows a backfill that failed on connect on the repository', async () => {
+    fake = fakeGithub({ rateLimited: true });
+    const { project } = await setup(fake);
+
+    const connections = await project.settings.git.connections.get();
+    expect(connections.data![0]!.repositories[0]!.lastError).toContain('rate limit');
   });
 
   it('links on demand, repeats safely and reads at most 300 pull requests', async () => {

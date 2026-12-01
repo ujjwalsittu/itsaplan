@@ -1102,17 +1102,18 @@ function ensureGithub(input: ProviderConnectionInput): void {
   if (input.provider !== 'github') throw new HttpError(400, 'Only GitHub supports this');
 }
 
-export async function getGithubIssueLabels(
+export async function getGithubIssue(
   input: ProviderConnectionInput,
   repository: ProviderRepository,
   number: number,
-): Promise<string[]> {
+): Promise<{ labels: string[]; assignees: string[] }> {
   ensureGithub(input);
   const response = await providerRequest(
     input,
     `${repositoryApiPath(input, repository)}/issues/${number}`,
   );
-  return githubIssueSnapshot(await response.json())?.labels ?? [];
+  const snapshot = githubIssueSnapshot(await response.json());
+  return { labels: snapshot?.labels ?? [], assignees: snapshot?.assignees ?? [] };
 }
 
 export async function createGithubLabel(
